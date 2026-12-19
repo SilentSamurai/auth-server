@@ -29,6 +29,11 @@ export interface SigningKeyWithKid {
     algorithm: SigningAlgorithm;
 }
 
+export interface SigningKeyMetadata {
+    publicKey: string;
+    algorithm: SigningAlgorithm;
+}
+
 export interface SigningKeyProvider {
     generateKeyPair(): GeneratedSigningKeyPair;
 
@@ -38,7 +43,23 @@ export interface SigningKeyProvider {
 
     getSigningKeyWithKid(tenantId: string): Promise<SigningKeyWithKid>;
 
-    getPublicKeyByKid(kid: string, tenantId: string): Promise<string>;
+    getPublicKeyByKid(kid: string, tenantId: string): Promise<SigningKeyMetadata>;
 }
+
+/**
+ * Token verification options.
+ */
+export interface TokenVerificationOptions {
+    /** Accept tokens whose exp is in the past (used for id_token_hint, OIDC Core §3.1.2.1) */
+    ignoreExpiration?: boolean;
+    /** Clock skew tolerance in seconds for time-based claims */
+    clockTolerance?: number;
+}
+
+export interface TokenVerifier {
+    verify(token: string, tenantId: string, options?: TokenVerificationOptions): Promise<any>;
+}
+
+export const TOKEN_VERIFICATION_SERVICE = Symbol("TOKEN_VERIFICATION_SERVICE");
 
 export const SIGNING_KEY_PROVIDER = Symbol("SIGNING_KEY_PROVIDER");

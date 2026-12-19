@@ -1,0 +1,65 @@
+import {Inject, Injectable} from "@nestjs/common";
+import {
+    RS256_TOKEN_GENERATOR,
+    SIGNING_KEY_PROVIDER,
+    SigningKeyProvider,
+    TokenService,
+    TokenVerificationOptions,
+    TokenVerifier,
+} from "./token-abstraction";
+import {isSigningAlgorithm} from "./signing-algorithms";
+
+/**
+ * Verifies signed tokens using the package's established algorithm resolution:
+ * the JWT library reads the algorithm from the token header and validates the
+ * signature with the referenced key (see TokenService.verify / jsonwebtoken).
+ *
+ * Security properties (RFC 8725 §3.1), layered on top of that resolution:
+ * - `alg` must be present and one of SUPPORTED_SIGNING_ALGORITHMS
+ * - the key is resolved by `kid`, and `header.alg` MUST equal the algorithm
+ *   recorded on the key — prevents algorithm confusion (e.g. swapping RS256
+ *   for HS256 with the public key as the secret)
+ * - verification is performed with `algorithms: [header.alg]` so the JWT
+ *   library cannot pick a different algorithm than the one announced
+ */
+@Injectable()
+export class TokenVerificationService implements TokenVerifier {
+    constructor(
+        @Inject(SIGNING_KEY_PROVIDER)
+        private readonly signingKeyProvider: SigningKeyProvider,
+        @Inject(RS256_TOKEN_GENERATOR)
+        private readonly tokenService: TokenService,
+    ) {
+    }
+
+    async verify(
+        token: string,
+        tenantId: string,
+        options?: TokenVerificationOptions,
+    ): Promise<any> {
+        const {header} = this.tokenService.decodeComplete(token);
+        if (!header || !header.kid || !header.alg) {
+            throw new Error("Token header must contain kid and alg");
+        }
+        if (!isSigningAlgorithm(header.alg)) {
+            throw new Error(`Unsupported token algorithm: ${header.alg}`);
+        }
+
+        const metadata = await this.signingKeyProvider.getPublicKeyByKid(header.kid, tenantId);
+
+        // Strict algorithm binding: the algorithm announced by the token must
+        // be the one recorded on the key it references.
+        if (header.alg !== metadata.algorithm) {
+            throw new Error(
+                `Token algorithm ${header.alg} does not match key algorithm ${metadata.algorithm}`,
+            );
+        }
+
+        return this.tokenService.verify(token, {
+            publicKey: metadata.publicKey,
+            algorithms: [header.alg],
+            ignoreExpiration: options?.ignoreExpiration,
+            clockTolerance: options?.clockTolerance,
+        });
+    }
+}

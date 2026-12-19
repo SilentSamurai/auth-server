@@ -7,7 +7,7 @@ import {KidUtil} from "../util/kid.util";
 import {CryptUtil} from "../util/crypt.util";
 import {Environment} from "../config/environment.service";
 import {DEFAULT_SIGNING_ALGORITHM, SigningAlgorithm} from "../core/signing-algorithms";
-import {SigningKeyWithKid} from "../core/token-abstraction";
+import {SigningKeyMetadata, SigningKeyWithKid} from "../core/token-abstraction";
 
 @Injectable()
 export class KeyManagementService {
@@ -52,15 +52,18 @@ export class KeyManagementService {
         };
     }
 
-    async getPublicKeyByKid(kid: string, tenantId: string): Promise<string> {
+    async getPublicKeyByKid(kid: string, tenantId: string): Promise<SigningKeyMetadata> {
         const tenantKey = await this.tenantKeyRepository.findOne({
             where: {kid, tenantId, deactivatedAt: IsNull()},
-            select: ['id', 'publicKey'],
+            select: ['id', 'publicKey', 'algorithm'],
         });
         if (!tenantKey) {
             throw new NotFoundException(`No active key found for kid ${kid}`);
         }
-        return tenantKey.publicKey;
+        return {
+            publicKey: tenantKey.publicKey,
+            algorithm: tenantKey.algorithm as SigningKeyMetadata["algorithm"],
+        };
     }
 
     /**

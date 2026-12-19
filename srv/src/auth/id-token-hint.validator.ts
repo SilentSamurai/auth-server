@@ -1,5 +1,5 @@
-import {Inject, Injectable, Logger} from "@nestjs/common";
-import {RS256_TOKEN_GENERATOR, SIGNING_KEY_PROVIDER, SigningKeyProvider, TokenService} from "../core/token-abstraction";
+import {Inject, Injectable, Logger, NotFoundException} from "@nestjs/common";
+import {RS256_TOKEN_GENERATOR, TokenService, TokenVerifier, TOKEN_VERIFICATION_SERVICE} from "../core/token-abstraction";
 import {OAuthException} from "../exceptions/oauth-exception";
 
 /**
@@ -34,8 +34,8 @@ export class IdTokenHintValidator {
     constructor(
         @Inject(RS256_TOKEN_GENERATOR)
         private readonly tokenGenerator: TokenService,
-        @Inject(SIGNING_KEY_PROVIDER)
-        private readonly signingKeyProvider: SigningKeyProvider,
+        @Inject(TOKEN_VERIFICATION_SERVICE)
+        private readonly tokenVerificationService: TokenVerifier,
     ) {
     }
 
@@ -96,21 +96,18 @@ export class IdTokenHintValidator {
             throw OAuthException.invalidRequest('The id_token_hint must contain a kid header');
         }
 
-        let publicKey: string;
         try {
-            publicKey = await this.signingKeyProvider.getPublicKeyByKid(kid, payload.tenant_id);
-        } catch (error) {
-            this.logger.warn(`id_token_hint kid not found: ${kid}`);
-            throw OAuthException.invalidRequest('The id_token_hint signature key is unknown');
-        }
-
-        try {
-            // Verify signature but do NOT enforce exp (per OIDC Core §3.1.2.1, the hint MAY be expired)
-            await this.tokenGenerator.verify(idTokenHint, {
-                publicKey,
+            // Verify signature but do NOT enforce exp (per OIDC Core §3.1.2.1, the hint MAY be expired).
+            // Verification dispatches on the header alg and enforces that it matches
+            // the algorithm recorded on the referenced key (TokenVerificationService).
+            await this.tokenVerificationService.verify(idTokenHint, payload.tenant_id, {
                 ignoreExpiration: true,
             });
         } catch (error) {
+            if (error instanceof NotFoundException) {
+                this.logger.warn(`id_token_hint kid not found: ${kid}`);
+                throw OAuthException.invalidRequest('The id_token_hint signature key is unknown');
+            }
             this.logger.warn(`id_token_hint signature verification failed: ${error.message}`);
             throw OAuthException.invalidRequest('The id_token_hint signature is invalid');
         }

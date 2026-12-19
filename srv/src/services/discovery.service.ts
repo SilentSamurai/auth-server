@@ -1,6 +1,7 @@
 import {Injectable} from "@nestjs/common";
 import {Environment} from "../config/environment.service";
 import {createHash} from "crypto";
+import {isSigningAlgorithm, SigningAlgorithm} from "../core/signing-algorithms";
 
 /**
  * OIDC Discovery Document metadata as defined by OpenID Connect Discovery 1.0 §4.
@@ -38,8 +39,23 @@ export class DiscoveryService {
     private static readonly RESPONSE_TYPES_SUPPORTED = ["code"];
     private static readonly GRANT_TYPES_SUPPORTED = ["authorization_code", "client_credentials", "refresh_token"];
     private static readonly SUBJECT_TYPES_SUPPORTED = ["public"];
-    private static readonly ID_TOKEN_SIGNING_ALG_VALUES_SUPPORTED = ["RS256"];
     private static readonly TOKEN_ENDPOINT_AUTH_METHODS_SUPPORTED = ["client_secret_basic", "client_secret_post"];
+
+    /**
+     * Signing algorithms advertised in discovery, from config.
+     *
+     * `ID_TOKEN_SIGNING_ALG_VALUES_SUPPORTED` is a comma-separated list. Values
+     * that are not in the signing algorithm registry are ignored so discovery
+     * never advertises an algorithm the server cannot actually produce.
+     * Defaults to RS256 (the only algorithm wired end-to-end in PR 2).
+     */
+    private static resolveSigningAlgorithms(): SigningAlgorithm[] {
+        const configured = Environment.get("ID_TOKEN_SIGNING_ALG_VALUES_SUPPORTED", "RS256");
+        return configured
+            .split(",")
+            .map((value) => value.trim())
+            .filter(isSigningAlgorithm);
+    }
 
     /**
      * Builds the OIDC Discovery document for a given base URL and tenant domain.
@@ -63,7 +79,7 @@ export class DiscoveryService {
             response_types_supported: DiscoveryService.RESPONSE_TYPES_SUPPORTED,
             grant_types_supported: DiscoveryService.GRANT_TYPES_SUPPORTED,
             subject_types_supported: DiscoveryService.SUBJECT_TYPES_SUPPORTED,
-            id_token_signing_alg_values_supported: DiscoveryService.ID_TOKEN_SIGNING_ALG_VALUES_SUPPORTED,
+            id_token_signing_alg_values_supported: DiscoveryService.resolveSigningAlgorithms(),
             token_endpoint_auth_methods_supported: DiscoveryService.TOKEN_ENDPOINT_AUTH_METHODS_SUPPORTED,
         };
 
