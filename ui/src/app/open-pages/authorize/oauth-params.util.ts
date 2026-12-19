@@ -64,6 +64,10 @@ const OAUTH_PARAMETER_KEYS: ReadonlyArray<keyof OAuthParameters> = [
  *                                  (e.g. unparseable URL) surfaced by callers
  *   - `legacy_route`             — Req 10.5, bookmark to `/consent`,
  *                                  `/session-confirm`, or `/tenant-selection`
+ *   - `authorize_error`          — pre-redirect OAuth error forwarded by the
+ *                                  backend when a browser navigates to
+ *                                  `/api/oauth/authorize` and validation fails
+ *                                  (e.g. unknown `client_id`)
  *   - `prompt_none_with_ui_view` — Req 2.6, `prompt=none` forbids UI
  *   - `unknown_view`             — Req 13.4, unrecognised `view` value
  */
@@ -72,6 +76,7 @@ export type OAuthParseError =
     | 'missing_redirect_uri'
     | 'invalid_query'
     | 'legacy_route'
+    | 'authorize_error'
     | 'prompt_none_with_ui_view'
     | 'unknown_view';
 
@@ -90,6 +95,8 @@ export interface ParseOAuthParametersResult {
     csrfToken: string | null;
     view: string | null;
     error?: OAuthParseError;
+    /** Backend-provided description for `authorize_error` results. */
+    errorDescription?: string;
 }
 
 /**
@@ -105,6 +112,9 @@ export interface ParseOAuthParametersResult {
  *      bookmarks to the removed `/consent` / `/session-confirm` /
  *      `/tenant-selection` routes render the legacy-route message even if
  *      they carry no OAuth params (Req 10.5).
+ *   1b. Any other `error` param is a pre-redirect OAuth error forwarded by the
+ *       backend for browser navigations (e.g. unknown `client_id`) → render
+ *       the backend's `error_description` in the error view.
  *   2. Missing `client_id`  → `missing_client_id` (Req 9.6).
  *   3. Missing `redirect_uri` → `missing_redirect_uri` (Req 9.5).
  *   4. `view` present but not in `VALID_VIEWS` → `unknown_view` (Req 13.4).
@@ -116,8 +126,23 @@ export function parseOAuthParametersFromUrl(queryMap: ParamMap): ParseOAuthParam
     // (1) Legacy-route bookmark — redirected here from the deprecated routes
     // by `app-routing.module.ts`. Nothing useful to parse; render the
     // "page no longer exists" error (Req 10.5).
-    if (queryMap.get('error') === 'legacy_route') {
+    const rawError = queryMap.get('error');
+    if (rawError === 'legacy_route') {
         return {params: null, csrfToken: null, view: null, error: 'legacy_route'};
+    }
+
+    // (1b) Pre-redirect OAuth error forwarded by the backend for browser
+    // navigations. Params are not trustworthy (client_id itself may be
+    // unknown), so render a terminal error without a "Start Over" action.
+    if (rawError) {
+        const description = queryMap.get('error_description')?.slice(0, 500);
+        return {
+            params: null,
+            csrfToken: null,
+            view: null,
+            error: 'authorize_error',
+            errorDescription: description || undefined,
+        };
     }
 
     // (2) & (3) Required OAuth parameters. Without these we cannot build an

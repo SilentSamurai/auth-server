@@ -137,6 +137,26 @@ describe('GET /api/oauth/authorize', () => {
             expect(response.body.error_description).toBeDefined();
         });
 
+        it('should redirect browser navigations with unknown client_id to the UI error page', async () => {
+            const query = new URLSearchParams({
+                response_type: 'code',
+                client_id: 'totally-unknown-client-id',
+                redirect_uri: REDIRECT_URI,
+                scope: 'openid',
+                state: 'abc',
+            }).toString();
+            const response = await app.getHttpServer()
+                .get(`/api/oauth/authorize?${query}`)
+                .set('Accept', 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8')
+                .redirects(0);
+
+            expect(response.status).toEqual(302);
+            const location = new URL(response.headers.location, 'http://localhost');
+            expect(location.pathname).toEqual('/authorize');
+            expect(location.searchParams.get('error')).toEqual('invalid_request');
+            expect(location.searchParams.get('error_description')).toContain('Unknown client_id');
+        });
+
         it('should return JSON error for invalid redirect_uri (Req 2.2, 8.2)', async () => {
             const response = await authorizeRequest({
                 response_type: 'code',
