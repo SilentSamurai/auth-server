@@ -80,8 +80,8 @@ export class TenantService implements OnModuleInit {
         // Requirements: 1.1, 1.2, 1.3, 1.4, 1.5
         await this.createDefaultClient(tenant.id, domain);
 
-        const {privateKey, publicKey} = this.signingKeyProvider.generateKeyPair();
-        await this.keyManagementService.createInitialKey(tenant.id, publicKey, privateKey);
+        const {privateKey, publicKey, algorithm} = this.signingKeyProvider.generateKeyPair();
+        await this.keyManagementService.createInitialKey(tenant.id, publicKey, privateKey, algorithm);
 
         await this.addMember(permission, tenant.id, owner);
 

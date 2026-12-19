@@ -10,6 +10,17 @@ describe('CryptUtil', () => {
             expect(typeof keyPair.publicKey).toBe('string');
             expect(typeof keyPair.privateKey).toBe('string');
         });
+
+        it('should tag generated key pairs with the RS256 algorithm', () => {
+            const keyPair = CryptUtil.generateKeyPair();
+            expect(keyPair.algorithm).toBe('RS256');
+        });
+
+        it('should reject unsupported algorithms', () => {
+            expect(() =>
+                CryptUtil.generateKeyPair('ML-DSA-65' as any),
+            ).toThrow(/Unsupported signing algorithm/);
+        });
     });
 
     describe('generateCodeVerifier', () => {

@@ -35,6 +35,7 @@ export class AdminKeysController {
                 "key.id",
                 "key.keyVersion",
                 "key.kid",
+                "key.algorithm",
                 "key.isCurrent",
                 "key.createdAt",
                 "key.supersededAt",

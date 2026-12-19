@@ -1,5 +1,7 @@
 import {createHash, generateKeyPairSync, randomBytes, randomInt} from "crypto";
 import {generate} from "otp-generator";
+import {DEFAULT_SIGNING_ALGORITHM, SigningAlgorithm} from "../core/signing-algorithms";
+import {GeneratedSigningKeyPair} from "../core/token-abstraction";
 
 function base64UrlEncode(input: Buffer | string): string {
     let encoded = Buffer.from(input).toString("base64");
@@ -11,18 +13,40 @@ function base64UrlEncode(input: Buffer | string): string {
 }
 
 export class CryptUtil {
-    public static generateKeyPair() {
-        return generateKeyPairSync("rsa", {
-            modulusLength: 2048,
-            publicKeyEncoding: {
-                type: "spki",
-                format: "pem",
-            },
-            privateKeyEncoding: {
-                type: "pkcs8",
-                format: "pem",
-            },
-        });
+    /**
+     * Generate a signing key pair for the given JOSE algorithm.
+     *
+     * The returned `algorithm` identifies how the key MUST be used when signing
+     * tokens (it is persisted with the key and later checked against the JWT
+     * header `alg` to prevent algorithm confusion, RFC 8725 §3.1).
+     *
+     * Only algorithms registered in SUPPORTED_SIGNING_ALGORITHMS may be used.
+     */
+    public static generateKeyPair(
+        algorithm: SigningAlgorithm = DEFAULT_SIGNING_ALGORITHM,
+    ): GeneratedSigningKeyPair {
+        switch (algorithm) {
+            case "RS256": {
+                const pair = generateKeyPairSync("rsa", {
+                    modulusLength: 2048,
+                    publicKeyEncoding: {
+                        type: "spki",
+                        format: "pem",
+                    },
+                    privateKeyEncoding: {
+                        type: "pkcs8",
+                        format: "pem",
+                    },
+                });
+                return {
+                    privateKey: pair.privateKey,
+                    publicKey: pair.publicKey,
+                    algorithm,
+                };
+            }
+            default:
+                throw new Error(`Unsupported signing algorithm: ${algorithm}`);
+        }
     }
 
     public static generateECKeyPair() {

@@ -35,11 +35,11 @@ function createConfigService(): Environment {
 
 function createSigningKeyProvider(): SigningKeyProvider {
     return {
-        getSigningKeyWithKid: jest.fn().mockResolvedValue({privateKey, kid: TEST_KID}),
+        getSigningKeyWithKid: jest.fn().mockResolvedValue({privateKey, kid: TEST_KID, algorithm: 'RS256'}),
         getPrivateKey: jest.fn().mockResolvedValue(privateKey),
         getPublicKey: jest.fn().mockResolvedValue(publicKey),
         getPublicKeyByKid: jest.fn().mockResolvedValue(publicKey),
-        generateKeyPair: jest.fn().mockReturnValue({privateKey, publicKey}),
+        generateKeyPair: jest.fn().mockReturnValue({privateKey, publicKey, algorithm: 'RS256'}),
     } as unknown as SigningKeyProvider;
 }
 

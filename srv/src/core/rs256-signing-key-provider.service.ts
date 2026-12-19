@@ -3,7 +3,7 @@ import {InjectRepository} from "@nestjs/typeorm";
 import {IsNull, Repository} from "typeorm";
 import {TenantKey} from "../entity/tenant-key.entity";
 import {CryptUtil} from "../util/crypt.util";
-import {SigningKeyProvider} from "./token-abstraction";
+import {GeneratedSigningKeyPair, SigningKeyProvider, SigningKeyWithKid} from "./token-abstraction";
 
 @Injectable()
 export class RS256SigningKeyProvider implements SigningKeyProvider {
@@ -13,7 +13,7 @@ export class RS256SigningKeyProvider implements SigningKeyProvider {
     ) {
     }
 
-    generateKeyPair(): { privateKey: string; publicKey: string } {
+    generateKeyPair(): GeneratedSigningKeyPair {
         return CryptUtil.generateKeyPair();
     }
 
@@ -40,15 +40,19 @@ export class RS256SigningKeyProvider implements SigningKeyProvider {
         return tenantKey.publicKey;
     }
 
-    async getSigningKeyWithKid(tenantId: string): Promise<{ privateKey: string; kid: string }> {
+    async getSigningKeyWithKid(tenantId: string): Promise<SigningKeyWithKid> {
         const tenantKey = await this.tenantKeyRepository.findOne({
             where: {tenantId, isCurrent: true},
-            select: ['id', 'privateKey', 'kid']
+            select: ['id', 'privateKey', 'kid', 'algorithm']
         });
         if (!tenantKey) {
             throw new NotFoundException(`No current key found for tenant ${tenantId}`);
         }
-        return {privateKey: tenantKey.privateKey, kid: tenantKey.kid};
+        return {
+            privateKey: tenantKey.privateKey,
+            kid: tenantKey.kid,
+            algorithm: tenantKey.algorithm as SigningKeyWithKid["algorithm"],
+        };
     }
 
     async getPublicKeyByKid(kid: string, tenantId: string): Promise<string> {

@@ -14,8 +14,9 @@ describe('RS256SigningKeyProvider key generation', () => {
     it('should produce valid RSA 2048-bit PEM keys', async () => {
         await fc.assert(
             fc.asyncProperty(fc.integer(), async () => {
-                const {privateKey, publicKey} = provider.generateKeyPair();
+                const {privateKey, publicKey, algorithm} = provider.generateKeyPair();
 
+                expect(algorithm).toEqual('RS256');
                 expect(privateKey).toContain('-----BEGIN PRIVATE KEY-----');
                 expect(publicKey).toContain('-----BEGIN PUBLIC KEY-----');
 
