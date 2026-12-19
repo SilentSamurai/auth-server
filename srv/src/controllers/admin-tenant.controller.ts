@@ -131,7 +131,7 @@ export class AdminTenantController {
 
         const keys = await this.tenantKeyRepository.find({
             where: {tenantId},
-            select: ['id', 'keyVersion', 'kid', 'isCurrent', 'createdAt', 'supersededAt', 'deactivatedAt'],
+            select: ['id', 'keyVersion', 'kid', 'algorithm', 'isCurrent', 'createdAt', 'supersededAt', 'deactivatedAt'],
             order: {keyVersion: 'DESC'},
         });
 

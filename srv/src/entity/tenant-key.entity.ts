@@ -20,6 +20,9 @@ export class TenantKey {
     @Column({name: "kid", type: "varchar", length: 64, unique: true})
     kid: string;
 
+    @Column({name: "algorithm", type: "varchar", length: 32, default: "RS256"})
+    algorithm: string;
+
     @Column({name: "public_key", type: "text"})
     publicKey: string;
 

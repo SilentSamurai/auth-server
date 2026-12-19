@@ -6,6 +6,8 @@ import {TenantKey} from "../entity/tenant-key.entity";
 import {KidUtil} from "../util/kid.util";
 import {CryptUtil} from "../util/crypt.util";
 import {Environment} from "../config/environment.service";
+import {DEFAULT_SIGNING_ALGORITHM, SigningAlgorithm} from "../core/signing-algorithms";
+import {SigningKeyWithKid} from "../core/token-abstraction";
 
 @Injectable()
 export class KeyManagementService {
@@ -17,27 +19,37 @@ export class KeyManagementService {
     ) {
     }
 
-    async createInitialKey(tenantId: string, publicKey: string, privateKey: string): Promise<TenantKey> {
+    async createInitialKey(
+        tenantId: string,
+        publicKey: string,
+        privateKey: string,
+        algorithm: SigningAlgorithm = DEFAULT_SIGNING_ALGORITHM,
+    ): Promise<TenantKey> {
         const key = this.tenantKeyRepository.create({
             tenantId,
             keyVersion: 1,
             kid: KidUtil.generate(tenantId, 1),
             publicKey,
             privateKey,
+            algorithm,
             isCurrent: true,
         });
         return this.tenantKeyRepository.save(key);
     }
 
-    async getCurrentSigningKey(tenantId: string): Promise<{ privateKey: string; kid: string }> {
+    async getCurrentSigningKey(tenantId: string): Promise<SigningKeyWithKid> {
         const tenantKey = await this.tenantKeyRepository.findOne({
             where: {tenantId, isCurrent: true},
-            select: ['id', 'privateKey', 'kid'],
+            select: ['id', 'privateKey', 'kid', 'algorithm'],
         });
         if (!tenantKey) {
             throw new NotFoundException(`No current key found for tenant ${tenantId}`);
         }
-        return {privateKey: tenantKey.privateKey, kid: tenantKey.kid};
+        return {
+            privateKey: tenantKey.privateKey,
+            kid: tenantKey.kid,
+            algorithm: tenantKey.algorithm as SigningKeyWithKid["algorithm"],
+        };
     }
 
     async getPublicKeyByKid(kid: string, tenantId: string): Promise<string> {
@@ -89,7 +101,7 @@ export class KeyManagementService {
         const previousVersion = previousKey?.keyVersion ?? 0;
 
         // Step 3: Generate and insert the new current key.
-        const {publicKey, privateKey} = CryptUtil.generateKeyPair();
+        const {publicKey, privateKey, algorithm} = CryptUtil.generateKeyPair();
         const newVersion = previousVersion + 1;
         const newKid = KidUtil.generate(tenantId, newVersion);
 
@@ -99,6 +111,7 @@ export class KeyManagementService {
             kid: newKid,
             publicKey,
             privateKey,
+            algorithm,
             isCurrent: true,
         });
 

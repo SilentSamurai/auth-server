@@ -123,6 +123,8 @@ describe('Admin key management endpoints', () => {
                 expect(key).toHaveProperty('id');
                 expect(key).toHaveProperty('keyVersion');
                 expect(key).toHaveProperty('kid');
+                expect(key).toHaveProperty('algorithm');
+                expect(key.algorithm).toEqual('RS256');
                 expect(key).toHaveProperty('isCurrent');
                 expect(key).toHaveProperty('createdAt');
                 expect(key).toHaveProperty('supersededAt');

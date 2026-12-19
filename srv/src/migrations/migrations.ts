@@ -7,6 +7,7 @@ import {
 } from "./1800000000004-milestone-5-resource-indicators-onboarding";
 import {Milestone6AliasNotNullAndAppNamePerTenant1800000000005} from "./1800000000005-milestone-6-alias-not-null-app-name-per-tenant";
 import {Milestone7WidenAuthCode1800000000006} from "./1800000000006-milestone-7-widen-auth-code";
+import {TenantKeysSigningAlgorithm1800000000007} from "./1800000000007-tenant-keys-signing-algorithm";
 
 export const migrations = [
     Milestone1InitialSchema1800000000000,
@@ -16,4 +17,5 @@ export const migrations = [
     Milestone5ResourceIndicatorsOnboarding1800000000004,
     Milestone6AliasNotNullAndAppNamePerTenant1800000000005,
     Milestone7WidenAuthCode1800000000006,
+    TenantKeysSigningAlgorithm1800000000007,
 ];
