@@ -14,8 +14,9 @@ convenience, not internal consistency preferences.
 - Follow RFC 6749 (OAuth 2.0), RFC 7636 (PKCE), and OpenID Connect Core 1.0 for all protocol-facing behavior: error
   codes, error delivery method (JSON vs redirect), parameter requirements, and default values.
 - The authorize endpoint error model has two phases per RFC 6749 §4.1.2.1:
-    - **Pre-redirect errors** (JSON 400, never redirect): unknown `client_id`, unregistered `redirect_uri`. These fire
-      before we have a safe URI to redirect to.
+    - **Pre-redirect errors** (JSON 400, never redirect to the client): unknown `client_id`, unregistered `redirect_uri`. These fire
+      before we have a safe URI to redirect to. For browser HTML navigations, present the error through the internal UI error page
+      instead of raw JSON; still never redirect to the unvalidated client URI.
     - **Post-redirect errors** (302 redirect with error params): everything else — missing `state`, invalid `scope`,
       PKCE violations, nonce violations. Once the `redirect_uri` is confirmed safe, errors go there.
 - `scope` is optional per RFC 6749 §3.3. When omitted, default to the client's `allowedScopes`.

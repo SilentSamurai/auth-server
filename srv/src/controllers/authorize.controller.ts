@@ -177,8 +177,27 @@ export class AuthorizeController {
                 );
             }
             this.flowIdCookieService.clear(res);
+
+            // Browser navigations (Accept: text/html) should see the UI error
+            // page rather than a raw JSON body. API/non-HTML clients still get
+            // the RFC 6749 §4.1.2.1 JSON 400 response from OAuthExceptionFilter.
+            // Never redirect to the client's redirect_uri here — it has not
+            // been validated at this phase.
+            if (error instanceof OAuthException && this.isHtmlNavigation(req)) {
+                return this.sessionHelper.redirectToAuthorizeUIError(
+                    res,
+                    error.errorCode,
+                    error.errorDescription,
+                );
+            }
+
             throw error;
         }
+    }
+
+    private isHtmlNavigation(req: ExpressRequest): boolean {
+        const accept = req.headers.accept ?? '';
+        return accept.includes('text/html');
     }
 
     @Post("/login")

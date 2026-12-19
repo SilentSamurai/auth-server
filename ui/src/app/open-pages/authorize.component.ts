@@ -43,6 +43,8 @@ const ERROR_MESSAGES: Record<string, string> = {
         'Invalid authorization request. Please start over from your application.',
     legacy_route:
         'This page no longer exists. Please restart from your application.',
+    authorize_error:
+        'Invalid authorization request. Please start over from your application.',
     unknown_view:
         'Invalid authorization request.',
     prompt_none_with_ui_view:
@@ -62,6 +64,7 @@ const NON_RECOVERABLE_ERRORS = new Set([
     'missing_redirect_uri',
     'invalid_query',
     'legacy_route',
+    'authorize_error',
     'prompt_none_with_ui_view',
 ]);
 
@@ -320,7 +323,9 @@ export class AuthorizeComponent implements OnInit, OnDestroy {
         const result = parseOAuthParametersFromUrl(queryMap);
 
         if (result.error) {
-            const message = ERROR_MESSAGES[result.error] ?? 'Invalid authorization request.';
+            const message = result.error === 'authorize_error' && result.errorDescription
+                ? result.errorDescription
+                : (ERROR_MESSAGES[result.error] ?? 'Invalid authorization request.');
             const recoverable = !NON_RECOVERABLE_ERRORS.has(result.error);
             // Store params if available so "Start Over" can rebuild the URL
             if (result.params) {

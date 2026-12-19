@@ -59,7 +59,9 @@ Redirects to the login UI with all validated parameters forwarded as query param
 
 Errors are split into two categories based on whether a trusted redirect URI has been established:
 
-*Pre-redirect errors* — returned as JSON directly (no redirect):
+*Pre-redirect errors* — returned as JSON directly (no redirect) to API clients. Browser navigations (`Accept: text/html`)
+are redirected to the internal `/authorize?error=...&error_description=...` UI error page; they are never redirected to
+an unvalidated client `redirect_uri`:
 
 | Scenario                                                       | HTTP Status | Error Code                  |
 |----------------------------------------------------------------|-------------|-----------------------------|

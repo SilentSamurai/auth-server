@@ -77,6 +77,22 @@ describe('GET /api/oauth/authorize', () => {
         });
     });
 
+    describe('browser navigation errors (UI error page)', () => {
+        it('renders the UI error view for unknown client_id instead of JSON', () => {
+            cy.visit(`/api/oauth/authorize?${new URLSearchParams({
+                response_type: 'code',
+                client_id: 'totally-unknown-client-id',
+                redirect_uri: REDIRECT_URI,
+                state: 'browser-navigation-test',
+            }).toString()}`);
+
+            cy.url().should('include', '/authorize');
+            cy.url().should('include', 'error=invalid_request');
+            cy.get('app-authorize[data-view="error"]').should('exist');
+            cy.get('[data-error-message]').should('contain', 'Unknown client_id');
+        });
+    });
+
     // ─── Pre-Redirect Errors ─────────────────────────────────────────
 
     describe('pre-redirect errors (JSON, no redirect)', () => {

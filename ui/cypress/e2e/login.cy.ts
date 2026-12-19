@@ -14,6 +14,16 @@ describe('Login', () => {
         cy.url().should('include', 'client_id=shire.local');
     });
 
+    it('should show the UI error view instead of raw JSON for an unknown client_id', () => {
+        cy.visit('/login');
+        cy.get('#client_id').type('totally-unknown-client-id');
+        cy.get('#continue-btn').click();
+        cy.url({timeout: 15000}).should('include', '/authorize');
+        cy.url().should('include', 'error=invalid_request');
+        cy.get('app-authorize[data-view="error"]').should('exist');
+        cy.get('[data-error-message]').should('contain', 'Unknown client_id');
+    });
+
     it('should skip the client_id form when query param is provided', () => {
         cy.visit('/login?client_id=shire.local');
         cy.url({timeout: 15000}).should('include', '/authorize');

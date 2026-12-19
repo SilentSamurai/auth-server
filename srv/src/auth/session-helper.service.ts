@@ -108,6 +108,17 @@ export class SessionHelperService {
         res.redirect(302, `${Environment.get('BASE_URL', '')}/authorize?${params.toString()}`);
     }
 
+    redirectToAuthorizeUIError(
+        res: Response,
+        error: string,
+        description: string,
+    ): void {
+        const params = new URLSearchParams();
+        params.set('error', error);
+        params.set('error_description', description);
+        res.redirect(302, `${Environment.get('BASE_URL', '')}/authorize?${params.toString()}`);
+    }
+
     redirectWithError(
         res: Response,
         redirectUri: string,
