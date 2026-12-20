@@ -1,7 +1,8 @@
 import {Test, TestingModule} from '@nestjs/testing';
-import {RS256_TOKEN_GENERATOR, SIGNING_KEY_PROVIDER} from '../../src/core/token-abstraction';
+import {RS256_TOKEN_GENERATOR, SIGNING_KEY_PROVIDER, TOKEN_VERIFICATION_SERVICE} from '../../src/core/token-abstraction';
 import {RS256TokenGenerator} from '../../src/core/rs256-token-generator.service';
 import {RS256SigningKeyProvider} from '../../src/core/rs256-signing-key-provider.service';
+import {TokenVerificationService} from '../../src/core/token-verification.service';
 import {Environment} from '../../src/config/environment.service';
 import {getRepositoryToken} from '@nestjs/typeorm';
 import {TenantKey} from '../../src/entity/tenant-key.entity';
@@ -24,6 +25,7 @@ describe('Token Abstraction DI Wiring', () => {
             providers: [
                 RS256TokenGenerator,
                 RS256SigningKeyProvider,
+                TokenVerificationService,
                 {
                     provide: RS256_TOKEN_GENERATOR,
                     useClass: RS256TokenGenerator,
@@ -31,6 +33,10 @@ describe('Token Abstraction DI Wiring', () => {
                 {
                     provide: SIGNING_KEY_PROVIDER,
                     useClass: RS256SigningKeyProvider,
+                },
+                {
+                    provide: TOKEN_VERIFICATION_SERVICE,
+                    useClass: TokenVerificationService,
                 },
                 {
                     provide: Environment,
@@ -58,5 +64,11 @@ describe('Token Abstraction DI Wiring', () => {
         const signingKeyProvider = module.get(SIGNING_KEY_PROVIDER);
         expect(signingKeyProvider).toBeDefined();
         expect(signingKeyProvider).toBeInstanceOf(RS256SigningKeyProvider);
+    });
+
+    it('should resolve TOKEN_VERIFICATION_SERVICE as TokenVerificationService', () => {
+        const tokenVerificationService = module.get(TOKEN_VERIFICATION_SERVICE);
+        expect(tokenVerificationService).toBeDefined();
+        expect(tokenVerificationService).toBeInstanceOf(TokenVerificationService);
     });
 });

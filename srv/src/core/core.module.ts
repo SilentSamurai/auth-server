@@ -24,12 +24,14 @@ import {HS256TokenGenerator} from "./hs256-token-generator.service";
 import {ES256TokenGenerator} from "./es256-token-generator.service";
 import {PS256TokenGenerator} from "./ps256-token-generator.service";
 import {RS256SigningKeyProvider} from "./rs256-signing-key-provider.service";
+import {TokenVerificationService} from "./token-verification.service";
 import {
     ES256_TOKEN_GENERATOR,
     HS256_TOKEN_GENERATOR,
     PS256_TOKEN_GENERATOR,
     RS256_TOKEN_GENERATOR,
-    SIGNING_KEY_PROVIDER
+    SIGNING_KEY_PROVIDER,
+    TOKEN_VERIFICATION_SERVICE,
 } from "./token-abstraction";
 
 @Module({
@@ -71,6 +73,11 @@ import {
             provide: SIGNING_KEY_PROVIDER,
             useClass: RS256SigningKeyProvider,
         },
+        {
+            provide: TOKEN_VERIFICATION_SERVICE,
+            useClass: TokenVerificationService,
+        },
+        TokenVerificationService,
         TechnicalTokenService,
     ],
     exports: [
@@ -85,6 +92,7 @@ import {
         ES256_TOKEN_GENERATOR,
         PS256_TOKEN_GENERATOR,
         SIGNING_KEY_PROVIDER,
+        TOKEN_VERIFICATION_SERVICE,
         KeyManagementService,
         TechnicalTokenService,
         TypeOrmModule,

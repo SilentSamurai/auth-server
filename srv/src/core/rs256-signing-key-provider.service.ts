@@ -3,7 +3,7 @@ import {InjectRepository} from "@nestjs/typeorm";
 import {IsNull, Repository} from "typeorm";
 import {TenantKey} from "../entity/tenant-key.entity";
 import {CryptUtil} from "../util/crypt.util";
-import {GeneratedSigningKeyPair, SigningKeyProvider, SigningKeyWithKid} from "./token-abstraction";
+import {GeneratedSigningKeyPair, SigningKeyMetadata, SigningKeyProvider, SigningKeyWithKid} from "./token-abstraction";
 
 @Injectable()
 export class RS256SigningKeyProvider implements SigningKeyProvider {
@@ -55,14 +55,17 @@ export class RS256SigningKeyProvider implements SigningKeyProvider {
         };
     }
 
-    async getPublicKeyByKid(kid: string, tenantId: string): Promise<string> {
+    async getPublicKeyByKid(kid: string, tenantId: string): Promise<SigningKeyMetadata> {
         const tenantKey = await this.tenantKeyRepository.findOne({
             where: {kid, tenantId, deactivatedAt: IsNull()},
-            select: ['id', 'publicKey']
+            select: ['id', 'publicKey', 'algorithm']
         });
         if (!tenantKey) {
             throw new NotFoundException(`No active key found for kid ${kid}`);
         }
-        return tenantKey.publicKey;
+        return {
+            publicKey: tenantKey.publicKey,
+            algorithm: tenantKey.algorithm as SigningKeyMetadata["algorithm"],
+        };
     }
 }

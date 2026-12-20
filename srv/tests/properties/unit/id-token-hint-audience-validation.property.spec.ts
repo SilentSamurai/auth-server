@@ -1,6 +1,8 @@
 import * as fc from 'fast-check';
+import {NotFoundException} from '@nestjs/common';
 import {IdTokenHintValidator} from '../../../src/auth/id-token-hint.validator';
 import {SigningKeyProvider, TokenService} from '../../../src/core/token-abstraction';
+import {TokenVerificationService} from '../../../src/core/token-verification.service';
 import {OAuthException} from '../../../src/exceptions/oauth-exception';
 import {CryptUtil} from '../../../src/util/crypt.util';
 
@@ -49,11 +51,16 @@ beforeAll(() => {
         getSigningKeyWithKid: jest.fn().mockResolvedValue({privateKey, kid: TEST_KID, algorithm: 'RS256'}),
         getPrivateKey: jest.fn().mockResolvedValue(privateKey),
         getPublicKey: jest.fn().mockResolvedValue(publicKey),
-        getPublicKeyByKid: jest.fn().mockResolvedValue(publicKey),
+        getPublicKeyByKid: jest.fn().mockResolvedValue({publicKey, algorithm: 'RS256'}),
         generateKeyPair: jest.fn().mockReturnValue({privateKey, publicKey, algorithm: 'RS256'}),
     } as unknown as SigningKeyProvider;
 
-    validator = new IdTokenHintValidator(tokenGenerator, signingKeyProvider);
+    const tokenVerificationService = new TokenVerificationService(
+        signingKeyProvider,
+        tokenGenerator,
+    );
+
+    validator = new IdTokenHintValidator(tokenGenerator, tokenVerificationService);
 });
 
 // ── Arbitraries ─────────────────────────────────────────────────────────
@@ -280,9 +287,9 @@ describe('Feature: id-token-audience-validation, Property 1: id_token_hint valid
         // Mock getPublicKeyByKid to throw for unknown kid
         (signingKeyProvider.getPublicKeyByKid as jest.Mock).mockImplementationOnce(async (kid: string) => {
             if (kid === 'unknown-kid-999') {
-                throw new Error('Key not found');
+                throw new NotFoundException('Key not found');
             }
-            return publicKey;
+            return {publicKey, algorithm: 'RS256'};
         });
 
         await expect(validator.validate(token, 'client-123')).rejects.toThrow(OAuthException);

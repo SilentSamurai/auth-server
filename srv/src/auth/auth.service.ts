@@ -36,7 +36,9 @@ import {
     RS256_TOKEN_GENERATOR,
     SIGNING_KEY_PROVIDER,
     SigningKeyProvider,
-    TokenService
+    TokenService,
+    TokenVerifier,
+    TOKEN_VERIFICATION_SERVICE,
 } from "../core/token-abstraction";
 import {SubscriptionService} from "../services/subscription.service";
 import {ClientService} from "../services/client.service";
@@ -73,6 +75,8 @@ export class AuthService {
         private readonly hs256TokenGenerator: TokenService,
         @Inject(SIGNING_KEY_PROVIDER)
         private readonly signingKeyProvider: SigningKeyProvider,
+        @Inject(TOKEN_VERIFICATION_SERVICE)
+        private readonly tokenVerificationService: TokenVerifier,
         private readonly subscriptionService: SubscriptionService,
         private readonly clientService: ClientService,
     ) {
@@ -149,15 +153,13 @@ export class AuthService {
                 null,
             );
 
-            const {header} = this.tokenGenerator.decodeComplete(token);
-            const publicKey = await this.signingKeyProvider.getPublicKeyByKid(header.kid, rawDecoded.tenant_id);
-
             // Apply clock skew tolerance for time-based claim validation
             const clockSkew = parseInt(this.configService.get("JWT_CLOCK_SKEW_SECONDS", "30"), 10);
-            const verifiedToken = await this.tokenGenerator.verify(token, {
-                publicKey,
-                clockTolerance: clockSkew,
-            })
+            const verifiedToken = await this.tokenVerificationService.verify(
+                token,
+                rawDecoded.tenant_id,
+                {clockTolerance: clockSkew},
+            );
             const payload: Token = verifiedToken.isTechnical ? TechnicalToken.create(verifiedToken) : TenantToken.create(verifiedToken)
 
             this.LOGGER.log("token verified with public Key");

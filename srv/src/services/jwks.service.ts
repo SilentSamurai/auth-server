@@ -4,13 +4,17 @@ import {IsNull, Repository} from "typeorm";
 import {createHash, createPublicKey} from "crypto";
 import {TenantKey} from "../entity/tenant-key.entity";
 
-interface JwkObject {
-    kty: "RSA";
-    alg: "RS256";
+/**
+ * A published JWK. Key type members (n/e for RSA, crv/x/y for EC, pub for AKP,
+ * etc.) come directly from Node's `createPublicKey().export({format: "jwk"})`
+ * and are spread in; `kid`, `use` and `alg` are added/overridden by us.
+ */
+export interface JwkObject {
+    kty: string;
+    alg: string;
     use: "sig";
     kid: string;
-    n: string;
-    e: string;
+    [parameter: string]: unknown;
 }
 
 @Injectable()
@@ -25,10 +29,11 @@ export class JwksService {
     async getJwks(tenantId: string): Promise<{ body: string; etag: string }> {
         const activeKeys = await this.tenantKeyRepository.find({
             where: {tenantId, deactivatedAt: IsNull()},
+            select: ['id', 'publicKey', 'kid', 'algorithm'],
             order: {keyVersion: "ASC"},
         });
 
-        const jwks = activeKeys.map((key) => this.pemToJwk(key.publicKey, key.kid));
+        const jwks = activeKeys.map((key) => this.pemToJwk(key.publicKey, key.kid, key.algorithm));
         const body = JSON.stringify({keys: jwks});
 
         const etag = `"${createHash("sha256").update(body).digest("hex")}"`;
@@ -36,16 +41,22 @@ export class JwksService {
         return {body, etag};
     }
 
-    pemToJwk(pem: string, kid: string): JwkObject {
+    /**
+     * Convert a PEM public key to a JWK for publication.
+     *
+     * The JWK parameters come from Node's crypto export (so the published key
+     * type always matches the actual key material), while `alg` is taken from
+     * the algorithm recorded on the key row — the two must agree, and this is
+     * enforced on the verification side via TokenVerificationService.
+     */
+    pemToJwk(pem: string, kid: string, algorithm: string): JwkObject {
         const keyObject = createPublicKey(pem);
-        const exported = keyObject.export({format: "jwk"});
+        const exported = keyObject.export({format: "jwk"}) as Record<string, unknown>;
         return {
-            kty: "RSA",
-            alg: "RS256",
-            use: "sig",
+            ...exported,
             kid,
-            n: exported.n as string,
-            e: exported.e as string,
-        };
+            use: "sig",
+            alg: algorithm,
+        } as JwkObject;
     }
 }
