@@ -6,7 +6,7 @@ import {TenantKey} from "../entity/tenant-key.entity";
 import {KidUtil} from "../util/kid.util";
 import {CryptUtil} from "../util/crypt.util";
 import {Environment} from "../config/environment.service";
-import {DEFAULT_SIGNING_ALGORITHM, SigningAlgorithm} from "../core/signing-algorithms";
+import {DEFAULT_SIGNING_ALGORITHM, resolveConfiguredSigningAlgorithm, SigningAlgorithm} from "../core/signing-algorithms";
 import {SigningKeyMetadata, SigningKeyWithKid} from "../core/token-abstraction";
 
 @Injectable()
@@ -104,7 +104,7 @@ export class KeyManagementService {
         const previousVersion = previousKey?.keyVersion ?? 0;
 
         // Step 3: Generate and insert the new current key.
-        const {publicKey, privateKey, algorithm} = CryptUtil.generateKeyPair();
+        const {publicKey, privateKey, algorithm} = CryptUtil.generateKeyPair(resolveConfiguredSigningAlgorithm());
         const newVersion = previousVersion + 1;
         const newKid = KidUtil.generate(tenantId, newVersion);
 

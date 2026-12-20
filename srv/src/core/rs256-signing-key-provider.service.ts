@@ -4,6 +4,7 @@ import {IsNull, Repository} from "typeorm";
 import {TenantKey} from "../entity/tenant-key.entity";
 import {CryptUtil} from "../util/crypt.util";
 import {GeneratedSigningKeyPair, SigningKeyMetadata, SigningKeyProvider, SigningKeyWithKid} from "./token-abstraction";
+import {resolveConfiguredSigningAlgorithm} from "./signing-algorithms";
 
 @Injectable()
 export class RS256SigningKeyProvider implements SigningKeyProvider {
@@ -14,7 +15,7 @@ export class RS256SigningKeyProvider implements SigningKeyProvider {
     }
 
     generateKeyPair(): GeneratedSigningKeyPair {
-        return CryptUtil.generateKeyPair();
+        return CryptUtil.generateKeyPair(resolveConfiguredSigningAlgorithm());
     }
 
     async getPrivateKey(tenantId: string): Promise<string> {

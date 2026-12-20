@@ -3,6 +3,8 @@ import {NotFoundException} from '@nestjs/common';
 import {IdTokenHintValidator} from '../../../src/auth/id-token-hint.validator';
 import {SigningKeyProvider, TokenService} from '../../../src/core/token-abstraction';
 import {TokenVerificationService} from '../../../src/core/token-verification.service';
+import {EddsaTokenGenerator} from '../../../src/core/eddsa-token-generator.service';
+import {Environment} from '../../../src/config/environment.service';
 import {OAuthException} from '../../../src/exceptions/oauth-exception';
 import {CryptUtil} from '../../../src/util/crypt.util';
 
@@ -58,6 +60,7 @@ beforeAll(() => {
     const tokenVerificationService = new TokenVerificationService(
         signingKeyProvider,
         tokenGenerator,
+        new EddsaTokenGenerator({get: jest.fn(() => '1h')} as unknown as Environment),
     );
 
     validator = new IdTokenHintValidator(tokenGenerator, tokenVerificationService);

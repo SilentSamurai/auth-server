@@ -3,7 +3,7 @@ import {randomUUID} from "crypto";
 import {TechnicalToken} from "../casl/token-types";
 import {ScopeNormalizer} from "../casl/scope-normalizer";
 import {Environment} from "../config/environment.service";
-import {RS256_TOKEN_GENERATOR, SIGNING_KEY_PROVIDER, SigningKeyProvider, TokenService} from "./token-abstraction";
+import {TOKEN_SIGNING_SERVICE, TokenSigner} from "./token-abstraction";
 import {Client} from "../entity/client.entity";
 
 const DEFAULT_TECHNICAL_SCOPES = ['openid', 'profile', 'email'];
@@ -11,10 +11,8 @@ const DEFAULT_TECHNICAL_SCOPES = ['openid', 'profile', 'email'];
 @Injectable()
 export class TechnicalTokenService {
     constructor(
-        @Inject(RS256_TOKEN_GENERATOR)
-        private readonly tokenGenerator: TokenService,
-        @Inject(SIGNING_KEY_PROVIDER)
-        private readonly signingKeyProvider: SigningKeyProvider,
+        @Inject(TOKEN_SIGNING_SERVICE)
+        private readonly tokenSigningService: TokenSigner,
         private readonly configService: Environment,
     ) {
     }
@@ -61,10 +59,7 @@ export class TechnicalTokenService {
 
         const tenantId = client.tenantId;
 
-        const {privateKey, kid} = await this.signingKeyProvider.getSigningKeyWithKid(tenantId);
-        return this.tokenGenerator.sign(payload.asPlainObject(), {
-            privateKey,
-            keyid: kid,
+        return this.tokenSigningService.signForTenant(tenantId, payload.asPlainObject(), {
             issuer: this.configService.get("ISSUER"),
         });
     }

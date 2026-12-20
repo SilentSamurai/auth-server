@@ -16,6 +16,7 @@ export const RS256_TOKEN_GENERATOR = Symbol("RS256_TOKEN_GENERATOR");
 export const HS256_TOKEN_GENERATOR = Symbol("HS256_TOKEN_GENERATOR");
 export const ES256_TOKEN_GENERATOR = Symbol("ES256_TOKEN_GENERATOR");
 export const PS256_TOKEN_GENERATOR = Symbol("PS256_TOKEN_GENERATOR");
+export const EDDSA_TOKEN_GENERATOR = Symbol("EDDSA_TOKEN_GENERATOR");
 
 export interface GeneratedSigningKeyPair {
     privateKey: string;
@@ -63,3 +64,15 @@ export interface TokenVerifier {
 export const TOKEN_VERIFICATION_SERVICE = Symbol("TOKEN_VERIFICATION_SERVICE");
 
 export const SIGNING_KEY_PROVIDER = Symbol("SIGNING_KEY_PROVIDER");
+
+/**
+ * Options accepted when signing a tenant token; the key material, kid and
+ * algorithm always come from the tenant's current signing key.
+ */
+export type TokenSigningOptions = Omit<JwtSignOptions, "privateKey" | "keyid" | "algorithm">;
+
+export interface TokenSigner {
+    signForTenant(tenantId: string, payload: any, options?: TokenSigningOptions): Promise<string>;
+}
+
+export const TOKEN_SIGNING_SERVICE = Symbol("TOKEN_SIGNING_SERVICE");

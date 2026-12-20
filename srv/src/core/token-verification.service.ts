@@ -1,5 +1,6 @@
 import {Inject, Injectable} from "@nestjs/common";
 import {
+    EDDSA_TOKEN_GENERATOR,
     RS256_TOKEN_GENERATOR,
     SIGNING_KEY_PROVIDER,
     SigningKeyProvider,
@@ -21,6 +22,8 @@ import {isSigningAlgorithm} from "./signing-algorithms";
  *   for HS256 with the public key as the secret)
  * - verification is performed with `algorithms: [header.alg]` so the JWT
  *   library cannot pick a different algorithm than the one announced
+ * - EdDSA (not supported by jsonwebtoken) is verified by the dedicated
+ *   Ed25519 generator; RS256/ES256 go through the jsonwebtoken-backed one
  */
 @Injectable()
 export class TokenVerificationService implements TokenVerifier {
@@ -28,7 +31,9 @@ export class TokenVerificationService implements TokenVerifier {
         @Inject(SIGNING_KEY_PROVIDER)
         private readonly signingKeyProvider: SigningKeyProvider,
         @Inject(RS256_TOKEN_GENERATOR)
-        private readonly tokenService: TokenService,
+        private readonly jsonWebTokenGenerator: TokenService,
+        @Inject(EDDSA_TOKEN_GENERATOR)
+        private readonly eddsaTokenGenerator: TokenService,
     ) {
     }
 
@@ -37,7 +42,7 @@ export class TokenVerificationService implements TokenVerifier {
         tenantId: string,
         options?: TokenVerificationOptions,
     ): Promise<any> {
-        const {header} = this.tokenService.decodeComplete(token);
+        const {header} = this.jsonWebTokenGenerator.decodeComplete(token);
         if (!header || !header.kid || !header.alg) {
             throw new Error("Token header must contain kid and alg");
         }
@@ -55,7 +60,11 @@ export class TokenVerificationService implements TokenVerifier {
             );
         }
 
-        return this.tokenService.verify(token, {
+        const verifier = header.alg === "EdDSA"
+            ? this.eddsaTokenGenerator
+            : this.jsonWebTokenGenerator;
+
+        return verifier.verify(token, {
             publicKey: metadata.publicKey,
             algorithms: [header.alg],
             ignoreExpiration: options?.ignoreExpiration,

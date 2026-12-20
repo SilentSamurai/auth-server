@@ -47,7 +47,7 @@ export class DiscoveryService {
      * `ID_TOKEN_SIGNING_ALG_VALUES_SUPPORTED` is a comma-separated list. Values
      * that are not in the signing algorithm registry are ignored so discovery
      * never advertises an algorithm the server cannot actually produce.
-     * Defaults to RS256 (the only algorithm wired end-to-end in PR 2).
+     * Defaults to RS256 (the default signing algorithm).
      */
     private static resolveSigningAlgorithms(): SigningAlgorithm[] {
         const configured = Environment.get("ID_TOKEN_SIGNING_ALG_VALUES_SUPPORTED", "RS256");
