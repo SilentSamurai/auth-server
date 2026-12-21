@@ -164,9 +164,9 @@ The Auth Server issues three types of tokens per the OAuth 2.0 and OpenID Connec
 
 ### Access Tokens
 
-Access tokens are short-lived JWTs signed with RS256 using the issuing tenant's private key.
+Access tokens are short-lived JWTs signed with the issuing tenant's primary key.
 
-**Algorithm:** RS256 (RSA Signature with SHA-256)  
+**Algorithm:** RS256 (RSA Signature with SHA-256) by default; `ES256` or `EdDSA` when the tenant opts in (ID tokens stay RS256)  
 **Default lifetime:** 1 hour  
 **Format:** JWT (JSON Web Token)
 

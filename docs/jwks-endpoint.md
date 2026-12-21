@@ -88,12 +88,12 @@ whose `kid` matches the JWT header — do not assume the first key in the array 
 
 | Field | Type     | Description                                                                                                           |
 |-------|----------|-----------------------------------------------------------------------------------------------------------------------|
-| `kty` | `string` | Key type. Always `"RSA"` for this server.                                                                             |
+| `kty` | `string` | Key type: `"RSA"` (RS256), `"EC"` (ES256, `crv` `"P-256"`, `x`, `y`) or `"OKP"` (EdDSA, `crv` `"Ed25519"`, `x`).          |
 | `use` | `string` | Intended use. Always `"sig"` (signature verification).                                                                |
-| `alg` | `string` | Algorithm. Always `"RS256"` (RSA Signature with SHA-256).                                                             |
+| `alg` | `string` | Algorithm the key signs with: `"RS256"` (default), `"ES256"` or `"EdDSA"`. Always matches the token header `alg`.      |
 | `kid` | `string` | Key ID. Matches the `kid` claim in the JWT header. Use this to select the correct key when multiple keys are present. |
-| `n`   | `string` | RSA modulus, Base64url-encoded.                                                                                       |
-| `e`   | `string` | RSA public exponent, Base64url-encoded. Typically `"AQAB"` (65537).                                                   |
+| `n`   | `string` | RSA modulus, Base64url-encoded (RSA keys only).                                                                       |
+| `e`   | `string` | RSA public exponent, Base64url-encoded. Typically `"AQAB"` (65537) (RSA keys only).                                   |
 
 ---
 
@@ -206,8 +206,11 @@ how to check the `tenant_id` claim to prevent cross-tenant token reuse.
 
 ### Algorithm
 
-All tokens are signed with `RS256`. The `alg` field in each JWK will always be `"RS256"`. Reject tokens with any other
-algorithm.
+Tokens are signed with `RS256` by default. A tenant can opt into `ES256` or `EdDSA` (Ed25519) for access tokens; its
+ID tokens stay `RS256` (OpenID Connect Core 1.0 §15.1), so an opted-in tenant publishes both kinds of key.
+
+Select the key by `kid`, then require the token header `alg` to equal that JWK's `alg`. Reject `none`, HMAC algorithms
+and any `alg` your verifier does not support (RFC 8725 §3.1).
 
 ### Multiple Keys
 

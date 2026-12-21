@@ -1,6 +1,7 @@
 import {Inject, Injectable} from "@nestjs/common";
 import {
     EDDSA_TOKEN_GENERATOR,
+    ES256_TOKEN_GENERATOR,
     RS256_TOKEN_GENERATOR,
     SIGNING_KEY_PROVIDER,
     SigningKeyProvider,
@@ -8,7 +9,7 @@ import {
     TokenVerificationOptions,
     TokenVerifier,
 } from "./token-abstraction";
-import {isSigningAlgorithm} from "./signing-algorithms";
+import {isSigningAlgorithm, SigningAlgorithm} from "./signing-algorithms";
 
 /**
  * Verifies signed tokens using the package's established algorithm resolution:
@@ -22,8 +23,9 @@ import {isSigningAlgorithm} from "./signing-algorithms";
  *   for HS256 with the public key as the secret)
  * - verification is performed with `algorithms: [header.alg]` so the JWT
  *   library cannot pick a different algorithm than the one announced
- * - EdDSA (not supported by jsonwebtoken) is verified by the dedicated
- *   Ed25519 generator; RS256/ES256 go through the jsonwebtoken-backed one
+ * - each algorithm is verified by its own generator: RS256 and ES256 by the
+ *   jsonwebtoken-backed ones, EdDSA (not supported by jsonwebtoken) by the
+ *   node:crypto Ed25519 generator
  */
 @Injectable()
 export class TokenVerificationService implements TokenVerifier {
@@ -31,10 +33,25 @@ export class TokenVerificationService implements TokenVerifier {
         @Inject(SIGNING_KEY_PROVIDER)
         private readonly signingKeyProvider: SigningKeyProvider,
         @Inject(RS256_TOKEN_GENERATOR)
-        private readonly jsonWebTokenGenerator: TokenService,
+        private readonly rs256TokenGenerator: TokenService,
+        @Inject(ES256_TOKEN_GENERATOR)
+        private readonly es256TokenGenerator: TokenService,
         @Inject(EDDSA_TOKEN_GENERATOR)
         private readonly eddsaTokenGenerator: TokenService,
     ) {
+    }
+
+    private verifierFor(algorithm: SigningAlgorithm): TokenService {
+        switch (algorithm) {
+            case "RS256":
+                return this.rs256TokenGenerator;
+            case "ES256":
+                return this.es256TokenGenerator;
+            case "EdDSA":
+                return this.eddsaTokenGenerator;
+            default:
+                throw new Error(`Unsupported token algorithm: ${algorithm}`);
+        }
     }
 
     async verify(
@@ -42,7 +59,8 @@ export class TokenVerificationService implements TokenVerifier {
         tenantId: string,
         options?: TokenVerificationOptions,
     ): Promise<any> {
-        const {header} = this.jsonWebTokenGenerator.decodeComplete(token);
+        // Decoding is algorithm-agnostic (no signature check).
+        const {header} = this.rs256TokenGenerator.decodeComplete(token);
         if (!header || !header.kid || !header.alg) {
             throw new Error("Token header must contain kid and alg");
         }
@@ -60,11 +78,7 @@ export class TokenVerificationService implements TokenVerifier {
             );
         }
 
-        const verifier = header.alg === "EdDSA"
-            ? this.eddsaTokenGenerator
-            : this.jsonWebTokenGenerator;
-
-        return verifier.verify(token, {
+        return this.verifierFor(header.alg).verify(token, {
             publicKey: metadata.publicKey,
             algorithms: [header.alg],
             ignoreExpiration: options?.ignoreExpiration,

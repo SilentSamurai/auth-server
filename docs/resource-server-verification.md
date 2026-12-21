@@ -26,7 +26,7 @@ Follow these steps in order when verifying an access token:
 | 1    | Extract `kid` from JWT JOSE header                      | Identify which key was used to sign the token             |
 | 2    | Fetch JWKS from `/{tenantDomain}/.well-known/jwks.json` | Get the public keys for the expected tenant               |
 | 3    | Find JWK with matching `kid`                            | Locate the correct verification key                       |
-| 4    | Verify RS256 signature                                  | Confirm the token was signed by the tenant's private key  |
+| 4    | Verify the signature with the JWK's `alg`               | Confirm the token was signed by the tenant's private key  |
 | 5    | Validate standard claims (`exp`, `nbf`, `iss`, `aud`)   | Ensure token is not expired and intended for your service |
 | 6    | Confirm `tenant_id` matches expected tenant             | Prevent cross-tenant token reuse                          |
 
@@ -41,8 +41,12 @@ The JWT header contains the Key ID (`kid`) that identifies which key was used to
 ```javascript
 const header = JSON.parse(Buffer.from(token.split('.')[0], 'base64url').toString());
 const kid = header.kid;
-const alg = header.alg; // Must be "RS256"
+const alg = header.alg; // "RS256" by default; must equal the matching JWK's alg
 ```
+
+> Access tokens are `RS256` unless the tenant opted into `ES256` or `EdDSA`. The examples below use `RS256`; for an
+> opted-in tenant, verify with the JWK's `alg` (for example with a JOSE library that supports `ES256`/`EdDSA`) and reject
+> the token if its header `alg` differs from the JWK's `alg`.
 
 ### 2. Fetch the JWKS for the Expected Tenant
 

@@ -1,20 +1,25 @@
 import {Inject, Injectable} from "@nestjs/common";
 import {JwtSignOptions} from "@nestjs/jwt/dist/interfaces/jwt-module-options.interface";
-import {JwtVerifyOptions} from "@nestjs/jwt/dist/interfaces";
 import {
     EDDSA_TOKEN_GENERATOR,
     ES256_TOKEN_GENERATOR,
     RS256_TOKEN_GENERATOR,
     SIGNING_KEY_PROVIDER,
     SigningKeyProvider,
+    SigningKeyWithKid,
     TokenService,
     TokenSigner,
     TokenSigningOptions,
 } from "./token-abstraction";
-import {SigningAlgorithm} from "./signing-algorithms";
+import {ID_TOKEN_SIGNING_ALGORITHM, SigningAlgorithm} from "./signing-algorithms";
 
 /**
- * Signs tokens with the algorithm recorded on the tenant's current signing key.
+ * Signs tenant tokens with the algorithm recorded on the signing key.
+ *
+ * - access and technical tokens use the tenant's primary key (RS256 unless
+ *   the tenant opted into ES256/EdDSA)
+ * - ID tokens always use the tenant's current RS256 key
+ *   (ID_TOKEN_SIGNING_ALGORITHM, OIDC Core §15.1 / Discovery §3)
  *
  * The key record is the source of truth: RS256 and ES256 are signed through
  * their jsonwebtoken-backed generators with the algorithm passed explicitly,
@@ -40,11 +45,34 @@ export class TokenSigningService implements TokenSigner {
         payload: any,
         options: TokenSigningOptions = {},
     ): Promise<string> {
-        const {privateKey, kid, algorithm} = await this.signingKeyProvider.getSigningKeyWithKid(tenantId);
-        return this.signWithAlgorithm(payload, algorithm, {
+        return this.signWithKey(
+            await this.signingKeyProvider.getSigningKeyWithKid(tenantId),
+            payload,
+            options,
+        );
+    }
+
+    async signIdTokenForTenant(
+        tenantId: string,
+        payload: any,
+        options: TokenSigningOptions = {},
+    ): Promise<string> {
+        return this.signWithKey(
+            await this.signingKeyProvider.getSigningKeyWithKid(tenantId, ID_TOKEN_SIGNING_ALGORITHM),
+            payload,
+            options,
+        );
+    }
+
+    private async signWithKey(
+        key: SigningKeyWithKid,
+        payload: any,
+        options: TokenSigningOptions,
+    ): Promise<string> {
+        return this.signWithAlgorithm(payload, key.algorithm, {
             ...options,
-            privateKey,
-            keyid: kid,
+            privateKey: key.privateKey,
+            keyid: key.kid,
         });
     }
 

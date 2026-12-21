@@ -37,7 +37,8 @@ import {Repository} from "typeorm";
 import {SIGNING_KEY_PROVIDER, SigningKeyProvider} from "../core/token-abstraction";
 import {TenantKey} from "../entity/tenant-key.entity";
 import {Environment} from "../config/environment.service";
-import {MemberOperationSchema, UpdateTenantSchema} from "../dto/tenant.dto";
+import {MemberOperationSchema, RotateTenantKeysSchema, UpdateTenantSchema} from "../dto/tenant.dto";
+import {SigningAlgorithm} from "../core/signing-algorithms";
 
 /**
  * Admin routes that explicitly accept :tenantId because super admins
@@ -118,8 +119,10 @@ export class AdminTenantController {
     async rotateTenantKeys(
         @CurrentPermission() permission: Permission,
         @Param("tenantId", ParseUUIDPipe) tenantId: string,
+        @Body(new ValidationPipe(RotateTenantKeysSchema))
+        body: { algorithm?: SigningAlgorithm } = {},
     ): Promise<Tenant> {
-        return this.tenantService.updateKeys(permission, tenantId);
+        return this.tenantService.updateKeys(permission, tenantId, body?.algorithm);
     }
 
     @Get("/:tenantId/keys")

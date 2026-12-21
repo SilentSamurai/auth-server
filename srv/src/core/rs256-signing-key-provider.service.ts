@@ -4,8 +4,16 @@ import {IsNull, Repository} from "typeorm";
 import {TenantKey} from "../entity/tenant-key.entity";
 import {CryptUtil} from "../util/crypt.util";
 import {GeneratedSigningKeyPair, SigningKeyMetadata, SigningKeyProvider, SigningKeyWithKid} from "./token-abstraction";
-import {resolveConfiguredSigningAlgorithm} from "./signing-algorithms";
+import {resolveConfiguredSigningAlgorithm, SigningAlgorithm} from "./signing-algorithms";
 
+/**
+ * Database-backed signing key provider.
+ *
+ * A tenant can have more than one current key (an RS256 key for ID tokens
+ * plus an opted-in key for access tokens). When no algorithm is requested the
+ * newest current key — the tenant's primary key — is returned, so that
+ * RS256-only tenants behave exactly as before.
+ */
 @Injectable()
 export class RS256SigningKeyProvider implements SigningKeyProvider {
     constructor(
@@ -21,7 +29,8 @@ export class RS256SigningKeyProvider implements SigningKeyProvider {
     async getPrivateKey(tenantId: string): Promise<string> {
         const tenantKey = await this.tenantKeyRepository.findOne({
             where: {tenantId, isCurrent: true},
-            select: ['id', 'privateKey']
+            select: ['id', 'privateKey'],
+            order: {keyVersion: 'DESC'},
         });
         if (!tenantKey) {
             throw new NotFoundException(`No current key found for tenant ${tenantId}`);
@@ -41,13 +50,20 @@ export class RS256SigningKeyProvider implements SigningKeyProvider {
         return tenantKey.publicKey;
     }
 
-    async getSigningKeyWithKid(tenantId: string): Promise<SigningKeyWithKid> {
+    async getSigningKeyWithKid(tenantId: string, algorithm?: SigningAlgorithm): Promise<SigningKeyWithKid> {
         const tenantKey = await this.tenantKeyRepository.findOne({
-            where: {tenantId, isCurrent: true},
-            select: ['id', 'privateKey', 'kid', 'algorithm']
+            where: algorithm
+                ? {tenantId, isCurrent: true, algorithm}
+                : {tenantId, isCurrent: true},
+            select: ['id', 'privateKey', 'kid', 'algorithm'],
+            order: {keyVersion: 'DESC'},
         });
         if (!tenantKey) {
-            throw new NotFoundException(`No current key found for tenant ${tenantId}`);
+            throw new NotFoundException(
+                algorithm
+                    ? `No current ${algorithm} key found for tenant ${tenantId}`
+                    : `No current key found for tenant ${tenantId}`,
+            );
         }
         return {
             privateKey: tenantKey.privateKey,

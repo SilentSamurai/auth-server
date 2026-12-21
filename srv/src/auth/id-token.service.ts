@@ -1,5 +1,5 @@
 import {Inject, Injectable} from "@nestjs/common";
-import {RS256_TOKEN_GENERATOR, TokenService, TokenVerifier, TOKEN_VERIFICATION_SERVICE, TOKEN_SIGNING_SERVICE, TokenSigner} from "../core/token-abstraction";
+import {TOKEN_SIGNING_SERVICE, TokenSigner} from "../core/token-abstraction";
 import {Environment} from "../config/environment.service";
 import {User} from "../entity/user.entity";
 import {createHash, randomUUID} from "crypto";
@@ -77,7 +77,7 @@ export class IdTokenService {
         const {sub: _sub, ...additionalClaims} = identityClaims;
         Object.assign(claims, additionalClaims);
 
-        const idToken = await this.tokenSigningService.signForTenant(tenantId, claims, {
+        const idToken = await this.tokenSigningService.signIdTokenForTenant(tenantId, claims, {
             issuer: this.configService.get("ISSUER"),
             expiresIn: expirationSeconds,
         });

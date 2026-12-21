@@ -1,4 +1,5 @@
 import * as yup from "yup";
+import {SUPPORTED_SIGNING_ALGORITHMS} from "../core/signing-algorithms";
 
 export const CreateTenantSchema = yup.object().shape({
     name: yup.string().required("Name is required").max(20),
@@ -8,6 +9,18 @@ export const CreateTenantSchema = yup.object().shape({
 export const UpdateTenantSchema = yup.object().shape({
     name: yup.string().max(128),
     allowSignUp: yup.boolean(),
+});
+
+/**
+ * Optional body of PUT /api/admin/tenant/:tenantId/keys.
+ * `algorithm` selects the access-token algorithm of the new key set; omitted,
+ * TOKEN_SIGNING_ALGORITHM is used. ID tokens always stay RS256.
+ */
+export const RotateTenantKeysSchema = yup.object().shape({
+    algorithm: yup.string().strict(true).oneOf(
+        [...SUPPORTED_SIGNING_ALGORITHMS],
+        `algorithm must be one of: ${SUPPORTED_SIGNING_ALGORITHMS.join(", ")}`,
+    ),
 });
 
 export const CreateTenantV1Schema = yup.object().shape({

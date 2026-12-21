@@ -152,8 +152,9 @@ parameter.
 
 ### Signing Algorithm
 
-All tokens are signed with `RS256` (RSA Signature with SHA-256). The corresponding public key is available at the
-`jwks_uri`. See [JWKS Endpoint](jwks-endpoint.md) for details on key rotation and caching.
+ID tokens are always signed with `RS256` (RSA Signature with SHA-256), so `id_token_signing_alg_values_supported` is
+`["RS256"]`. Access tokens are `RS256` by default; a tenant that opts into `ES256` or `EdDSA` signs its access tokens with
+that algorithm instead. Every key is published at the `jwks_uri` with its `alg`. See [JWKS Endpoint](jwks-endpoint.md) for details on key rotation and caching.
 
 ---
 
