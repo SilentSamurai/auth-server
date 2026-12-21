@@ -16,14 +16,11 @@ export const RS256_TOKEN_GENERATOR = Symbol("RS256_TOKEN_GENERATOR");
 export const HS256_TOKEN_GENERATOR = Symbol("HS256_TOKEN_GENERATOR");
 export const ES256_TOKEN_GENERATOR = Symbol("ES256_TOKEN_GENERATOR");
 export const PS256_TOKEN_GENERATOR = Symbol("PS256_TOKEN_GENERATOR");
-
-/**
- * The generator that signs and verifies each registered signing algorithm.
- * A full Record, so an algorithm added to SUPPORTED_SIGNING_ALGORITHMS does
- * not compile until it has a generator.
- */
-export type SigningTokenGenerators = Readonly<Record<SigningAlgorithm, TokenService>>;
-export const SIGNING_TOKEN_GENERATORS = Symbol("SIGNING_TOKEN_GENERATORS");
+/** node:crypto compact JWS (NodeCryptoJwsTokenGenerator), one instance per algorithm */
+export const EDDSA_TOKEN_GENERATOR = Symbol("EDDSA_TOKEN_GENERATOR");
+export const ML_DSA_44_TOKEN_GENERATOR = Symbol("ML_DSA_44_TOKEN_GENERATOR");
+export const ML_DSA_65_TOKEN_GENERATOR = Symbol("ML_DSA_65_TOKEN_GENERATOR");
+export const ML_DSA_87_TOKEN_GENERATOR = Symbol("ML_DSA_87_TOKEN_GENERATOR");
 
 export interface GeneratedSigningKeyPair {
     privateKey: string;
@@ -69,6 +66,13 @@ export interface TokenVerificationOptions {
     ignoreExpiration?: boolean;
     /** Clock skew tolerance in seconds for time-based claims */
     clockTolerance?: number;
+    /**
+     * Accept only keys of these algorithms, for tokens whose kind fixes the
+     * algorithm: ID tokens are always ID_TOKEN_SIGNING_ALGORITHM (RFC 8725
+     * §3.12, mutually exclusive validation rules per kind of JWT).
+     * Omitted: any registered algorithm (access tokens).
+     */
+    algorithms?: readonly SigningAlgorithm[];
 }
 
 export interface TokenVerifier {

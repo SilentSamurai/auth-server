@@ -4,7 +4,7 @@ import {IdTokenHintValidator} from '../../../src/auth/id-token-hint.validator';
 import {SigningKeyProvider, TokenService} from '../../../src/core/token-abstraction';
 import {TokenVerificationService} from '../../../src/core/token-verification.service';
 import {ES256TokenGenerator} from '../../../src/core/es256-token-generator.service';
-import {createSigningTokenGenerators} from '../../../src/core/signing-token-generators';
+import {NodeCryptoJwsTokenGenerator} from '../../../src/core/node-crypto-jws-token-generator.service';
 import {Environment} from '../../../src/config/environment.service';
 import {OAuthException} from '../../../src/exceptions/oauth-exception';
 import {CryptUtil} from '../../../src/util/crypt.util';
@@ -61,7 +61,12 @@ beforeAll(() => {
     const generatorConfig = {get: jest.fn(() => '1h')} as unknown as Environment;
     const tokenVerificationService = new TokenVerificationService(
         signingKeyProvider,
-        createSigningTokenGenerators(tokenGenerator, new ES256TokenGenerator(generatorConfig), generatorConfig),
+        tokenGenerator,
+        new ES256TokenGenerator(generatorConfig),
+        new NodeCryptoJwsTokenGenerator(generatorConfig, 'EdDSA'),
+        new NodeCryptoJwsTokenGenerator(generatorConfig, 'ML-DSA-44'),
+        new NodeCryptoJwsTokenGenerator(generatorConfig, 'ML-DSA-65'),
+        new NodeCryptoJwsTokenGenerator(generatorConfig, 'ML-DSA-87'),
     );
 
     validator = new IdTokenHintValidator(tokenVerificationService);

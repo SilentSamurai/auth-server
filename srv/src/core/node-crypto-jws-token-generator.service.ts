@@ -52,8 +52,8 @@ function timespan(time: string | number, timestamp: number): number | undefined 
  * `alg` requires, and time-based claims respect ignoreExpiration /
  * ignoreNotBefore / clockTolerance.
  *
- * Not a Nest injectable: instances are created per algorithm by
- * createSigningTokenGenerators().
+ * Not a Nest injectable: CoreModule provides one instance per algorithm
+ * (EDDSA_TOKEN_GENERATOR, ML_DSA_44/65/87_TOKEN_GENERATOR).
  */
 export class NodeCryptoJwsTokenGenerator implements TokenService {
     private readonly keyType: string;

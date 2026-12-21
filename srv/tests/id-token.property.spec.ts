@@ -6,7 +6,7 @@ import {SigningKeyProvider, TokenService} from '../src/core/token-abstraction';
 import {TokenSigningService} from '../src/core/token-signing.service';
 import {RS256TokenGenerator} from '../src/core/rs256-token-generator.service';
 import {ES256TokenGenerator} from '../src/core/es256-token-generator.service';
-import {createSigningTokenGenerators} from '../src/core/signing-token-generators';
+import {NodeCryptoJwsTokenGenerator} from '../src/core/node-crypto-jws-token-generator.service';
 import {Environment} from '../src/config/environment.service';
 import {CryptUtil} from '../src/util/crypt.util';
 import {ClaimsResolverService} from '../src/auth/claims-resolver.service';
@@ -69,11 +69,12 @@ beforeAll(() => {
     } as TokenService;
     signingKeyProvider = createSigningKeyProvider();
     const tokenSigningService = new TokenSigningService(
-        createSigningTokenGenerators(
-            new RS256TokenGenerator(configService),
-            new ES256TokenGenerator(configService),
-            configService,
-        ),
+        new RS256TokenGenerator(configService),
+        new ES256TokenGenerator(configService),
+        new NodeCryptoJwsTokenGenerator(configService, 'EdDSA'),
+        new NodeCryptoJwsTokenGenerator(configService, 'ML-DSA-44'),
+        new NodeCryptoJwsTokenGenerator(configService, 'ML-DSA-65'),
+        new NodeCryptoJwsTokenGenerator(configService, 'ML-DSA-87'),
         signingKeyProvider,
     );
     const claimsResolverService = new ClaimsResolverService();
