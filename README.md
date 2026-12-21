@@ -74,7 +74,7 @@ docker run -d \
 | `MAIL_PASSWORD`                 | SMTP password                                 | —                       |
 | `TOKEN_EXPIRATION_TIME`         | Access token lifetime                         | `1h`                    |
 | `REFRESH_TOKEN_EXPIRATION_TIME` | Refresh token lifetime                        | `7d`                    |
-| `TOKEN_SIGNING_ALGORITHM`       | Access-token algorithm for new tenants and key rotations: `RS256`, `ES256` or `EdDSA` (ID tokens stay `RS256`) | `RS256` |
+| `TOKEN_SIGNING_ALGORITHM`       | Access-token algorithm for new tenants and key rotations: `RS256`, `ES256`, `EdDSA`, `ML-DSA-44`, `ML-DSA-65` or `ML-DSA-87` (ID tokens stay `RS256`; ML-DSA tokens are 4–7 KB, see [token size](docs/resource-server-verification.md#token-size)) | `RS256` |
 | `JWKS_MAX_ACTIVE_KEYS_PER_TENANT` | Published keys kept per tenant and algorithm | `3`                     |
 | `PORT`                          | Backend HTTP port                             | `9001`                  |
 | `ENABLE_HTTPS`                  | Enable TLS                                    | `false`                 |

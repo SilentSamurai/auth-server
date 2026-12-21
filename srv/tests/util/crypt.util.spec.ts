@@ -18,7 +18,7 @@ describe('CryptUtil', () => {
 
         it('should reject unsupported algorithms', () => {
             expect(() =>
-                CryptUtil.generateKeyPair('ML-DSA-65' as any),
+                CryptUtil.generateKeyPair('SLH-DSA-SHA2-128s' as any),
             ).toThrow(/Unsupported signing algorithm/);
         });
     });

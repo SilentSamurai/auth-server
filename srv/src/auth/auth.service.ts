@@ -33,13 +33,13 @@ import * as yup from "yup";
 import {TechnicalTokenService} from "../core/technical-token.service";
 import {
     HS256_TOKEN_GENERATOR,
-    RS256_TOKEN_GENERATOR,
     TokenService,
     TokenSigner,
     TokenVerifier,
     TOKEN_SIGNING_SERVICE,
     TOKEN_VERIFICATION_SERVICE,
 } from "../core/token-abstraction";
+import {decodeJwtPayload} from "../core/jwt-decode";
 import {SubscriptionService} from "../services/subscription.service";
 import {ClientService} from "../services/client.service";
 import {Client} from "../entity/client.entity";
@@ -69,8 +69,6 @@ export class AuthService {
         private readonly authUserService: AuthUserService,
         private readonly userService: UsersService,
         private readonly technicalTokenService: TechnicalTokenService,
-        @Inject(RS256_TOKEN_GENERATOR)
-        private readonly tokenGenerator: TokenService,
         @Inject(HS256_TOKEN_GENERATOR)
         private readonly hs256TokenGenerator: TokenService,
         @Inject(TOKEN_SIGNING_SERVICE)
@@ -133,7 +131,7 @@ export class AuthService {
 
     async validateAccessToken(token: string): Promise<Token> {
         try {
-            const rawDecoded = this.tokenGenerator.decode(token);
+            const rawDecoded = decodeJwtPayload(token);
 
             // Reject tokens missing any required claim before further processing
             const requiredClaims = ['iss', 'sub', 'aud', 'exp', 'iat', 'nbf', 'jti'];
@@ -573,7 +571,7 @@ export class AuthService {
     }
 
     public decodeToken(token: string): any {
-        return this.tokenGenerator.decode(token);
+        return decodeJwtPayload(token);
     }
 
     /**
