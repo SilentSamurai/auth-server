@@ -1,4 +1,4 @@
-import {ConflictException, Injectable, Logger, NotFoundException,} from '@nestjs/common';
+import {Injectable, Logger, NotFoundException,} from '@nestjs/common';
 import {InjectRepository} from '@nestjs/typeorm';
 import {DataSource, Repository} from 'typeorm';
 import {Tenant} from '../entity/tenant.entity';
@@ -23,7 +23,7 @@ const logger = new Logger('OnboardingService');
  * OnboardingService — Orchestrates app-initiated tenant provisioning.
  *
  * Handles the full onboarding flow in a single database transaction:
- * - Creates a new tenant (with default client and signing keys)
+ * - Creates a new tenant through TenantService (default client, signing keys, default roles)
  * - Creates a subscription linking the tenant to the app
  * - Optionally creates a user, adds them as a tenant member, and assigns all app-owned roles
  * - Sends a password reset email to newly created users (failures are logged, not fatal)
@@ -182,21 +182,11 @@ export class OnboardingService {
             }
         }
 
-        // Create tenant using TenantService (creates default client, signing keys, default roles)
-        // TenantService.create requires an owner user for the initial member + TENANT_ADMIN role
-        let tenant: Tenant;
-        if (user) {
-            tenant = await this.tenantService.create(
-                permission,
-                request.tenantName,
-                request.tenantDomain,
-                user,
-            );
-        } else {
-            // No user provided — create tenant without an owner member
-            // We need to create the tenant manually since TenantService.create requires an owner
-            tenant = await this.createTenantWithoutOwner(permission, request.tenantName, request.tenantDomain);
-        }
+        // TenantService creates the default client, signing keys and default roles either way;
+        // with a user, that user becomes the first member and TENANT_ADMIN.
+        const tenant: Tenant = user
+            ? await this.tenantService.create(permission, request.tenantName, request.tenantDomain, user)
+            : await this.tenantService.createWithoutOwner(permission, request.tenantName, request.tenantDomain);
 
         // Create subscription
         const subscription = await this.createSubscription(tenant, app);
@@ -391,34 +381,6 @@ export class OnboardingService {
             status: SubscriptionStatus.SUCCESS,
         });
         return this.subscriptionRepository.save(subscription);
-    }
-
-    /**
-     * Create a tenant without an owner user.
-     * Used when onboarding without a user (tenant + subscription only).
-     * Mirrors TenantService.create but skips member/role assignment.
-     */
-    private async createTenantWithoutOwner(
-        permission: any,
-        name: string,
-        domain: string,
-    ): Promise<Tenant> {
-        const existingTenant = await this.tenantRepository.findOne({
-            where: {domain},
-        });
-        if (existingTenant) {
-            throw new ConflictException('Domain already exists');
-        }
-
-        let tenant = this.tenantRepository.create({
-            name,
-            domain,
-            members: [],
-            roles: [],
-        });
-        tenant = await this.tenantRepository.save(tenant);
-
-        return tenant;
     }
 
     /**
