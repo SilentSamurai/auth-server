@@ -345,6 +345,7 @@ import {CreateGroupComponent} from '../group/dialogs/create-group.component';
                         <app-table title="Signing Keys" [dataSource]="keysDataModel">
                             <app-table-col label="Version" name="keyVersion"></app-table-col>
                             <app-table-col label="Key ID" name="kid"></app-table-col>
+                            <app-table-col label="Algorithm" name="algorithm"></app-table-col>
                             <app-table-col label="Status" name="status"></app-table-col>
                             <app-table-col label="Created" name="createdAt"></app-table-col>
                             <app-table-col label="Superseded" name="supersededAt"></app-table-col>
@@ -361,6 +362,7 @@ import {CreateGroupComponent} from '../group/dialogs/create-group.component';
                             <ng-template let-key #table_body>
                                 <td>{{ key.keyVersion }}</td>
                                 <td>{{ key.kid ? key.kid.substring(0, 8) + '\u2026' : '' }}</td>
+                                <td>{{ key.algorithm }}</td>
                                 <td>
                                     <span *ngIf="key.deactivatedAt" class="badge bg-secondary">Deactivated</span>
                                     <span *ngIf="!key.deactivatedAt && key.isCurrent"

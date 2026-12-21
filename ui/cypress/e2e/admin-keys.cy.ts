@@ -13,6 +13,7 @@
  *   - Overlap countdown for superseded keys (Req 3)
  *   - KY01A page routing and navbar link (Req 10)
  *   - KY01A filter bar and summary line (Req 10.5, 10.7)
+ *   - Algorithm column on TN02A and KY01A shows each key's own signing algorithm
  */
 describe('Admin Key Management', () => {
 
@@ -37,6 +38,30 @@ describe('Admin Key Management', () => {
     beforeEach(() => {
         cy.adminLogin(SUPER_ADMIN_EMAIL, SUPER_ADMIN_PASSWORD);
     });
+
+    // An opted-in tenant's key set (#23): RS256 stays current for ID tokens next to the
+    // opted-in key; superseded keys of both algorithms stay published. No UI can opt a
+    // tenant in yet (PR 5), so the algorithm tests serve this list in place of the API's.
+    const NOW = new Date().toISOString();
+    const OPTED_IN_KEYS = [
+        {id: 'k4', keyVersion: 4, kid: 'k4mldsa6-current', algorithm: 'ML-DSA-65', isCurrent: true,
+            createdAt: NOW, supersededAt: null, deactivatedAt: null},
+        {id: 'k3', keyVersion: 3, kid: 'k3rs256c-current', algorithm: 'RS256', isCurrent: true,
+            createdAt: NOW, supersededAt: null, deactivatedAt: null},
+        {id: 'k2', keyVersion: 2, kid: 'k2es256s-superseded', algorithm: 'ES256', isCurrent: false,
+            createdAt: NOW, supersededAt: NOW, deactivatedAt: null},
+        {id: 'k1', keyVersion: 1, kid: 'k1eddsas-superseded', algorithm: 'EdDSA', isCurrent: false,
+            createdAt: NOW, supersededAt: NOW, deactivatedAt: null},
+    ];
+
+    /** Each key's row (found by its shortened kid) shows that key's algorithm */
+    function expectAlgorithmPerRow(keys: Array<{ kid: string; algorithm: string }>) {
+        for (const key of keys) {
+            cy.contains('app-table tbody tr', key.kid.substring(0, 8)).within(() => {
+                cy.contains('td', new RegExp(`^\\s*${key.algorithm}\\s*$`)).should('exist');
+            });
+        }
+    }
 
     // ─── Helper: navigate to the test tenant's Keys tab ─────────────────────
 
@@ -68,12 +93,11 @@ describe('Admin Key Management', () => {
 
             // The Keys tab content is projected into the content-area via ngTemplateOutlet.
             // Verify column headers are visible on the page after switching to the Keys tab.
-            cy.contains('th', 'Version').should('be.visible');
-            cy.contains('th', 'Key ID').should('be.visible');
-            cy.contains('th', 'Status').should('be.visible');
-            cy.contains('th', 'Created').should('be.visible');
-            cy.contains('th', 'Superseded').should('be.visible');
-            cy.contains('th', 'Deactivated').should('be.visible');
+            // The table scrolls horizontally at Cypress' default 1000px viewport, so bring
+            // each header into view first.
+            for (const header of ['Version', 'Key ID', 'Algorithm', 'Status', 'Created', 'Superseded', 'Deactivated']) {
+                cy.contains('th', header).scrollIntoView().should('be.visible');
+            }
 
             // At least one key row should exist (the initial key created with the tenant)
             cy.get('app-table tbody tr').should('have.length.greaterThan', 0);
@@ -84,6 +108,29 @@ describe('Admin Key Management', () => {
 
             // The current key should have a green "Current" badge
             cy.get('.badge.bg-success').should('contain.text', 'Current');
+        });
+
+        it('shows the RS256 signing algorithm of a default tenant\'s keys', () => {
+            goToKeysTab();
+
+            cy.contains('th', 'Algorithm').scrollIntoView().should('be.visible');
+            // TOKEN_SIGNING_ALGORITHM is RS256 in the test env, so every key of a new tenant is RS256
+            cy.get('app-table tbody tr').should('have.length.greaterThan', 0).each(($row) => {
+                cy.wrap($row).contains('td', /^\s*RS256\s*$/).should('exist');
+            });
+        });
+
+        it('shows the signing algorithm of each key for an opted-in tenant', () => {
+            cy.intercept('GET', '**/api/admin/tenant/*/keys', {
+                statusCode: 200,
+                body: {keys: OPTED_IN_KEYS, maxActiveKeys: 3, tokenExpirationSeconds: 3600},
+            });
+            goToKeysTab();
+
+            cy.get('app-table tbody tr').should('have.length', OPTED_IN_KEYS.length);
+            expectAlgorithmPerRow(OPTED_IN_KEYS);
+            // Both current keys are marked Current: RS256 (ID tokens) and ML-DSA-65 (access tokens)
+            cy.get('app-table tbody tr .badge.bg-success').should('have.length', 2);
         });
 
         it('displays active key count indicator', () => {
@@ -281,6 +328,23 @@ describe('Admin Key Management', () => {
             cy.get('app-table tbody tr').first().within(() => {
                 cy.contains('td', 'RS256').should('exist');
             });
+        });
+
+        it('displays each key\'s own algorithm', () => {
+            const tenant = {id: '00000000-0000-4000-8000-000000000000', name: TENANT_NAME, domain: TENANT_DOMAIN};
+            cy.intercept('GET', '**/api/admin/keys*', {
+                statusCode: 200,
+                body: {
+                    keys: OPTED_IN_KEYS.map((key) => ({...key, tenant})),
+                    maxActiveKeys: 3,
+                    tokenExpirationSeconds: 3600,
+                },
+            }).as('getAllKeys');
+            cy.goToAdminPage('KY01');
+            cy.wait('@getAllKeys');
+
+            cy.get('app-table tbody tr').should('have.length', OPTED_IN_KEYS.length);
+            expectAlgorithmPerRow(OPTED_IN_KEYS);
         });
 
         it('filter bar filters by tenant', () => {

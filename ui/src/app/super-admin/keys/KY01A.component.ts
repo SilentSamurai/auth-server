@@ -46,7 +46,7 @@ import {FilterSelectOption} from '../../component/filter-bar/filter-select-field
                         </td>
                         <td>{{ key.keyVersion }}</td>
                         <td>{{ key.kid ? key.kid.substring(0, 8) + '\u2026' : '' }}</td>
-                        <td>RS256</td>
+                        <td>{{ key.algorithm }}</td>
                         <td>
                             <span *ngIf="key.deactivatedAt" class="badge bg-secondary">Deactivated</span>
                             <span *ngIf="!key.deactivatedAt && key.isCurrent" class="badge bg-success">Current</span>
