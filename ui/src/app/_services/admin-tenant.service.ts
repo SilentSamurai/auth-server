@@ -214,11 +214,16 @@ export class AdminTenantService {
 
     // ─── Keys ───
 
-    async rotateKeys(tenantId: string) {
+    /**
+     * Rotate a tenant's signing keys. `algorithm` picks the access-token
+     * algorithm of the new key set; omitted, the server's
+     * TOKEN_SIGNING_ALGORITHM is used. ID tokens always stay RS256.
+     */
+    async rotateKeys(tenantId: string, algorithm?: string) {
         return lastValueFrom(
             this.http.put(
                 `${API_URL}/admin/tenant/${tenantId}/keys`,
-                {},
+                algorithm ? {algorithm} : {},
                 this.getHttpOptions(),
             ),
         );

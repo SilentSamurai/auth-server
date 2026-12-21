@@ -3,6 +3,7 @@ import {ActivatedRoute, Router} from '@angular/router';
 import {MessageService} from 'primeng/api';
 import {AdminTenantService} from '../../_services/admin-tenant.service';
 import {UpdateTenantAdminComponent} from './dialogs/update-tenant-admin.component';
+import {RotateKeyAdminComponent} from './dialogs/rotate-key-admin.component';
 import {AddMemberAdminComponent} from './dialogs/add-member-admin.component';
 import {AddRoleAdminComponent} from './dialogs/add-role-admin.component';
 import {AuthDefaultService} from '../../_services/auth.default.service';
@@ -345,6 +346,7 @@ import {CreateGroupComponent} from '../group/dialogs/create-group.component';
                         <app-table title="Signing Keys" [dataSource]="keysDataModel">
                             <app-table-col label="Version" name="keyVersion"></app-table-col>
                             <app-table-col label="Key ID" name="kid"></app-table-col>
+                            <app-table-col label="Algorithm" name="algorithm"></app-table-col>
                             <app-table-col label="Status" name="status"></app-table-col>
                             <app-table-col label="Created" name="createdAt"></app-table-col>
                             <app-table-col label="Superseded" name="supersededAt"></app-table-col>
@@ -361,6 +363,7 @@ import {CreateGroupComponent} from '../group/dialogs/create-group.component';
                             <ng-template let-key #table_body>
                                 <td>{{ key.keyVersion }}</td>
                                 <td>{{ key.kid ? key.kid.substring(0, 8) + '\u2026' : '' }}</td>
+                                <td>{{ key.algorithm }}</td>
                                 <td>
                                     <span *ngIf="key.deactivatedAt" class="badge bg-secondary">Deactivated</span>
                                     <span *ngIf="!key.deactivatedAt && key.isCurrent"
@@ -395,6 +398,7 @@ export class TN02AComponent implements OnInit {
     clientsDataModel: StaticSource<any>;
     groupsDataModel: StaticSource<any>;
     keysDataModel: StaticSource<any>;
+    keys: any[] = [];
     keyMetadata: { maxActiveKeys: number; tokenExpirationSeconds: number } = {
         maxActiveKeys: 3,
         tokenExpirationSeconds: 3600
@@ -480,29 +484,28 @@ export class TN02AComponent implements OnInit {
     }
 
     async onRotateKey() {
-        const rotated = await this.confirmationService.confirm({
-            message: `Are you sure you want to rotate the signing key for ${this.tenant.name}?`,
-            header: 'Rotate Key',
-            icon: 'pi pi-info-circle',
-            accept: async () => {
-                try {
-                    await this.adminTenantService.rotateKeys(this.tenant_id);
-                    this.messageService.add({
-                        severity: 'success',
-                        summary: 'Success',
-                        detail: 'Key rotated successfully'
-                    });
-                    return true;
-                } catch (e) {
-                    this.messageService.add({severity: 'error', summary: 'Error', detail: 'Key rotation failed'});
-                }
-                return null;
+        const result = await this.modalService.open<string>(RotateKeyAdminComponent, {
+            initData: {
+                tenant: this.tenant,
+                tenantId: this.tenant_id,
+                algorithm: this.currentAccessTokenAlgorithm(),
             },
         });
-        if (rotated) {
+        if (result.is_ok()) {
             await this.loadKeys();
             this.credentials = await this.adminTenantService.getTenantCredentials(this.tenant_id);
         }
+    }
+
+    /**
+     * The algorithm that signs the tenant's access tokens: its newest current key.
+     * (An opted-in tenant also has a current RS256 key, which signs ID tokens.)
+     */
+    private currentAccessTokenAlgorithm(): string {
+        const current = this.keys
+            .filter((key: any) => key.isCurrent && !key.deactivatedAt)
+            .sort((a: any, b: any) => b.keyVersion - a.keyVersion);
+        return current[0]?.algorithm ?? 'RS256';
     }
 
     async onUpdateTenant() {
@@ -710,6 +713,7 @@ export class TN02AComponent implements OnInit {
         try {
             const result: any = await this.adminTenantService.getKeys(this.tenant_id);
             const keys = Array.isArray(result.keys) ? result.keys : [];
+            this.keys = keys;
             this.keysDataModel.setData(keys);
             this.keyMetadata = {
                 maxActiveKeys: result.maxActiveKeys ?? 3,
