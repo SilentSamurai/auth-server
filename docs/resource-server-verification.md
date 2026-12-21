@@ -44,9 +44,10 @@ const kid = header.kid;
 const alg = header.alg; // "RS256" by default; must equal the matching JWK's alg
 ```
 
-> Access tokens are `RS256` unless the tenant opted into `ES256` or `EdDSA`. The examples below use `RS256`; for an
-> opted-in tenant, verify with the JWK's `alg` (for example with a JOSE library that supports `ES256`/`EdDSA`) and reject
-> the token if its header `alg` differs from the JWK's `alg`.
+> Access tokens are `RS256` unless the tenant opted into `ES256`, `EdDSA` or post-quantum `ML-DSA-44` / `ML-DSA-65` /
+> `ML-DSA-87`. The examples below use `RS256`; for an opted-in tenant, verify with the JWK's `alg` (see
+> [Opted-in algorithms](#opted-in-algorithms-es256-eddsa-ml-dsa)) and reject the token if its header `alg` differs from
+> the JWK's `alg`. ML-DSA tokens are several KB — see [Token Size](#token-size).
 
 ### 2. Fetch the JWKS for the Expected Tenant
 
@@ -101,6 +102,41 @@ const pem = keyObject.export({type: 'spki', format: 'pem'});
 
 const payload = jwt.verify(token, pem, {algorithms: ['RS256']});
 ```
+
+#### Opted-in algorithms (ES256, EdDSA, ML-DSA)
+
+`jsonwebtoken` verifies `RS256` and `ES256`, but neither `EdDSA` (RFC 8037) nor ML-DSA (RFC 9964). Use a JOSE library
+that implements them, or `node:crypto` on Node.js 24 with OpenSSL 3.5 (the version in this repo's `.nvmrc`).
+
+ML-DSA public keys are published as `AKP` JWKs (`{"kty": "AKP", "alg": "ML-DSA-65", "pub": "…"}`). Keep `alg` when
+importing the key: it names the ML-DSA parameter set. JOSE ML-DSA is pure ML-DSA with an empty context string, so the
+signing input is verified directly (no digest):
+
+```javascript
+const {createPublicKey, verify} = require('crypto');
+
+const ML_DSA = ['ML-DSA-44', 'ML-DSA-65', 'ML-DSA-87'];
+const [encodedHeader, encodedPayload, signature] = token.split('.');
+const header = JSON.parse(Buffer.from(encodedHeader, 'base64url').toString());
+
+if (!ML_DSA.includes(jwk.alg) || header.alg !== jwk.alg) {
+    throw new Error('Unexpected alg');
+}
+const key = createPublicKey({key: {kty: jwk.kty, alg: jwk.alg, pub: jwk.pub}, format: 'jwk'});
+const valid = verify(
+    null,
+    Buffer.from(`${encodedHeader}.${encodedPayload}`, 'ascii'),
+    key,
+    Buffer.from(signature, 'base64url'),
+);
+if (!valid) {
+    throw new Error('Invalid signature');
+}
+const payload = JSON.parse(Buffer.from(encodedPayload, 'base64url').toString());
+// Then validate exp / nbf / iss / aud (step 5) and tenant_id (step 6) yourself.
+```
+
+`EdDSA` works the same way with `{kty: 'OKP', crv: 'Ed25519', x: jwk.x}`.
 
 ### 5. Validate Standard Claims
 
@@ -181,6 +217,41 @@ async function verifyToken(token, expectedTenantDomain, expectedTenantId) {
     return payload;
 }
 ```
+
+---
+
+## Token Size
+
+ML-DSA signatures are large, and so are the access tokens signed with them. Measured on this server (client
+credentials and authorization code tokens with one role and one audience):
+
+| Access token `alg` | Signature (base64url chars) | Access token | Left in one 8 KB header line |
+|--------------------|-----------------------------|--------------|------------------------------|
+| `RS256`            | 342                         | ~1.1 KB      | ~7 KB                        |
+| `ES256` / `EdDSA`  | 86                          | ~0.8 KB      | ~7.3 KB                      |
+| `ML-DSA-44`        | 3227                        | ~3.9 KB      | ~4.2 KB                      |
+| `ML-DSA-65`        | 4412                        | ~5.1 KB      | ~3 KB                        |
+| `ML-DSA-87`        | 6170                        | ~6.9 KB      | ~1.2 KB                      |
+
+Claims add to that: each extra role or audience adds its length (×4/3 for base64url). ID tokens are always `RS256`, so
+`id_token_hint` in logout URLs stays small.
+
+Limits to check on every hop that carries `Authorization: Bearer <token>` — in front of the auth server and in front of
+each resource server:
+
+| Component              | Setting                                                    | Default                    |
+|------------------------|------------------------------------------------------------|----------------------------|
+| nginx                  | `large_client_header_buffers` — one header line must fit one buffer, else `400 Request Header Or Cookie Too Large` (also used for HTTP/2) | `4 8k` |
+| ingress-nginx          | controller ConfigMap key `large-client-header-buffers` (controller-wide; there is no per-Ingress annotation) | `4 8k` |
+| Apache httpd           | `LimitRequestFieldSize` (per header)                       | `8190` bytes               |
+| Node.js                | `--max-http-header-size` (all headers together)            | 16 KB                      |
+| Browser cookies        | one cookie                                                 | ~4 KB — ML-DSA tokens do not fit (this server never puts tokens in cookies) |
+
+**Recommendation.** `ML-DSA-65` (NIST category 3) fits the 8 KB defaults with ~3 KB to spare. `ML-DSA-87` fits, but
+with only ~1.2 KB: a user with many app-owned roles, a long tenant name or domain, or several audiences can push it past
+8 KB. Before a tenant opts into `ML-DSA-87`, raise the header buffer on every proxy, for example
+`large-client-header-buffers: "4 16k"` (see `helm/auth-server/values.yaml`). The integration test
+`srv/tests/signing-algorithm-opt-in.integration.spec.ts` asserts a size budget per level.
 
 ---
 

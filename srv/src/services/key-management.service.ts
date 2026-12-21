@@ -7,7 +7,7 @@ import {KidUtil} from "../util/kid.util";
 import {CryptUtil} from "../util/crypt.util";
 import {Environment} from "../config/environment.service";
 import {ID_TOKEN_SIGNING_ALGORITHM, resolveConfiguredSigningAlgorithm, SigningAlgorithm} from "../core/signing-algorithms";
-import {SigningKeyMetadata, SigningKeyWithKid} from "../core/token-abstraction";
+import {GeneratedSigningKeyPair, SigningKeyMetadata, SigningKeyWithKid} from "../core/token-abstraction";
 
 @Injectable()
 export class KeyManagementService {
@@ -30,7 +30,7 @@ export class KeyManagementService {
         tenantId: string,
         algorithm: SigningAlgorithm = resolveConfiguredSigningAlgorithm(),
     ): Promise<TenantKey> {
-        return this.saveKeySet(this.buildKeySet(tenantId, 1, algorithm));
+        return this.saveKeySet(this.buildKeySet(tenantId, 1, this.generateKeyPairs(algorithm)));
     }
 
     async getCurrentSigningKey(tenantId: string): Promise<SigningKeyWithKid> {
@@ -86,6 +86,12 @@ export class KeyManagementService {
     ): Promise<TenantKey> {
         const now = new Date();
 
+        // Step 0: Generate the new key material before touching the current
+        // keys. Generation can fail (ML-DSA needs Node 24 with OpenSSL 3.5);
+        // failing here leaves the tenant's current keys in place instead of
+        // superseding them with nothing to replace them.
+        const keyPairs = this.generateKeyPairs(algorithm);
+
         // Step 1: Atomically supersede the current key(s).
         // The WHERE is_current = true clause acts as a compare-and-swap —
         // only one concurrent caller can succeed.
@@ -112,8 +118,8 @@ export class KeyManagementService {
 
         const previousVersion = previousKey?.keyVersion ?? 0;
 
-        // Step 3: Generate and insert the new current key set.
-        const savedKey = await this.saveKeySet(this.buildKeySet(tenantId, previousVersion + 1, algorithm));
+        // Step 3: Insert the new current key set.
+        const savedKey = await this.saveKeySet(this.buildKeySet(tenantId, previousVersion + 1, keyPairs));
 
         // Step 4: Enforce max active keys.
         await this.enforceMaxKeys(tenantId);
@@ -151,24 +157,27 @@ export class KeyManagementService {
     }
 
     /**
-     * Build a tenant's current key set starting at `startVersion`.
+     * Generate the key pairs of a tenant's current key set, in version order:
      *
      * - an RS256 key, always: ID tokens are RS256 (ID_TOKEN_SIGNING_ALGORITHM,
      *   OIDC Core §15.1)
      * - a key for `algorithm` when it is not RS256: the tenant's primary key,
      *   which signs access and technical tokens
      *
-     * The primary key is created last, so it always has the highest
+     * The primary key comes last, so buildKeySet gives it the highest
      * keyVersion among the current keys (RS256SigningKeyProvider relies on this).
      */
-    private buildKeySet(tenantId: string, startVersion: number, algorithm: SigningAlgorithm): TenantKey[] {
+    private generateKeyPairs(algorithm: SigningAlgorithm): GeneratedSigningKeyPair[] {
         const algorithms: SigningAlgorithm[] = algorithm === ID_TOKEN_SIGNING_ALGORITHM
             ? [ID_TOKEN_SIGNING_ALGORITHM]
             : [ID_TOKEN_SIGNING_ALGORITHM, algorithm];
+        return algorithms.map((keyAlgorithm) => CryptUtil.generateKeyPair(keyAlgorithm));
+    }
 
-        return algorithms.map((keyAlgorithm, index) => {
+    /** Key rows for pairs from generateKeyPairs, versioned in order (primary key last). */
+    private buildKeySet(tenantId: string, startVersion: number, keyPairs: GeneratedSigningKeyPair[]): TenantKey[] {
+        return keyPairs.map(({publicKey, privateKey, algorithm: keyAlgorithm}, index) => {
             const version = startVersion + index;
-            const {publicKey, privateKey} = CryptUtil.generateKeyPair(keyAlgorithm);
             return this.tenantKeyRepository.create({
                 tenantId,
                 keyVersion: version,

@@ -1,10 +1,10 @@
-import {Inject, Injectable, Logger} from '@nestjs/common';
+import {Injectable, Logger} from '@nestjs/common';
 import {AuthService} from './auth.service';
 import {ClientService} from '../services/client.service';
 import {OAuthException} from '../exceptions/oauth-exception';
 import {ScopeNormalizer} from '../casl/scope-normalizer';
 import {Token} from '../casl/token-types';
-import {RS256_TOKEN_GENERATOR, TokenService} from '../core/token-abstraction';
+import {decodeJwtPayload} from '../core/jwt-decode';
 
 /**
  * RFC 7662 introspection response shape.
@@ -61,8 +61,6 @@ export class TokenIntrospectionService {
     constructor(
         private readonly clientService: ClientService,
         private readonly authService: AuthService,
-        @Inject(RS256_TOKEN_GENERATOR)
-        private readonly tokenGenerator: TokenService,
     ) {
     }
 
@@ -174,7 +172,7 @@ export class TokenIntrospectionService {
      *   timestamps (seconds since epoch).
      */
     private buildActiveResponse(token: Token, clientId: string, rawToken: string): IntrospectionResponse {
-        const decoded = this.tokenGenerator.decode(rawToken);
+        const decoded = decodeJwtPayload(rawToken);
         return {
             active: true,
             sub: token.sub,

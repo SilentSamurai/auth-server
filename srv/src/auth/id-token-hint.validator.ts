@@ -1,5 +1,7 @@
 import {Inject, Injectable, Logger, NotFoundException} from "@nestjs/common";
-import {RS256_TOKEN_GENERATOR, TokenService, TokenVerifier, TOKEN_VERIFICATION_SERVICE} from "../core/token-abstraction";
+import {TokenVerifier, TOKEN_VERIFICATION_SERVICE} from "../core/token-abstraction";
+import {decodeJwtComplete} from "../core/jwt-decode";
+import {ID_TOKEN_SIGNING_ALGORITHM} from "../core/signing-algorithms";
 import {OAuthException} from "../exceptions/oauth-exception";
 
 /**
@@ -32,8 +34,6 @@ export class IdTokenHintValidator {
     private readonly logger = new Logger(IdTokenHintValidator.name);
 
     constructor(
-        @Inject(RS256_TOKEN_GENERATOR)
-        private readonly tokenGenerator: TokenService,
         @Inject(TOKEN_VERIFICATION_SERVICE)
         private readonly tokenVerificationService: TokenVerifier,
     ) {
@@ -60,7 +60,7 @@ export class IdTokenHintValidator {
         // Step 1: Decode the JWT without verification to inspect header and claims
         let decoded: { header: any; payload: any };
         try {
-            decoded = this.tokenGenerator.decodeComplete(idTokenHint);
+            decoded = decodeJwtComplete(idTokenHint);
         } catch (error) {
             this.logger.warn(`Failed to decode id_token_hint: ${error.message}`);
             throw OAuthException.invalidRequest('The id_token_hint parameter must be a valid JWT');
@@ -98,10 +98,13 @@ export class IdTokenHintValidator {
 
         try {
             // Verify signature but do NOT enforce exp (per OIDC Core §3.1.2.1, the hint MAY be expired).
-            // Verification dispatches on the header alg and enforces that it matches
-            // the algorithm recorded on the referenced key (TokenVerificationService).
+            // ID tokens are only ever signed with ID_TOKEN_SIGNING_ALGORITHM (RS256), so a hint
+            // signed with an opted-in access-token key (ES256, EdDSA, ML-DSA) is not an ID token
+            // we issued (RFC 8725 §3.12). TokenVerificationService also binds the header alg to
+            // the algorithm recorded on the referenced key.
             await this.tokenVerificationService.verify(idTokenHint, payload.tenant_id, {
                 ignoreExpiration: true,
+                algorithms: [ID_TOKEN_SIGNING_ALGORITHM],
             });
         } catch (error) {
             if (error instanceof NotFoundException) {

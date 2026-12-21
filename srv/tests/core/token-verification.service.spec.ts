@@ -3,7 +3,7 @@ import {TokenVerificationService} from '../../src/core/token-verification.servic
 import {SigningKeyProvider} from '../../src/core/token-abstraction';
 import {RS256TokenGenerator} from '../../src/core/rs256-token-generator.service';
 import {ES256TokenGenerator} from '../../src/core/es256-token-generator.service';
-import {EddsaTokenGenerator} from '../../src/core/eddsa-token-generator.service';
+import {NodeCryptoJwsTokenGenerator} from '../../src/core/node-crypto-jws-token-generator.service';
 import {Environment} from '../../src/config/environment.service';
 import {CryptUtil} from '../../src/util/crypt.util';
 
@@ -49,7 +49,10 @@ describe('TokenVerificationService', () => {
             signingKeyProvider,
             rs256,
             new ES256TokenGenerator(config),
-            new EddsaTokenGenerator(config),
+            new NodeCryptoJwsTokenGenerator(config, 'EdDSA'),
+            new NodeCryptoJwsTokenGenerator(config, 'ML-DSA-44'),
+            new NodeCryptoJwsTokenGenerator(config, 'ML-DSA-65'),
+            new NodeCryptoJwsTokenGenerator(config, 'ML-DSA-87'),
         );
     });
 

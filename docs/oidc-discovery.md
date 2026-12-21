@@ -153,8 +153,9 @@ parameter.
 ### Signing Algorithm
 
 ID tokens are always signed with `RS256` (RSA Signature with SHA-256), so `id_token_signing_alg_values_supported` is
-`["RS256"]`. Access tokens are `RS256` by default; a tenant that opts into `ES256` or `EdDSA` signs its access tokens with
-that algorithm instead. Every key is published at the `jwks_uri` with its `alg`. See [JWKS Endpoint](jwks-endpoint.md) for details on key rotation and caching.
+`["RS256"]`. Access tokens are `RS256` by default; a tenant that opts into `ES256`, `EdDSA` or post-quantum `ML-DSA-44` /
+`ML-DSA-65` / `ML-DSA-87` signs its access tokens with that algorithm instead. Discovery has no field for access-token
+algorithms: resource servers take the `alg` of the key the token's `kid` names. Every key is published at the `jwks_uri` with its `alg`. See [JWKS Endpoint](jwks-endpoint.md) for details on key rotation and caching.
 
 ---
 
