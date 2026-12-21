@@ -31,6 +31,7 @@ import {TNRL01AComponent} from './tenants/TNRL01A.component';
 import {CreateTenantComponent} from './tenants/dialogs/create-tenant.component';
 import {UpdateTenantComponent} from './tenants/dialogs/update-tenant.component';
 import {UpdateTenantAdminComponent} from './tenants/dialogs/update-tenant-admin.component';
+import {RotateKeyAdminComponent} from './tenants/dialogs/rotate-key-admin.component';
 import {AddMemberAdminComponent} from './tenants/dialogs/add-member-admin.component';
 import {AddRoleAdminComponent} from './tenants/dialogs/add-role-admin.component';
 
@@ -90,6 +91,7 @@ import {KY01AComponent} from './keys/KY01A.component';
         CreateTenantComponent,
         UpdateTenantComponent,
         UpdateTenantAdminComponent,
+        RotateKeyAdminComponent,
         AddMemberAdminComponent,
         AddRoleAdminComponent,
         // Users

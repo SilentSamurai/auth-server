@@ -9,11 +9,12 @@
  *   - Status badge colors (Req 2.5)
  *   - Active key count indicator and warning style (Req 4)
  *   - JWKS URL display and copy button (Req 5)
- *   - Rotate Key confirmation flow (Req 6)
+ *   - Rotate Key dialog flow and algorithm picker (Req 6)
  *   - Overlap countdown for superseded keys (Req 3)
  *   - KY01A page routing and navbar link (Req 10)
  *   - KY01A filter bar and summary line (Req 10.5, 10.7)
  *   - Algorithm column on TN02A and KY01A shows each key's own signing algorithm
+ *     (the tenant is opted into ES256 through the Rotate Key picker; no stubbed data)
  */
 describe('Admin Key Management', () => {
 
@@ -38,30 +39,6 @@ describe('Admin Key Management', () => {
     beforeEach(() => {
         cy.adminLogin(SUPER_ADMIN_EMAIL, SUPER_ADMIN_PASSWORD);
     });
-
-    // An opted-in tenant's key set (#23): RS256 stays current for ID tokens next to the
-    // opted-in key; superseded keys of both algorithms stay published. No UI can opt a
-    // tenant in yet (PR 5), so the algorithm tests serve this list in place of the API's.
-    const NOW = new Date().toISOString();
-    const OPTED_IN_KEYS = [
-        {id: 'k4', keyVersion: 4, kid: 'k4mldsa6-current', algorithm: 'ML-DSA-65', isCurrent: true,
-            createdAt: NOW, supersededAt: null, deactivatedAt: null},
-        {id: 'k3', keyVersion: 3, kid: 'k3rs256c-current', algorithm: 'RS256', isCurrent: true,
-            createdAt: NOW, supersededAt: null, deactivatedAt: null},
-        {id: 'k2', keyVersion: 2, kid: 'k2es256s-superseded', algorithm: 'ES256', isCurrent: false,
-            createdAt: NOW, supersededAt: NOW, deactivatedAt: null},
-        {id: 'k1', keyVersion: 1, kid: 'k1eddsas-superseded', algorithm: 'EdDSA', isCurrent: false,
-            createdAt: NOW, supersededAt: NOW, deactivatedAt: null},
-    ];
-
-    /** Each key's row (found by its shortened kid) shows that key's algorithm */
-    function expectAlgorithmPerRow(keys: Array<{ kid: string; algorithm: string }>) {
-        for (const key of keys) {
-            cy.contains('app-table tbody tr', key.kid.substring(0, 8)).within(() => {
-                cy.contains('td', new RegExp(`^\\s*${key.algorithm}\\s*$`)).should('exist');
-            });
-        }
-    }
 
     // ─── Helper: navigate to the test tenant's Keys tab ─────────────────────
 
@@ -120,19 +97,6 @@ describe('Admin Key Management', () => {
             });
         });
 
-        it('shows the signing algorithm of each key for an opted-in tenant', () => {
-            cy.intercept('GET', '**/api/admin/tenant/*/keys', {
-                statusCode: 200,
-                body: {keys: OPTED_IN_KEYS, maxActiveKeys: 3, tokenExpirationSeconds: 3600},
-            });
-            goToKeysTab();
-
-            cy.get('app-table tbody tr').should('have.length', OPTED_IN_KEYS.length);
-            expectAlgorithmPerRow(OPTED_IN_KEYS);
-            // Both current keys are marked Current: RS256 (ID tokens) and ML-DSA-65 (access tokens)
-            cy.get('app-table tbody tr .badge.bg-success').should('have.length', 2);
-        });
-
         it('displays active key count indicator', () => {
             goToKeysTab();
 
@@ -171,12 +135,15 @@ describe('Admin Key Management', () => {
 
             cy.get('#ROTATE_KEY_BTN').should('be.visible').click();
 
-            // Confirmation dialog should appear with the tenant name
+            // Rotate Key dialog should appear with the tenant name and the algorithm picker,
+            // preselected to the tenant's current access-token algorithm (RS256 for a new tenant)
             cy.contains('rotate the signing key', {matchCase: false}).should('be.visible');
-            cy.contains(TENANT_NAME).should('be.visible');
+            cy.get('ngb-modal-window').contains(TENANT_NAME).should('be.visible');
+            cy.get('#rotate\\.key\\.algorithm').should('be.visible').and('have.value', 'RS256');
 
             // Dismiss without confirming
-            cy.get('#CONFIRMATION_NO_BTN').click();
+            cy.get('#ROTATE_KEY_CANCEL_BTN').click();
+            cy.get('ngb-modal-window').should('not.exist');
         });
 
         it('confirming rotation calls API and refreshes key list', () => {
@@ -188,7 +155,7 @@ describe('Admin Key Management', () => {
                 cy.intercept('GET', '**/api/admin/tenant/*/keys').as('refreshKeys');
 
                 cy.get('#ROTATE_KEY_BTN').click();
-                cy.get('#CONFIRMATION_YES_BTN').click();
+                cy.get('#ROTATE_KEY_CONFIRM_BTN').click();
 
                 cy.wait('@rotateKey').should(({response}) => {
                     expect(response?.statusCode).to.be.oneOf([200, 201]);
@@ -224,7 +191,7 @@ describe('Admin Key Management', () => {
             // Rotate twice more to ensure we exceed max active keys
             cy.intercept('PUT', '**/api/admin/tenant/*/keys').as('rotate1');
             cy.get('#ROTATE_KEY_BTN').click();
-            cy.get('#CONFIRMATION_YES_BTN').click();
+            cy.get('#ROTATE_KEY_CONFIRM_BTN').click();
             cy.wait('@rotate1');
 
             // Wait for refresh then rotate again
@@ -232,7 +199,7 @@ describe('Admin Key Management', () => {
             cy.intercept('PUT', '**/api/admin/tenant/*/keys').as('rotate2');
             cy.intercept('GET', '**/api/admin/tenant/*/keys').as('refreshKeys2');
             cy.get('#ROTATE_KEY_BTN').click();
-            cy.get('#CONFIRMATION_YES_BTN').click();
+            cy.get('#ROTATE_KEY_CONFIRM_BTN').click();
             cy.wait('@rotate2');
             cy.wait('@refreshKeys2');
 
@@ -266,10 +233,42 @@ describe('Admin Key Management', () => {
             }).as('rotateKeyFail');
 
             cy.get('#ROTATE_KEY_BTN').click();
-            cy.get('#CONFIRMATION_YES_BTN').click();
+            cy.get('#ROTATE_KEY_CONFIRM_BTN').click();
 
             // Verify the API was called and returned 500
             cy.wait('@rotateKeyFail').its('response.statusCode').should('eq', 500);
+        });
+
+        it('rotates to the algorithm chosen in the picker, keeping a current RS256 key', () => {
+            goToKeysTab();
+
+            cy.intercept('PUT', '**/api/admin/tenant/*/keys').as('rotateToEs256');
+            cy.intercept('GET', '**/api/admin/tenant/*/keys').as('refreshAfterEs256');
+
+            cy.get('#ROTATE_KEY_BTN').click();
+            // ML-DSA-87 shows the token-size warning; other algorithms don't
+            cy.get('#rotate\\.key\\.algorithm').select('ML-DSA-87');
+            cy.get('#ROTATE_KEY_SIZE_WARNING').should('be.visible');
+            cy.get('#rotate\\.key\\.algorithm').select('ES256');
+            cy.get('#ROTATE_KEY_SIZE_WARNING').should('not.exist');
+            cy.get('#ROTATE_KEY_CONFIRM_BTN').click();
+
+            cy.wait('@rotateToEs256').then(({request, response}) => {
+                expect(request.body).to.deep.equal({algorithm: 'ES256'});
+                expect(response?.statusCode).to.be.oneOf([200, 201]);
+            });
+            cy.wait('@refreshAfterEs256');
+
+            // Two current keys: ES256 signs access tokens, RS256 signs ID tokens
+            cy.get('app-table tbody tr').filter(':has(.badge.bg-success)').should('have.length', 2).then(($rows) => {
+                const algorithms = [...$rows].map((row) => row.querySelectorAll('td')[3].textContent!.trim()).sort();
+                expect(algorithms).to.deep.equal(['ES256', 'RS256']);
+            });
+
+            // Rotating again starts from the tenant's current access-token algorithm
+            cy.get('#ROTATE_KEY_BTN').click();
+            cy.get('#rotate\\.key\\.algorithm').should('have.value', 'ES256');
+            cy.get('#ROTATE_KEY_CANCEL_BTN').click();
         });
     });
 
@@ -320,31 +319,24 @@ describe('Admin Key Management', () => {
             cy.get('app-table tbody tr').first().find('a[href*="/admin/TN02/"]').should('exist');
         });
 
-        it('displays Algorithm column as RS256', () => {
+        it('displays each key\'s own algorithm', () => {
             cy.intercept('GET', '**/api/admin/keys*').as('getAllKeys');
             cy.goToAdminPage('KY01');
             cy.wait('@getAllKeys');
 
-            cy.get('app-table tbody tr').first().within(() => {
-                cy.contains('td', 'RS256').should('exist');
+            // The test tenant was opted into ES256 through the Rotate Key picker above
+            cy.get('#FILTER_FIELD_tenant').clear().type(TENANT_DOMAIN);
+            cy.get('[id$="_FILTER_BAR_GO_BTN"]').click();
+
+            // Columns: checkbox, tenant, version, key id, algorithm
+            cy.get('app-table tbody tr').then(($rows) => {
+                const algorithms = new Set([...$rows].map((row) => row.querySelectorAll('td')[4].textContent!.trim()));
+                expect([...algorithms].sort()).to.deep.equal(['ES256', 'RS256']);
             });
-        });
-
-        it('displays each key\'s own algorithm', () => {
-            const tenant = {id: '00000000-0000-4000-8000-000000000000', name: TENANT_NAME, domain: TENANT_DOMAIN};
-            cy.intercept('GET', '**/api/admin/keys*', {
-                statusCode: 200,
-                body: {
-                    keys: OPTED_IN_KEYS.map((key) => ({...key, tenant})),
-                    maxActiveKeys: 3,
-                    tokenExpirationSeconds: 3600,
-                },
-            }).as('getAllKeys');
-            cy.goToAdminPage('KY01');
-            cy.wait('@getAllKeys');
-
-            cy.get('app-table tbody tr').should('have.length', OPTED_IN_KEYS.length);
-            expectAlgorithmPerRow(OPTED_IN_KEYS);
+            cy.get('app-table tbody tr').filter(':has(.badge.bg-success)').then(($rows) => {
+                const current = [...$rows].map((row) => row.querySelectorAll('td')[4].textContent!.trim()).sort();
+                expect(current).to.deep.equal(['ES256', 'RS256']);
+            });
         });
 
         it('filter bar filters by tenant', () => {
