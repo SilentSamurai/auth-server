@@ -78,21 +78,36 @@ The JWT token model separates OAuth scopes from internal roles. These are indepe
 | `AuthService.createUserAccessToken()` | Accepts scopes and roles as separate parameters. Builds the JWT payload.                    |
 | `TokenIssuanceService`          | Orchestrates scope resolution (two-way) and role fetching from DB, then delegates to AuthService.  |
 | `TokenSigningService`           | Signs tenant tokens with the algorithm recorded on the key: access/technical tokens with the tenant's primary key, ID tokens always with its current RS256 key. |
-| `TokenVerificationService`      | Resolves the key by `kid`, requires header `alg` == key `alg`, then verifies with that algorithm's generator. Called via `AuthService.validateAccessToken` and `IdTokenHintValidator`. |
-| `KeyManagementService`          | Creates and rotates a tenant's key set: an RS256 key always, plus the opted-in key (`ES256`/`EdDSA`). |
+| `TokenVerificationService`      | Resolves the key by `kid`, requires header `alg` == key `alg`, then verifies with the generator for the key's algorithm (the key decides, RFC 8725 §3.1). Called via `AuthService.validateAccessToken` and `IdTokenHintValidator` (which accepts only RS256). |
+| `KeyManagementService`          | Creates and rotates a tenant's key set: an RS256 key always, plus the opted-in key (`ES256`, `EdDSA` or `ML-DSA-44/65/87`). |
 
 ## Signing Algorithms
 
-- Registry: `srv/src/core/signing-algorithms.ts` (`RS256`, `ES256`, `EdDSA`). Nothing outside it is generated, signed,
-  verified or advertised.
+- Registry: `srv/src/core/signing-algorithms.ts` (`RS256`, `ES256`, `EdDSA`, `ML-DSA-44`, `ML-DSA-65`, `ML-DSA-87`).
+  Nothing outside it is generated, signed, verified or advertised. ES256/EdDSA are classical; ML-DSA (FIPS 204, JOSE
+  names and the `AKP` key type from RFC 9964) is post-quantum. Recommended PQ level: `ML-DSA-65`.
 - ID tokens are always `RS256` (`ID_TOKEN_SIGNING_ALGORITHM`): OIDC Core 1.0 §15.1 requires it and discovery must list it.
   Every tenant therefore keeps a current RS256 key.
 - Access and technical tokens use the tenant's primary key: the newest current key. It is RS256 unless the tenant opted in
   through `TOKEN_SIGNING_ALGORITHM` (default for new tenants and rotations) or
-  `PUT /api/admin/tenant/:tenantId/keys` with `{"algorithm": "ES256" | "EdDSA"}`.
+  `PUT /api/admin/tenant/:tenantId/keys` with `{"algorithm": "ES256" | "EdDSA" | "ML-DSA-44" | "ML-DSA-65" | "ML-DSA-87"}`.
+  ML-DSA never signs ID tokens (they stay RS256, which also keeps `id_token_hint` in logout URLs small).
 - `JWKS_MAX_ACTIVE_KEYS_PER_TENANT` caps published keys per algorithm, so one rotation never drops a key that is still
   inside the overlap window.
-- EdDSA is signed/verified with `node:crypto` (`EddsaTokenGenerator`) because `jsonwebtoken` has no EdDSA support.
+- Routing is an explicit `switch` over the algorithm in `TokenSigningService.signWithAlgorithm` and
+  `TokenVerificationService.verifierFor`, one injected generator per algorithm (`RS256_`, `ES256_`, `EDDSA_`,
+  `ML_DSA_44_` / `ML_DSA_65_` / `ML_DSA_87_TOKEN_GENERATOR`); its `never` default makes a registry entry without a case
+  a compile error. RS256/ES256 use `jsonwebtoken`; EdDSA and ML-DSA use `NodeCryptoJwsTokenGenerator`, a `node:crypto`
+  compact-JWS generator (one instance per `alg`, `crypto.sign(null, …)`), because `jsonwebtoken` supports neither.
+  Each generator also rejects keys of the wrong type for its `alg`.
+- Verification picks the generator from the algorithm recorded on the key behind `kid`, never from the token alone, and
+  requires the header `alg` to match it. Callers that verify one kind of token restrict the algorithms:
+  `IdTokenHintValidator` accepts only `ID_TOKEN_SIGNING_ALGORITHM` (RFC 8725 §3.12).
+- Code that only reads a token's header or claims uses `decodeJwtPayload` / `decodeJwtComplete`
+  (`srv/src/core/jwt-decode.ts`): decoding is algorithm-agnostic and never a reason to inject a generator.
+- ML-DSA access tokens are large (~3.9 / ~5.1 / ~6.9 KB for ML-DSA-44 / 65 / 87). The `Authorization` header line must
+  fit the proxy's header buffer (nginx `large_client_header_buffers`, 8 KB by default); see
+  `docs/resource-server-verification.md#token-size`.
 
 ## Default Scopes
 

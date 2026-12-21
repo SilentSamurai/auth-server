@@ -3,6 +3,9 @@ import {JwtSignOptions} from "@nestjs/jwt/dist/interfaces/jwt-module-options.int
 import {
     EDDSA_TOKEN_GENERATOR,
     ES256_TOKEN_GENERATOR,
+    ML_DSA_44_TOKEN_GENERATOR,
+    ML_DSA_65_TOKEN_GENERATOR,
+    ML_DSA_87_TOKEN_GENERATOR,
     RS256_TOKEN_GENERATOR,
     SIGNING_KEY_PROVIDER,
     SigningKeyProvider,
@@ -17,14 +20,14 @@ import {ID_TOKEN_SIGNING_ALGORITHM, SigningAlgorithm} from "./signing-algorithms
  * Signs tenant tokens with the algorithm recorded on the signing key.
  *
  * - access and technical tokens use the tenant's primary key (RS256 unless
- *   the tenant opted into ES256/EdDSA)
+ *   the tenant opted into ES256, EdDSA or ML-DSA-44/65/87)
  * - ID tokens always use the tenant's current RS256 key
  *   (ID_TOKEN_SIGNING_ALGORITHM, OIDC Core §15.1 / Discovery §3)
  *
  * The key record is the source of truth: RS256 and ES256 are signed through
  * their jsonwebtoken-backed generators with the algorithm passed explicitly,
- * while EdDSA (which jsonwebtoken does not support) is routed to the
- * node:crypto Ed25519 generator.
+ * while EdDSA and ML-DSA (which jsonwebtoken does not support) are routed to
+ * their node:crypto generators, each of which signs exactly one algorithm.
  */
 @Injectable()
 export class TokenSigningService implements TokenSigner {
@@ -35,6 +38,12 @@ export class TokenSigningService implements TokenSigner {
         private readonly es256TokenGenerator: TokenService,
         @Inject(EDDSA_TOKEN_GENERATOR)
         private readonly eddsaTokenGenerator: TokenService,
+        @Inject(ML_DSA_44_TOKEN_GENERATOR)
+        private readonly mlDsa44TokenGenerator: TokenService,
+        @Inject(ML_DSA_65_TOKEN_GENERATOR)
+        private readonly mlDsa65TokenGenerator: TokenService,
+        @Inject(ML_DSA_87_TOKEN_GENERATOR)
+        private readonly mlDsa87TokenGenerator: TokenService,
         @Inject(SIGNING_KEY_PROVIDER)
         private readonly signingKeyProvider: SigningKeyProvider,
     ) {
@@ -92,12 +101,22 @@ export class TokenSigningService implements TokenSigner {
                     ...options,
                     algorithm: "ES256",
                 });
+            // jsonwebtoken has neither EdDSA nor ML-DSA (and its Algorithm type
+            // lacks them); each node:crypto generator below writes its own alg
+            // into the JOSE header and refuses any other.
             case "EdDSA":
-                // jsonwebtoken has no EdDSA support (and its Algorithm type lacks it);
-                // the Ed25519 generator hardcodes alg=EdDSA in the JOSE header.
                 return this.eddsaTokenGenerator.sign(payload, options);
-            default:
-                throw new Error(`Unsupported signing algorithm: ${algorithm}`);
+            case "ML-DSA-44":
+                return this.mlDsa44TokenGenerator.sign(payload, options);
+            case "ML-DSA-65":
+                return this.mlDsa65TokenGenerator.sign(payload, options);
+            case "ML-DSA-87":
+                return this.mlDsa87TokenGenerator.sign(payload, options);
+            default: {
+                // Compile-time check that every registered algorithm has a case.
+                const unsupported: never = algorithm;
+                throw new Error(`Unsupported signing algorithm: ${unsupported}`);
+            }
         }
     }
 }

@@ -48,6 +48,10 @@ export class JwksService {
      * type always matches the actual key material), while `alg` is taken from
      * the algorithm recorded on the key row — the two must agree, and this is
      * enforced on the verification side via TokenVerificationService.
+     *
+     * ML-DSA keys export as RFC 9964 AKP JWKs (`kty: "AKP"`, `pub`, and the
+     * REQUIRED `alg` naming the parameter set). The key is always derived as
+     * a public key, so no private member (`d`, `priv`) is ever published.
      */
     pemToJwk(pem: string, kid: string, algorithm: string): JwkObject {
         const keyObject = createPublicKey(pem);

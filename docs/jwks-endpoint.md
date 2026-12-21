@@ -88,12 +88,27 @@ whose `kid` matches the JWT header — do not assume the first key in the array 
 
 | Field | Type     | Description                                                                                                           |
 |-------|----------|-----------------------------------------------------------------------------------------------------------------------|
-| `kty` | `string` | Key type: `"RSA"` (RS256), `"EC"` (ES256, `crv` `"P-256"`, `x`, `y`) or `"OKP"` (EdDSA, `crv` `"Ed25519"`, `x`).          |
+| `kty` | `string` | Key type: `"RSA"` (RS256), `"EC"` (ES256, `crv` `"P-256"`, `x`, `y`), `"OKP"` (EdDSA, `crv` `"Ed25519"`, `x`) or `"AKP"` (ML-DSA-44/65/87, `pub`; RFC 9964). |
 | `use` | `string` | Intended use. Always `"sig"` (signature verification).                                                                |
-| `alg` | `string` | Algorithm the key signs with: `"RS256"` (default), `"ES256"` or `"EdDSA"`. Always matches the token header `alg`.      |
+| `alg` | `string` | Algorithm the key signs with: `"RS256"` (default), `"ES256"`, `"EdDSA"`, `"ML-DSA-44"`, `"ML-DSA-65"` or `"ML-DSA-87"`. Always matches the token header `alg`; for `AKP` keys it also names the ML-DSA parameter set. |
 | `kid` | `string` | Key ID. Matches the `kid` claim in the JWT header. Use this to select the correct key when multiple keys are present. |
 | `n`   | `string` | RSA modulus, Base64url-encoded (RSA keys only).                                                                       |
 | `e`   | `string` | RSA public exponent, Base64url-encoded. Typically `"AQAB"` (65537) (RSA keys only).                                   |
+| `pub` | `string` | ML-DSA public key, Base64url-encoded (`AKP` keys only): 1312 / 1952 / 2592 bytes for ML-DSA-44 / 65 / 87.             |
+
+Only public key material is published: never `d` (RSA/EC/OKP) or `priv` (AKP).
+
+An ML-DSA key (the `pub` value is about 2.6 KB of base64url for ML-DSA-65, shortened here):
+
+```json
+{
+    "kty": "AKP",
+    "alg": "ML-DSA-65",
+    "pub": "Gx7zm0wIUr2Uay2XbG…",
+    "kid": "b0e3c4f8a1d2e5b6b0e3c4f8a1d2e5b6",
+    "use": "sig"
+}
+```
 
 ---
 
@@ -206,8 +221,10 @@ how to check the `tenant_id` claim to prevent cross-tenant token reuse.
 
 ### Algorithm
 
-Tokens are signed with `RS256` by default. A tenant can opt into `ES256` or `EdDSA` (Ed25519) for access tokens; its
-ID tokens stay `RS256` (OpenID Connect Core 1.0 §15.1), so an opted-in tenant publishes both kinds of key.
+Tokens are signed with `RS256` by default. A tenant can opt into `ES256`, `EdDSA` (Ed25519) or post-quantum ML-DSA
+(`ML-DSA-44`, `ML-DSA-65`, `ML-DSA-87`; FIPS 204, RFC 9964) for access tokens; its ID tokens stay `RS256` (OpenID Connect
+Core 1.0 §15.1), so an opted-in tenant publishes both kinds of key. ML-DSA keys and tokens are large — see
+[Token Size](resource-server-verification.md#token-size).
 
 Select the key by `kid`, then require the token header `alg` to equal that JWK's `alg`. Reject `none`, HMAC algorithms
 and any `alg` your verifier does not support (RFC 8725 §3.1).

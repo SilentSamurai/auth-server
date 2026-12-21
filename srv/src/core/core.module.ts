@@ -23,7 +23,8 @@ import {RS256TokenGenerator} from "./rs256-token-generator.service";
 import {HS256TokenGenerator} from "./hs256-token-generator.service";
 import {ES256TokenGenerator} from "./es256-token-generator.service";
 import {PS256TokenGenerator} from "./ps256-token-generator.service";
-import {EddsaTokenGenerator} from "./eddsa-token-generator.service";
+import {NodeCryptoJwsTokenGenerator} from "./node-crypto-jws-token-generator.service";
+import {Environment} from "../config/environment.service";
 import {RS256SigningKeyProvider} from "./rs256-signing-key-provider.service";
 import {TokenVerificationService} from "./token-verification.service";
 import {TokenSigningService} from "./token-signing.service";
@@ -31,6 +32,9 @@ import {
     EDDSA_TOKEN_GENERATOR,
     ES256_TOKEN_GENERATOR,
     HS256_TOKEN_GENERATOR,
+    ML_DSA_44_TOKEN_GENERATOR,
+    ML_DSA_65_TOKEN_GENERATOR,
+    ML_DSA_87_TOKEN_GENERATOR,
     PS256_TOKEN_GENERATOR,
     RS256_TOKEN_GENERATOR,
     SIGNING_KEY_PROVIDER,
@@ -55,7 +59,6 @@ import {
         HS256TokenGenerator,
         ES256TokenGenerator,
         PS256TokenGenerator,
-        EddsaTokenGenerator,
         RS256SigningKeyProvider,
         KeyManagementService,
         {
@@ -74,9 +77,27 @@ import {
             provide: PS256_TOKEN_GENERATOR,
             useClass: PS256TokenGenerator,
         },
+        // jsonwebtoken supports neither EdDSA nor ML-DSA: one node:crypto
+        // compact-JWS generator per algorithm.
         {
             provide: EDDSA_TOKEN_GENERATOR,
-            useClass: EddsaTokenGenerator,
+            useFactory: (configService: Environment) => new NodeCryptoJwsTokenGenerator(configService, "EdDSA"),
+            inject: [Environment],
+        },
+        {
+            provide: ML_DSA_44_TOKEN_GENERATOR,
+            useFactory: (configService: Environment) => new NodeCryptoJwsTokenGenerator(configService, "ML-DSA-44"),
+            inject: [Environment],
+        },
+        {
+            provide: ML_DSA_65_TOKEN_GENERATOR,
+            useFactory: (configService: Environment) => new NodeCryptoJwsTokenGenerator(configService, "ML-DSA-65"),
+            inject: [Environment],
+        },
+        {
+            provide: ML_DSA_87_TOKEN_GENERATOR,
+            useFactory: (configService: Environment) => new NodeCryptoJwsTokenGenerator(configService, "ML-DSA-87"),
+            inject: [Environment],
         },
         {
             provide: SIGNING_KEY_PROVIDER,
@@ -106,6 +127,9 @@ import {
         ES256_TOKEN_GENERATOR,
         PS256_TOKEN_GENERATOR,
         EDDSA_TOKEN_GENERATOR,
+        ML_DSA_44_TOKEN_GENERATOR,
+        ML_DSA_65_TOKEN_GENERATOR,
+        ML_DSA_87_TOKEN_GENERATOR,
         SIGNING_KEY_PROVIDER,
         TOKEN_VERIFICATION_SERVICE,
         TOKEN_SIGNING_SERVICE,

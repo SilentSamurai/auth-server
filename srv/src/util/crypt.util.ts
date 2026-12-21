@@ -1,10 +1,19 @@
 import {createHash, generateKeyPairSync, randomBytes, randomInt} from "crypto";
 import {generate} from "otp-generator";
-import {DEFAULT_SIGNING_ALGORITHM, SigningAlgorithm} from "../core/signing-algorithms";
+import {DEFAULT_SIGNING_ALGORITHM, NODE_CRYPTO_JWS_KEY_TYPES, SigningAlgorithm} from "../core/signing-algorithms";
 import {GeneratedSigningKeyPair} from "../core/token-abstraction";
 
 const SPKI_PEM = {type: "spki", format: "pem"} as const;
 const PKCS8_PEM = {type: "pkcs8", format: "pem"} as const;
+
+/**
+ * generateKeyPairSync for key types newer than the installed @types/node
+ * (ML-DSA). The runtime call is the same; only the typing is widened.
+ */
+const generatePemKeyPairSync = generateKeyPairSync as unknown as (
+    type: string,
+    options: { publicKeyEncoding: typeof SPKI_PEM; privateKeyEncoding: typeof PKCS8_PEM },
+) => { publicKey: string; privateKey: string };
 
 function base64UrlEncode(input: Buffer | string): string {
     let encoded = Buffer.from(input).toString("base64");
@@ -55,6 +64,22 @@ export class CryptUtil {
             }
             case "EdDSA": {
                 const pair = generateKeyPairSync("ed25519", {
+                    publicKeyEncoding: SPKI_PEM,
+                    privateKeyEncoding: PKCS8_PEM,
+                });
+                return {
+                    privateKey: pair.privateKey,
+                    publicKey: pair.publicKey,
+                    algorithm,
+                };
+            }
+            case "ML-DSA-44":
+            case "ML-DSA-65":
+            case "ML-DSA-87": {
+                // FIPS 204 key pair (Node 24 with OpenSSL 3.5). SPKI/PKCS8 PEM
+                // like the other algorithms; the JWKS publishes it as an RFC 9964
+                // AKP key.
+                const pair = generatePemKeyPairSync(NODE_CRYPTO_JWS_KEY_TYPES[algorithm], {
                     publicKeyEncoding: SPKI_PEM,
                     privateKeyEncoding: PKCS8_PEM,
                 });
