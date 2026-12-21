@@ -23,14 +23,18 @@ import {RS256TokenGenerator} from "./rs256-token-generator.service";
 import {HS256TokenGenerator} from "./hs256-token-generator.service";
 import {ES256TokenGenerator} from "./es256-token-generator.service";
 import {PS256TokenGenerator} from "./ps256-token-generator.service";
+import {EddsaTokenGenerator} from "./eddsa-token-generator.service";
 import {RS256SigningKeyProvider} from "./rs256-signing-key-provider.service";
 import {TokenVerificationService} from "./token-verification.service";
+import {TokenSigningService} from "./token-signing.service";
 import {
+    EDDSA_TOKEN_GENERATOR,
     ES256_TOKEN_GENERATOR,
     HS256_TOKEN_GENERATOR,
     PS256_TOKEN_GENERATOR,
     RS256_TOKEN_GENERATOR,
     SIGNING_KEY_PROVIDER,
+    TOKEN_SIGNING_SERVICE,
     TOKEN_VERIFICATION_SERVICE,
 } from "./token-abstraction";
 
@@ -51,6 +55,7 @@ import {
         HS256TokenGenerator,
         ES256TokenGenerator,
         PS256TokenGenerator,
+        EddsaTokenGenerator,
         RS256SigningKeyProvider,
         KeyManagementService,
         {
@@ -70,6 +75,10 @@ import {
             useClass: PS256TokenGenerator,
         },
         {
+            provide: EDDSA_TOKEN_GENERATOR,
+            useClass: EddsaTokenGenerator,
+        },
+        {
             provide: SIGNING_KEY_PROVIDER,
             useClass: RS256SigningKeyProvider,
         },
@@ -77,7 +86,12 @@ import {
             provide: TOKEN_VERIFICATION_SERVICE,
             useClass: TokenVerificationService,
         },
+        {
+            provide: TOKEN_SIGNING_SERVICE,
+            useClass: TokenSigningService,
+        },
         TokenVerificationService,
+        TokenSigningService,
         TechnicalTokenService,
     ],
     exports: [
@@ -91,8 +105,10 @@ import {
         HS256_TOKEN_GENERATOR,
         ES256_TOKEN_GENERATOR,
         PS256_TOKEN_GENERATOR,
+        EDDSA_TOKEN_GENERATOR,
         SIGNING_KEY_PROVIDER,
         TOKEN_VERIFICATION_SERVICE,
+        TOKEN_SIGNING_SERVICE,
         KeyManagementService,
         TechnicalTokenService,
         TypeOrmModule,

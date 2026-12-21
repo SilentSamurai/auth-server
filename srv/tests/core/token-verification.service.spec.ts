@@ -2,6 +2,8 @@ import {NotFoundException} from '@nestjs/common';
 import {TokenVerificationService} from '../../src/core/token-verification.service';
 import {SigningKeyProvider} from '../../src/core/token-abstraction';
 import {RS256TokenGenerator} from '../../src/core/rs256-token-generator.service';
+import {ES256TokenGenerator} from '../../src/core/es256-token-generator.service';
+import {EddsaTokenGenerator} from '../../src/core/eddsa-token-generator.service';
 import {Environment} from '../../src/config/environment.service';
 import {CryptUtil} from '../../src/util/crypt.util';
 
@@ -41,8 +43,14 @@ describe('TokenVerificationService', () => {
             generateKeyPair: jest.fn().mockReturnValue({privateKey, publicKey, algorithm}),
         } as unknown as SigningKeyProvider;
 
-        rs256 = new RS256TokenGenerator({get: jest.fn(() => '1h')} as unknown as Environment);
-        service = new TokenVerificationService(signingKeyProvider, rs256);
+        const config = {get: jest.fn(() => '1h')} as unknown as Environment;
+        rs256 = new RS256TokenGenerator(config);
+        service = new TokenVerificationService(
+            signingKeyProvider,
+            rs256,
+            new ES256TokenGenerator(config),
+            new EddsaTokenGenerator(config),
+        );
     });
 
     it('should verify a token whose alg matches the key algorithm', async () => {

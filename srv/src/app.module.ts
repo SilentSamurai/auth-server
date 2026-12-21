@@ -14,6 +14,7 @@ import {migrations} from "./migrations/migrations";
 import {entities} from "./entity/entities";
 import {SecurityModule} from "./security/security.module";
 import {CorsInterceptor} from "./interceptors/cors.interceptor";
+import {resolveConfiguredSigningAlgorithm} from "./core/signing-algorithms";
 
 @Module({
     imports: [
@@ -75,6 +76,9 @@ export class AppModule implements NestModule, OnModuleInit {
     }
 
     onModuleInit() {
+        // Fail fast on an unsupported configured signing algorithm.
+        resolveConfiguredSigningAlgorithm();
+
         const lifetime = parseInt(this.configService.get("TOKEN_EXPIRATION_TIME_IN_SECONDS", "3600"), 10);
         const skew = parseInt(this.configService.get("JWT_CLOCK_SKEW_SECONDS", "30"), 10);
         if (lifetime <= skew) {

@@ -1,7 +1,6 @@
 import {
     BadRequestException,
     ForbiddenException,
-    Inject,
     Injectable,
     NotFoundException,
     OnModuleInit
@@ -19,7 +18,7 @@ import {TenantMember} from "../entity/tenant.members.entity";
 import {Permission} from "../auth/auth.decorator";
 import {Action} from "../casl/actions.enum";
 import {SubjectEnum} from "../entity/subjectEnum";
-import {SIGNING_KEY_PROVIDER, SigningKeyProvider} from "../core/token-abstraction";
+import {SigningAlgorithm} from "../core/signing-algorithms";
 import {KeyManagementService} from "./key-management.service";
 import {Client} from "../entity/client.entity";
 import {UserRole} from "../entity/user.roles.entity";
@@ -31,8 +30,6 @@ export class TenantService implements OnModuleInit {
         private readonly configService: Environment,
         private readonly usersService: UsersService,
         private readonly roleService: RoleService,
-        @Inject(SIGNING_KEY_PROVIDER)
-        private readonly signingKeyProvider: SigningKeyProvider,
         private readonly keyManagementService: KeyManagementService,
         @InjectRepository(Tenant) private tenantRepository: Repository<Tenant>,
         @InjectRepository(TenantMember)
@@ -80,8 +77,8 @@ export class TenantService implements OnModuleInit {
         // Requirements: 1.1, 1.2, 1.3, 1.4, 1.5
         await this.createDefaultClient(tenant.id, domain);
 
-        const {privateKey, publicKey, algorithm} = this.signingKeyProvider.generateKeyPair();
-        await this.keyManagementService.createInitialKey(tenant.id, publicKey, privateKey, algorithm);
+        // RS256 key (ID tokens) plus, when TOKEN_SIGNING_ALGORITHM opts in, the access-token key.
+        await this.keyManagementService.createInitialKeys(tenant.id);
 
         await this.addMember(permission, tenant.id, owner);
 
@@ -114,7 +111,14 @@ export class TenantService implements OnModuleInit {
         return tenant;
     }
 
-    async updateKeys(permission: Permission, id: string): Promise<Tenant> {
+    /**
+     * Rotate a tenant's signing keys.
+     *
+     * @param algorithm optional access-token algorithm for the new key set
+     *                  (already validated against the registry); defaults to
+     *                  TOKEN_SIGNING_ALGORITHM. ID tokens stay RS256.
+     */
+    async updateKeys(permission: Permission, id: string, algorithm?: SigningAlgorithm): Promise<Tenant> {
         permission.isAuthorized(
             Action.Update,
             SubjectEnum.TENANT,
@@ -126,7 +130,7 @@ export class TenantService implements OnModuleInit {
             throw new NotFoundException("tenant id not found");
         }
 
-        await this.keyManagementService.rotateKey(tenant.id);
+        await this.keyManagementService.rotateKey(tenant.id, algorithm);
 
         return tenant;
     }

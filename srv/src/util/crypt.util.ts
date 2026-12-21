@@ -3,6 +3,9 @@ import {generate} from "otp-generator";
 import {DEFAULT_SIGNING_ALGORITHM, SigningAlgorithm} from "../core/signing-algorithms";
 import {GeneratedSigningKeyPair} from "../core/token-abstraction";
 
+const SPKI_PEM = {type: "spki", format: "pem"} as const;
+const PKCS8_PEM = {type: "pkcs8", format: "pem"} as const;
+
 function base64UrlEncode(input: Buffer | string): string {
     let encoded = Buffer.from(input).toString("base64");
     encoded = encoded
@@ -29,14 +32,31 @@ export class CryptUtil {
             case "RS256": {
                 const pair = generateKeyPairSync("rsa", {
                     modulusLength: 2048,
-                    publicKeyEncoding: {
-                        type: "spki",
-                        format: "pem",
-                    },
-                    privateKeyEncoding: {
-                        type: "pkcs8",
-                        format: "pem",
-                    },
+                    publicKeyEncoding: SPKI_PEM,
+                    privateKeyEncoding: PKCS8_PEM,
+                });
+                return {
+                    privateKey: pair.privateKey,
+                    publicKey: pair.publicKey,
+                    algorithm,
+                };
+            }
+            case "ES256": {
+                const pair = generateKeyPairSync("ec", {
+                    namedCurve: "P-256",
+                    publicKeyEncoding: SPKI_PEM,
+                    privateKeyEncoding: PKCS8_PEM,
+                });
+                return {
+                    privateKey: pair.privateKey,
+                    publicKey: pair.publicKey,
+                    algorithm,
+                };
+            }
+            case "EdDSA": {
+                const pair = generateKeyPairSync("ed25519", {
+                    publicKeyEncoding: SPKI_PEM,
+                    privateKeyEncoding: PKCS8_PEM,
                 });
                 return {
                     privateKey: pair.privateKey,
@@ -52,14 +72,8 @@ export class CryptUtil {
     public static generateECKeyPair() {
         return generateKeyPairSync("ec", {
             namedCurve: "P-256",
-            publicKeyEncoding: {
-                type: "spki",
-                format: "pem",
-            },
-            privateKeyEncoding: {
-                type: "pkcs8",
-                format: "pem",
-            },
+            publicKeyEncoding: SPKI_PEM,
+            privateKeyEncoding: PKCS8_PEM,
         });
     }
 

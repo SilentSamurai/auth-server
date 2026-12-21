@@ -34,10 +34,10 @@ import {TechnicalTokenService} from "../core/technical-token.service";
 import {
     HS256_TOKEN_GENERATOR,
     RS256_TOKEN_GENERATOR,
-    SIGNING_KEY_PROVIDER,
-    SigningKeyProvider,
     TokenService,
+    TokenSigner,
     TokenVerifier,
+    TOKEN_SIGNING_SERVICE,
     TOKEN_VERIFICATION_SERVICE,
 } from "../core/token-abstraction";
 import {SubscriptionService} from "../services/subscription.service";
@@ -73,8 +73,8 @@ export class AuthService {
         private readonly tokenGenerator: TokenService,
         @Inject(HS256_TOKEN_GENERATOR)
         private readonly hs256TokenGenerator: TokenService,
-        @Inject(SIGNING_KEY_PROVIDER)
-        private readonly signingKeyProvider: SigningKeyProvider,
+        @Inject(TOKEN_SIGNING_SERVICE)
+        private readonly tokenSigningService: TokenSigner,
         @Inject(TOKEN_VERIFICATION_SERVICE)
         private readonly tokenVerificationService: TokenVerifier,
         private readonly subscriptionService: SubscriptionService,
@@ -321,12 +321,10 @@ export class AuthService {
             tenant_id: tenant.id,
         });
 
-        const {privateKey, kid} = await this.signingKeyProvider.getSigningKeyWithKid(tenant.id);
-        const accessToken = await this.tokenGenerator.sign(accessTokenPayload.asPlainObject(), {
-                privateKey,
-                keyid: kid,
-                issuer: this.configService.get("ISSUER"),
-            },
+        const accessToken = await this.tokenSigningService.signForTenant(
+            tenant.id,
+            accessTokenPayload.asPlainObject(),
+            {issuer: this.configService.get("ISSUER")},
         );
 
         // Return full scopes (including offline_access) for Token_Response scope field
@@ -377,15 +375,10 @@ export class AuthService {
             domain: userTenant.domain,
         };
 
-        const {
-            privateKey: issuingPrivateKey,
-            kid: issuingKid
-        } = await this.signingKeyProvider.getSigningKeyWithKid(issuingTenant.id);
-        const accessToken = await this.tokenGenerator.sign(accessTokenPayload.asPlainObject(), {
-                privateKey: issuingPrivateKey,
-                keyid: issuingKid,
-                issuer: this.configService.get("ISSUER"),
-            },
+        const accessToken = await this.tokenSigningService.signForTenant(
+            issuingTenant.id,
+            accessTokenPayload.asPlainObject(),
+            {issuer: this.configService.get("ISSUER")},
         );
 
         // Return full scopes (including offline_access) for Token_Response scope field

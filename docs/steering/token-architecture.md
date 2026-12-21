@@ -62,7 +62,7 @@ The JWT token model separates OAuth scopes from internal roles. These are indepe
   -> [ScopeResolverService.resolveScopes(requested, clientAllowed)]  // Two-way intersection
   -> [fetch user roles from DB]
   -> [AuthService.createUserAccessToken(user, tenant, scopes, roles)]  // Separate params
-  -> [TokenService.sign(payload)]  // RSA sign with tenant's private key
+  -> [TokenSigningService.signForTenant(tenantId, payload)]  // tenant's primary key (RS256 unless opted in)
   -> [Persist refresh token family in DB]
   -> [Return { access_token, refresh_token, id_token?, scope, token_type, expires_in }]
 ```
@@ -77,8 +77,22 @@ The JWT token model separates OAuth scopes from internal roles. These are indepe
 | `SecurityService.isSuperAdmin()`| Checks `token.roles` for `SUPER_ADMIN` + super tenant domain (`auth.server.com`).                 |
 | `AuthService.createUserAccessToken()` | Accepts scopes and roles as separate parameters. Builds the JWT payload.                    |
 | `TokenIssuanceService`          | Orchestrates scope resolution (two-way) and role fetching from DB, then delegates to AuthService.  |
-| `TokenService.sign()`           | RSA-signs the JWT payload using the tenant's private key.                                         |
-| `TokenService.verify()`         | Verifies RSA signature and expiration. Called by `JwtAuthGuard` and `JwtStrategy`.                |
+| `TokenSigningService`           | Signs tenant tokens with the algorithm recorded on the key: access/technical tokens with the tenant's primary key, ID tokens always with its current RS256 key. |
+| `TokenVerificationService`      | Resolves the key by `kid`, requires header `alg` == key `alg`, then verifies with that algorithm's generator. Called via `AuthService.validateAccessToken` and `IdTokenHintValidator`. |
+| `KeyManagementService`          | Creates and rotates a tenant's key set: an RS256 key always, plus the opted-in key (`ES256`/`EdDSA`). |
+
+## Signing Algorithms
+
+- Registry: `srv/src/core/signing-algorithms.ts` (`RS256`, `ES256`, `EdDSA`). Nothing outside it is generated, signed,
+  verified or advertised.
+- ID tokens are always `RS256` (`ID_TOKEN_SIGNING_ALGORITHM`): OIDC Core 1.0 §15.1 requires it and discovery must list it.
+  Every tenant therefore keeps a current RS256 key.
+- Access and technical tokens use the tenant's primary key: the newest current key. It is RS256 unless the tenant opted in
+  through `TOKEN_SIGNING_ALGORITHM` (default for new tenants and rotations) or
+  `PUT /api/admin/tenant/:tenantId/keys` with `{"algorithm": "ES256" | "EdDSA"}`.
+- `JWKS_MAX_ACTIVE_KEYS_PER_TENANT` caps published keys per algorithm, so one rotation never drops a key that is still
+  inside the overlap window.
+- EdDSA is signed/verified with `node:crypto` (`EddsaTokenGenerator`) because `jsonwebtoken` has no EdDSA support.
 
 ## Default Scopes
 

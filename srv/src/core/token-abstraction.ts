@@ -16,6 +16,7 @@ export const RS256_TOKEN_GENERATOR = Symbol("RS256_TOKEN_GENERATOR");
 export const HS256_TOKEN_GENERATOR = Symbol("HS256_TOKEN_GENERATOR");
 export const ES256_TOKEN_GENERATOR = Symbol("ES256_TOKEN_GENERATOR");
 export const PS256_TOKEN_GENERATOR = Symbol("PS256_TOKEN_GENERATOR");
+export const EDDSA_TOKEN_GENERATOR = Symbol("EDDSA_TOKEN_GENERATOR");
 
 export interface GeneratedSigningKeyPair {
     privateKey: string;
@@ -41,7 +42,14 @@ export interface SigningKeyProvider {
 
     getPublicKey(tenantId: string): Promise<string>;
 
-    getSigningKeyWithKid(tenantId: string): Promise<SigningKeyWithKid>;
+    /**
+     * A tenant may hold more than one current key: an RS256 key (always, for
+     * ID tokens) and, when it opted in, a key for another algorithm.
+     * - with `algorithm`: the current key for that algorithm
+     * - without: the tenant's primary key (newest current key), which signs
+     *   access and technical tokens
+     */
+    getSigningKeyWithKid(tenantId: string, algorithm?: SigningAlgorithm): Promise<SigningKeyWithKid>;
 
     getPublicKeyByKid(kid: string, tenantId: string): Promise<SigningKeyMetadata>;
 }
@@ -63,3 +71,19 @@ export interface TokenVerifier {
 export const TOKEN_VERIFICATION_SERVICE = Symbol("TOKEN_VERIFICATION_SERVICE");
 
 export const SIGNING_KEY_PROVIDER = Symbol("SIGNING_KEY_PROVIDER");
+
+/**
+ * Options accepted when signing a tenant token; the key material, kid and
+ * algorithm always come from the tenant's current signing key.
+ */
+export type TokenSigningOptions = Omit<JwtSignOptions, "privateKey" | "keyid" | "algorithm">;
+
+export interface TokenSigner {
+    /** Access and technical tokens: signed with the tenant's primary key. */
+    signForTenant(tenantId: string, payload: any, options?: TokenSigningOptions): Promise<string>;
+
+    /** ID tokens: always signed with the tenant's current RS256 key (ID_TOKEN_SIGNING_ALGORITHM). */
+    signIdTokenForTenant(tenantId: string, payload: any, options?: TokenSigningOptions): Promise<string>;
+}
+
+export const TOKEN_SIGNING_SERVICE = Symbol("TOKEN_SIGNING_SERVICE");

@@ -6,7 +6,7 @@ import {TenantKey} from "../entity/tenant-key.entity";
 import {KidUtil} from "../util/kid.util";
 import {CryptUtil} from "../util/crypt.util";
 import {Environment} from "../config/environment.service";
-import {DEFAULT_SIGNING_ALGORITHM, SigningAlgorithm} from "../core/signing-algorithms";
+import {ID_TOKEN_SIGNING_ALGORITHM, resolveConfiguredSigningAlgorithm, SigningAlgorithm} from "../core/signing-algorithms";
 import {SigningKeyMetadata, SigningKeyWithKid} from "../core/token-abstraction";
 
 @Injectable()
@@ -19,28 +19,25 @@ export class KeyManagementService {
     ) {
     }
 
-    async createInitialKey(
+    /**
+     * Create the initial key set for a new tenant (see buildKeySet).
+     *
+     * @param algorithm access-token algorithm for the tenant; defaults to
+     *                  TOKEN_SIGNING_ALGORITHM.
+     * @returns the tenant's primary key (signs access tokens)
+     */
+    async createInitialKeys(
         tenantId: string,
-        publicKey: string,
-        privateKey: string,
-        algorithm: SigningAlgorithm = DEFAULT_SIGNING_ALGORITHM,
+        algorithm: SigningAlgorithm = resolveConfiguredSigningAlgorithm(),
     ): Promise<TenantKey> {
-        const key = this.tenantKeyRepository.create({
-            tenantId,
-            keyVersion: 1,
-            kid: KidUtil.generate(tenantId, 1),
-            publicKey,
-            privateKey,
-            algorithm,
-            isCurrent: true,
-        });
-        return this.tenantKeyRepository.save(key);
+        return this.saveKeySet(this.buildKeySet(tenantId, 1, algorithm));
     }
 
     async getCurrentSigningKey(tenantId: string): Promise<SigningKeyWithKid> {
         const tenantKey = await this.tenantKeyRepository.findOne({
             where: {tenantId, isCurrent: true},
             select: ['id', 'privateKey', 'kid', 'algorithm'],
+            order: {keyVersion: 'DESC'},
         });
         if (!tenantKey) {
             throw new NotFoundException(`No current key found for tenant ${tenantId}`);
@@ -67,17 +64,29 @@ export class KeyManagementService {
     }
 
     /**
-     * Rotate the signing key for a tenant.
+     * Rotate the signing keys for a tenant.
+     *
+     * Every current key is superseded and a fresh key set is generated for
+     * `algorithm` (see buildKeySet). Superseded keys stay published in the
+     * JWKS until the overlap window passes, so tokens signed with them keep
+     * verifying — including across an algorithm change.
+     *
+     * @param algorithm access-token algorithm for the new key set; defaults
+     *                  to TOKEN_SIGNING_ALGORITHM.
+     * @returns the tenant's new primary key (signs access tokens)
      *
      * Uses atomic UPDATE … WHERE is_current = true as a compare-and-swap
      * instead of an explicit transaction. Each individual write is atomic
      * in both PostgreSQL and SQLite, avoiding the "cannot start a transaction
      * within a transaction" error that SQLite raises under concurrent access.
      */
-    async rotateKey(tenantId: string): Promise<TenantKey> {
+    async rotateKey(
+        tenantId: string,
+        algorithm: SigningAlgorithm = resolveConfiguredSigningAlgorithm(),
+    ): Promise<TenantKey> {
         const now = new Date();
 
-        // Step 1: Atomically supersede the current key.
+        // Step 1: Atomically supersede the current key(s).
         // The WHERE is_current = true clause acts as a compare-and-swap —
         // only one concurrent caller can succeed.
         const superseded = await this.tenantKeyRepository
@@ -103,22 +112,8 @@ export class KeyManagementService {
 
         const previousVersion = previousKey?.keyVersion ?? 0;
 
-        // Step 3: Generate and insert the new current key.
-        const {publicKey, privateKey, algorithm} = CryptUtil.generateKeyPair();
-        const newVersion = previousVersion + 1;
-        const newKid = KidUtil.generate(tenantId, newVersion);
-
-        const newKey = this.tenantKeyRepository.create({
-            tenantId,
-            keyVersion: newVersion,
-            kid: newKid,
-            publicKey,
-            privateKey,
-            algorithm,
-            isCurrent: true,
-        });
-
-        const savedKey = await this.tenantKeyRepository.save(newKey);
+        // Step 3: Generate and insert the new current key set.
+        const savedKey = await this.saveKeySet(this.buildKeySet(tenantId, previousVersion + 1, algorithm));
 
         // Step 4: Enforce max active keys.
         await this.enforceMaxKeys(tenantId);
@@ -155,6 +150,59 @@ export class KeyManagementService {
         }
     }
 
+    /**
+     * Build a tenant's current key set starting at `startVersion`.
+     *
+     * - an RS256 key, always: ID tokens are RS256 (ID_TOKEN_SIGNING_ALGORITHM,
+     *   OIDC Core §15.1)
+     * - a key for `algorithm` when it is not RS256: the tenant's primary key,
+     *   which signs access and technical tokens
+     *
+     * The primary key is created last, so it always has the highest
+     * keyVersion among the current keys (RS256SigningKeyProvider relies on this).
+     */
+    private buildKeySet(tenantId: string, startVersion: number, algorithm: SigningAlgorithm): TenantKey[] {
+        const algorithms: SigningAlgorithm[] = algorithm === ID_TOKEN_SIGNING_ALGORITHM
+            ? [ID_TOKEN_SIGNING_ALGORITHM]
+            : [ID_TOKEN_SIGNING_ALGORITHM, algorithm];
+
+        return algorithms.map((keyAlgorithm, index) => {
+            const version = startVersion + index;
+            const {publicKey, privateKey} = CryptUtil.generateKeyPair(keyAlgorithm);
+            return this.tenantKeyRepository.create({
+                tenantId,
+                keyVersion: version,
+                kid: KidUtil.generate(tenantId, version),
+                publicKey,
+                privateKey,
+                algorithm: keyAlgorithm,
+                isCurrent: true,
+            });
+        });
+    }
+
+    /**
+     * Save a key set one key at a time (RS256 first) and return the primary
+     * key. Individual saves keep each write atomic on its own, matching the
+     * rotation's compare-and-swap approach on SQLite.
+     */
+    private async saveKeySet(keys: TenantKey[]): Promise<TenantKey> {
+        let primary: TenantKey;
+        for (const key of keys) {
+            primary = await this.tenantKeyRepository.save(key);
+        }
+        return primary;
+    }
+
+    /**
+     * Cap the number of published keys per tenant and algorithm.
+     *
+     * The cap applies per algorithm so that a tenant with two current keys
+     * (RS256 + opted-in algorithm) keeps the same overlap guarantees as an
+     * RS256-only tenant: a single rotation never deactivates a key whose
+     * tokens are still inside the overlap window. Current keys are never
+     * deactivated here.
+     */
     private async enforceMaxKeys(tenantId: string): Promise<void> {
         const maxKeys = parseInt(
             Environment.get('JWKS_MAX_ACTIVE_KEYS_PER_TENANT', '3'),
@@ -166,14 +214,26 @@ export class KeyManagementService {
             order: {keyVersion: 'ASC'},
         });
 
-        if (activeKeys.length > maxKeys) {
-            const keysToDeactivate = activeKeys.slice(0, activeKeys.length - maxKeys);
+        const keysByAlgorithm = new Map<string, TenantKey[]>();
+        for (const key of activeKeys) {
+            const group = keysByAlgorithm.get(key.algorithm) ?? [];
+            group.push(key);
+            keysByAlgorithm.set(key.algorithm, group);
+        }
+
+        for (const [algorithm, keys] of keysByAlgorithm) {
+            if (keys.length <= maxKeys) {
+                continue;
+            }
+            const keysToDeactivate = keys
+                .filter((key) => !key.isCurrent)
+                .slice(0, keys.length - maxKeys);
             for (const key of keysToDeactivate) {
                 await this.tenantKeyRepository.update(key.id, {
                     deactivatedAt: new Date(),
                 });
                 this.logger.warn(
-                    `Deactivated oldest active key for tenant ${tenantId}, key version ${key.keyVersion} (max active keys exceeded)`,
+                    `Deactivated oldest active ${algorithm} key for tenant ${tenantId}, key version ${key.keyVersion} (max active keys exceeded)`,
                 );
             }
         }
