@@ -14,15 +14,16 @@ import {
     TokenSigner,
     TokenSigningOptions,
 } from "./token-abstraction";
-import {ID_TOKEN_SIGNING_ALGORITHM, SigningAlgorithm} from "./signing-algorithms";
+import {SigningAlgorithm} from "./signing-algorithms";
 
 /**
  * Signs tenant tokens with the algorithm recorded on the signing key.
  *
  * - access and technical tokens use the tenant's primary key (RS256 unless
  *   the tenant opted into ES256, EdDSA or ML-DSA-44/65/87)
- * - ID tokens always use the tenant's current RS256 key
- *   (ID_TOKEN_SIGNING_ALGORITHM, OIDC Core §15.1 / Discovery §3)
+ * - ID tokens use the tenant's current key of the client's
+ *   id_token_signed_response_alg: RS256 by default (OIDC Core §15.1 /
+ *   §3.1.3.7), or the tenant's algorithm when the client registered it
  *
  * The key record is the source of truth: RS256 and ES256 are signed through
  * their jsonwebtoken-backed generators with the algorithm passed explicitly,
@@ -63,11 +64,12 @@ export class TokenSigningService implements TokenSigner {
 
     async signIdTokenForTenant(
         tenantId: string,
+        algorithm: SigningAlgorithm,
         payload: any,
         options: TokenSigningOptions = {},
     ): Promise<string> {
         return this.signWithKey(
-            await this.signingKeyProvider.getSigningKeyWithKid(tenantId, ID_TOKEN_SIGNING_ALGORITHM),
+            await this.signingKeyProvider.getSigningKeyWithKid(tenantId, algorithm),
             payload,
             options,
         );

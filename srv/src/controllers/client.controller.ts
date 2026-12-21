@@ -15,6 +15,7 @@ import {ClientService} from '../services/client.service';
 import {schemaPipe} from '../validation/validation.pipe';
 import {CurrentPermission, CurrentTenantId, Permission} from '../auth/auth.decorator';
 import * as yup from 'yup';
+import {SigningAlgorithm, SUPPORTED_SIGNING_ALGORITHMS} from '../core/signing-algorithms';
 
 const aliasSchema = yup.string()
     .required('alias is required')
@@ -24,6 +25,16 @@ const aliasSchema = yup.string()
 const aliasUpdateSchema = yup.string()
     .matches(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'alias must be lowercase alphanumeric with hyphens (e.g. my-app)')
     .max(253);
+
+/**
+ * id_token_signed_response_alg (OIDC Registration 1.0 §2). The registry bounds
+ * the values (no `none`, no HS*); ClientService also requires the tenant to
+ * have a current key of that algorithm (RS256 or the tenant's algorithm).
+ */
+const idTokenSignedResponseAlgSchema = yup.string().strict(true).oneOf(
+    [...SUPPORTED_SIGNING_ALGORITHMS],
+    `idTokenSignedResponseAlg must be one of: ${SUPPORTED_SIGNING_ALGORITHMS.join(', ')}`,
+);
 
 const CreateClientSchema = yup.object().shape({
     tenantId: yup.string().uuid('tenantId must be a valid UUID').required('tenantId is required'),
@@ -54,6 +65,7 @@ const CreateClientSchema = yup.object().shape({
             }
         },
     )),
+    idTokenSignedResponseAlg: idTokenSignedResponseAlgSchema,
 });
 
 const UpdateClientSchema = yup.object().shape({
@@ -63,6 +75,7 @@ const UpdateClientSchema = yup.object().shape({
     requirePkce: yup.boolean(),
     allowPasswordGrant: yup.boolean(),
     allowRefreshToken: yup.boolean(),
+    idTokenSignedResponseAlg: idTokenSignedResponseAlgSchema,
 });
 
 @Controller('/api/clients')
@@ -91,6 +104,7 @@ export class ClientController {
             allowPasswordGrant?: boolean;
             allowRefreshToken?: boolean;
             allowedResources?: string[];
+            idTokenSignedResponseAlg?: SigningAlgorithm;
         },
     ) {
         const result = await this.clientService.createClient(
@@ -108,6 +122,7 @@ export class ClientController {
             body.allowPasswordGrant,
             body.allowRefreshToken,
             body.allowedResources,
+            body.idTokenSignedResponseAlg,
         );
         return {
             client: result.client,
@@ -157,6 +172,7 @@ export class ClientController {
             requirePkce?: boolean;
             allowPasswordGrant?: boolean;
             allowRefreshToken?: boolean;
+            idTokenSignedResponseAlg?: SigningAlgorithm;
         },
     ) {
         return this.clientService.updateClient(permission, clientId, body);

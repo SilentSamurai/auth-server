@@ -63,6 +63,7 @@ The JWT token model separates OAuth scopes from internal roles. These are indepe
   -> [fetch user roles from DB]
   -> [AuthService.createUserAccessToken(user, tenant, scopes, roles)]  // Separate params
   -> [TokenSigningService.signForTenant(tenantId, payload)]  // tenant's primary key (RS256 unless opted in)
+  -> [IdTokenService.generateIdToken(..., client.idTokenSignedResponseAlg)]  // if openid: RS256 or the tenant's alg
   -> [Persist refresh token family in DB]
   -> [Return { access_token, refresh_token, id_token?, scope, token_type, expires_in }]
 ```
@@ -77,21 +78,31 @@ The JWT token model separates OAuth scopes from internal roles. These are indepe
 | `SecurityService.isSuperAdmin()`| Checks `token.roles` for `SUPER_ADMIN` + super tenant domain (`auth.server.com`).                 |
 | `AuthService.createUserAccessToken()` | Accepts scopes and roles as separate parameters. Builds the JWT payload.                    |
 | `TokenIssuanceService`          | Orchestrates scope resolution (two-way) and role fetching from DB, then delegates to AuthService.  |
-| `TokenSigningService`           | Signs tenant tokens with the algorithm recorded on the key: access/technical tokens with the tenant's primary key, ID tokens always with its current RS256 key. |
-| `TokenVerificationService`      | Resolves the key by `kid`, requires header `alg` == key `alg`, then verifies with the generator for the key's algorithm (the key decides, RFC 8725 §3.1). Called via `AuthService.validateAccessToken` and `IdTokenHintValidator` (which accepts only RS256). |
-| `KeyManagementService`          | Creates and rotates a tenant's key set: an RS256 key always, plus the opted-in key (`ES256`, `EdDSA` or `ML-DSA-44/65/87`). |
+| `TokenSigningService`           | Signs tenant tokens with the algorithm recorded on the key: access/technical tokens with the tenant's primary key, ID tokens with its current key of the client's `id_token_signed_response_alg` (RS256 by default). |
+| `TokenVerificationService`      | Resolves the key by `kid`, requires header `alg` == key `alg`, then verifies with the generator for the key's algorithm (the key decides, RFC 8725 §3.1). Called via `AuthService.validateAccessToken` and `IdTokenHintValidator` (which accepts only the algorithms of the client's ID tokens). |
+| `KeyManagementService`          | Creates and rotates a tenant's key set: an RS256 key always, plus a key of the tenant's algorithm (`ES256`, `EdDSA` or `ML-DSA-44/65/87`). `TenantService.updateKeys` resolves and stores that algorithm. |
 
 ## Signing Algorithms
 
 - Registry: `srv/src/core/signing-algorithms.ts` (`RS256`, `ES256`, `EdDSA`, `ML-DSA-44`, `ML-DSA-65`, `ML-DSA-87`).
   Nothing outside it is generated, signed, verified or advertised. ES256/EdDSA are classical; ML-DSA (FIPS 204, JOSE
   names and the `AKP` key type from RFC 9964) is post-quantum. Recommended PQ level: `ML-DSA-65`.
-- ID tokens are always `RS256` (`ID_TOKEN_SIGNING_ALGORITHM`): OIDC Core 1.0 §15.1 requires it and discovery must list it.
-  Every tenant therefore keeps a current RS256 key.
-- Access and technical tokens use the tenant's primary key: the newest current key. It is RS256 unless the tenant opted in
-  through `TOKEN_SIGNING_ALGORITHM` (default for new tenants and rotations) or
-  `PUT /api/admin/tenant/:tenantId/keys` with `{"algorithm": "ES256" | "EdDSA" | "ML-DSA-44" | "ML-DSA-65" | "ML-DSA-87"}`.
-  ML-DSA never signs ID tokens (they stay RS256, which also keeps `id_token_hint` in logout URLs small).
+- Every tenant stores its signing algorithm (`tenants.signing_algorithm`, `signingAlgorithm` in the admin tenant API).
+  New tenants get `TOKEN_SIGNING_ALGORITHM`. `PUT /api/admin/tenant/:tenantId/keys` with
+  `{"algorithm": "RS256" | "ES256" | "EdDSA" | "ML-DSA-44" | "ML-DSA-65" | "ML-DSA-87"}` switches to and stores that
+  algorithm; a rotation without one keeps the stored algorithm. Nothing else changes it.
+- Access and technical tokens use the tenant's primary key: the newest current key, of the tenant's algorithm.
+- Every tenant also keeps a current RS256 key (`DEFAULT_ID_TOKEN_SIGNING_ALGORITHM`): OIDC Core 1.0 §15.1 requires RS256
+  support, and ID tokens are RS256 unless the client registered another `id_token_signed_response_alg`
+  (OIDC Core 1.0 §3.1.3.7, OIDC Registration 1.0 §2).
+- A client may register (`idTokenSignedResponseAlg`) only RS256 or its tenant's algorithm
+  (`idTokenSigningAlgorithmsForTenant`): the tenant has current keys for exactly those. Its ID tokens are signed with the
+  tenant's current key of that algorithm; a missing key is a `server_error`, never a silent RS256 fallback. A rotation
+  that changes the tenant's algorithm is refused (409) while a client still registers the old one.
+- `at_hash` uses the hash of the ID token's `alg` (`idTokenAtHashAlgorithm`): SHA-256 for RS256/ES256, SHA-512 for EdDSA,
+  none for ML-DSA (no hash is defined; the claim is optional from the token endpoint, OIDC Core 1.0 §3.1.3.6).
+- Discovery's `id_token_signing_alg_values_supported` is `idTokenSigningAlgorithmsForTenant(tenant.signingAlgorithm)`:
+  `["RS256"]` or `["RS256", <tenant alg>]`, RS256 always first (OIDC Discovery 1.0 §3).
 - `JWKS_MAX_ACTIVE_KEYS_PER_TENANT` caps published keys per algorithm, so one rotation never drops a key that is still
   inside the overlap window.
 - Routing is an explicit `switch` over the algorithm in `TokenSigningService.signWithAlgorithm` and
@@ -102,7 +113,8 @@ The JWT token model separates OAuth scopes from internal roles. These are indepe
   Each generator also rejects keys of the wrong type for its `alg`.
 - Verification picks the generator from the algorithm recorded on the key behind `kid`, never from the token alone, and
   requires the header `alg` to match it. Callers that verify one kind of token restrict the algorithms:
-  `IdTokenHintValidator` accepts only `ID_TOKEN_SIGNING_ALGORITHM` (RFC 8725 §3.12).
+  `IdTokenHintValidator` accepts only the algorithms of the client's ID tokens, RS256 and its registered
+  `id_token_signed_response_alg` (`idTokenHintAlgorithmsForClient`, RFC 8725 §3.12).
 - Code that only reads a token's header or claims uses `decodeJwtPayload` / `decodeJwtComplete`
   (`srv/src/core/jwt-decode.ts`): decoding is algorithm-agnostic and never a reason to inject a generator.
 - ML-DSA access tokens are large (~3.9 / ~5.1 / ~6.9 KB for ML-DSA-44 / 65 / 87). The `Authorization` header line must

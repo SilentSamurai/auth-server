@@ -16,17 +16,21 @@ import {AdminTenantClient} from "./api-client/admin-tenant-client";
  * 1. Signing algorithms are RS256, ES256, EdDSA, ML-DSA-44, ML-DSA-65 and
  *    ML-DSA-87 (JOSE names; ML-DSA per RFC 9964). A super admin opts a tenant
  *    into one with PUT /api/admin/tenant/:tenantId/keys {"algorithm": X};
- *    anything else is a 400 and leaves the keys untouched.
+ *    anything else is a 400 and leaves the keys untouched. The tenant stores
+ *    X: a rotation without an algorithm keeps it (PR 5).
  * 2. Default tenants (TOKEN_SIGNING_ALGORITHM=RS256 in .env.testing) have one
  *    current key, RS256, and publish only RSA keys.
  * 3. An opted-in tenant has exactly two current keys, {RS256, X}. Access and
  *    technical tokens are signed with the X key, published as a public JWK
  *    and verifiable offline; the verifier binds `alg` to the key behind `kid`
  *    (RFC 8725 §3.1) and rejects everything else.
- * 4. ID tokens are always RS256 (OIDC Core 1.0 §15.1 / §3.1.3.7, OIDC
- *    Discovery 1.0 §3): signed with the current RS256 key, `at_hash` per OIDC
- *    Core §3.1.3.6, usable as `id_token_hint`, and discovery advertises
- *    exactly ["RS256"].
+ * 4. ID tokens of a client that registered no id_token_signed_response_alg
+ *    are RS256 (OIDC Core 1.0 §15.1 / §3.1.3.7, OIDC Discovery 1.0 §3):
+ *    signed with the current RS256 key, `at_hash` per OIDC Core §3.1.3.6,
+ *    usable as `id_token_hint`. Discovery advertises the algorithms a client
+ *    of the tenant can register: ["RS256"], or ["RS256", X] for an opted-in
+ *    tenant (PR 5; clients that register X are covered by
+ *    tenant-signing-algorithm.integration.spec.ts).
  * 5. Rotation across algorithms keeps superseded keys published and their
  *    tokens verifying inside the overlap window. JWKS_MAX_ACTIVE_KEYS_PER_TENANT
  *    applies per algorithm and never drops a current key.
@@ -680,9 +684,11 @@ describe('Algorithm-agile token signing (design acceptance)', () => {
             expect(decodePayload(idToken).at_hash).toEqual(expectedAtHash(userTokens.access_token));
         });
 
-        it('advertises exactly ["RS256"] as id_token_signing_alg_values_supported', async () => {
+        // PR 5: a client of an opted-in tenant can register the tenant's algorithm
+        // for its ID tokens, so discovery lists it after the mandatory RS256.
+        it(`advertises ["RS256", "${algorithm}"] as id_token_signing_alg_values_supported`, async () => {
             const discovery = await fetchDiscovery(tenant.domain);
-            expect(discovery.id_token_signing_alg_values_supported).toEqual([ID_TOKEN_ALGORITHM]);
+            expect(discovery.id_token_signing_alg_values_supported).toEqual([ID_TOKEN_ALGORITHM, algorithm]);
         });
 
         // Last: logout ends the user's session
@@ -696,7 +702,7 @@ describe('Algorithm-agile token signing (design acceptance)', () => {
     describe.each([
         {first: 'ML-DSA-65', second: 'ES256'},
         {first: 'ES256', second: 'EdDSA'},
-    ])('rotation RS256 → $first → $second → default', ({first, second}) => {
+    ])('rotation RS256 → $first → $second → RS256', ({first, second}) => {
         let tenant: TestTenant;
         let service: ServiceClient;
         let maxActiveKeys: number;
@@ -739,10 +745,30 @@ describe('Algorithm-agile token signing (design acceptance)', () => {
             await expectIssuedTokensVerify();
         });
 
-        it(`returns to RS256 on a plain rotation; the ${first} and ${second} tokens keep verifying`, async () => {
+        // PR 5: the tenant stores its algorithm, so a plain rotation no longer
+        // returns it to TOKEN_SIGNING_ALGORITHM.
+        it(`keeps ${second} on a plain rotation; earlier tokens keep verifying`, async () => {
             const supersededKids = (await currentKeys(tenant.id)).map((key) => key.kid);
 
             expect2xx(await rotateKeys(tenant.id));
+            const current = await currentKeys(tenant.id);
+            expect(sorted(current.map((key) => key.algorithm))).toEqual(sorted(['RS256', second]));
+            for (const key of current) {
+                expect(supersededKids).not.toContain(key.kid);
+            }
+            await issue(second);
+            await expectIssuedTokensVerify(issued.filter(({algorithm}) => algorithm !== 'RS256'));
+
+            const jwks = await fetchJwks(tenant.domain);
+            for (const kid of supersededKids) {
+                jwkFor(jwks, kid);
+            }
+        });
+
+        it(`returns to RS256 when a rotation names it; the ${first} and ${second} tokens keep verifying`, async () => {
+            const supersededKids = (await currentKeys(tenant.id)).map((key) => key.kid);
+
+            expect2xx(await rotateKeys(tenant.id, {algorithm: 'RS256'}));
             expect((await currentKeys(tenant.id)).map((key) => key.algorithm)).toEqual(['RS256']);
             await issue('RS256');
 
@@ -755,7 +781,7 @@ describe('Algorithm-agile token signing (design acceptance)', () => {
                 jwkFor(jwks, kid);
             }
 
-            // Four RS256 keys have been created by now; the cap may have dropped
+            // Five RS256 keys have been created by now; the cap may have dropped
             // the oldest. A token is accepted exactly when its key is published.
             const counts = publishedCountByAlgorithm(jwks);
             expect(counts['RS256']).toBeLessThanOrEqual(maxActiveKeys);
