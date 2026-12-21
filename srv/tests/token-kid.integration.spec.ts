@@ -255,6 +255,17 @@ describe('Token kid integration', () => {
         const oldToken = ccRes.body.access_token;
         const oldTokenHeader = decodeJwtHeader(oldToken);
 
+        // Control: the token verifies while its key is still active.
+        const beforeRes = await app.getHttpServer()
+            .post('/api/oauth/verify')
+            .send({
+                access_token: oldToken,
+                client_id: tenant.clientId,
+                client_secret: tenant.clientSecret,
+            })
+            .set('Accept', 'application/json');
+        expect(beforeRes.status).toEqual(201);
+
         // Rotate keys 3 times to exceed max=3, which deactivates key v1
         await rotateKeys(tenant.id);
         await rotateKeys(tenant.id);
@@ -276,6 +287,7 @@ describe('Token kid integration', () => {
             .set('Accept', 'application/json');
 
         // Should fail — the key is deactivated
-        expect(verifyRes.status).toBeGreaterThanOrEqual(400);
+        expect(verifyRes.status).toEqual(401);
+        expect(verifyRes.body.error).toEqual('invalid_token');
     });
 });

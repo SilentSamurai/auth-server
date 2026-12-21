@@ -11,6 +11,10 @@ import {expect2xx, generateAlias} from "./api-client/client";
  * - accept tokens signed with the tenant's current key (alg matches key record)
  * - reject tokens whose header alg was tampered with
  * - reject tokens without a kid header
+ *
+ * Each rejection test first verifies the untampered token through the same
+ * endpoint with the same client, so the rejection can only come from the
+ * header change and not from the token type or the calling client.
  */
 describe('Token verification dispatch', () => {
     let app: SharedTestFixture;
@@ -92,8 +96,8 @@ describe('Token verification dispatch', () => {
         accessToken: string,
         clientId: string,
         clientSecret: string,
-    ): Promise<number> {
-        const res = await app.getHttpServer()
+    ): Promise<{ status: number; body: any }> {
+        return app.getHttpServer()
             .post('/api/oauth/verify')
             .send({
                 access_token: accessToken,
@@ -101,7 +105,11 @@ describe('Token verification dispatch', () => {
                 client_secret: clientSecret,
             })
             .set('Accept', 'application/json');
-        return res.status;
+    }
+
+    function expectInvalidToken(res: { status: number; body: any }) {
+        expect(res.status).toEqual(401);
+        expect(res.body.error).toEqual('invalid_token');
     }
 
     it('should accept tokens whose header alg matches the key algorithm', async () => {
@@ -118,29 +126,36 @@ describe('Token verification dispatch', () => {
             .set('Accept', 'application/json');
         expect(res.status).toEqual(200);
         expect(res.body.domain).toEqual(tenant.domain);
+
+        // The verify endpoint runs the same dispatch and accepts the token.
+        const verifyRes = await verifyToken(token, tenant.clientId, tenant.clientSecret);
+        expect(verifyRes.status).toEqual(201);
+        expect(verifyRes.body.tenant.id).toEqual(tenant.id);
     });
 
     it('should reject tokens with a tampered header alg', async () => {
         const tenant = await createTenantWithClient('tampered-alg');
 
         const token = await issueClientCredentialsToken(tenant.clientId, tenant.clientSecret);
+        expect((await verifyToken(token, tenant.clientId, tenant.clientSecret)).status).toEqual(201);
+
         const header = decodeJwtHeader(token);
         header.alg = 'PS256';
         const tampered = withHeader(token, header);
 
-        const status = await verifyToken(tampered, tenant.clientId, tenant.clientSecret);
-        expect(status).toBeGreaterThanOrEqual(400);
+        expectInvalidToken(await verifyToken(tampered, tenant.clientId, tenant.clientSecret));
     });
 
     it('should reject tokens without a kid header', async () => {
         const tenant = await createTenantWithClient('missing-kid');
 
         const token = await issueClientCredentialsToken(tenant.clientId, tenant.clientSecret);
+        expect((await verifyToken(token, tenant.clientId, tenant.clientSecret)).status).toEqual(201);
+
         const header = decodeJwtHeader(token);
         delete header.kid;
         const noKid = withHeader(token, header);
 
-        const status = await verifyToken(noKid, tenant.clientId, tenant.clientSecret);
-        expect(status).toBeGreaterThanOrEqual(400);
+        expectInvalidToken(await verifyToken(noKid, tenant.clientId, tenant.clientSecret));
     });
 });

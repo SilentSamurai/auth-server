@@ -159,6 +159,18 @@ describe('Tenant isolation', () => {
     it('should reject a token when verified with a different tenant\'s credentials', async () => {
         const tokenA = await getClientCredentialsToken(tenantA.clientId, tenantA.clientSecret);
 
+        // Control: Tenant A's own client can verify the token.
+        const sameTenantRes = await app.getHttpServer()
+            .post('/api/oauth/verify')
+            .send({
+                access_token: tokenA,
+                client_id: tenantA.clientId,
+                client_secret: tenantA.clientSecret,
+            })
+            .set('Accept', 'application/json');
+        expect(sameTenantRes.status).toEqual(201);
+        expect(sameTenantRes.body.tenant.id).toEqual(tenantA.id);
+
         // Attempt to verify Tenant A's token using Tenant B's client credentials
         // via the verify endpoint. The token's tenant context does not match
         // the client's tenant, so the request is rejected.
@@ -172,7 +184,9 @@ describe('Tenant isolation', () => {
             .set('Accept', 'application/json');
 
         // The verify endpoint rejects cross-tenant token verification
-        expect(res.status).toBeGreaterThanOrEqual(400);
+        expect(res.status).toEqual(401);
+        expect(res.body.error).toEqual('invalid_token');
+        expect(res.body.tenant).toBeUndefined();
     });
 
     // ─── 4.4: kid in JWT header matches tenant's current key from JWKS ───

@@ -8,7 +8,7 @@
  *
  * It works with OAuthTokenController to complete the authorization code flow.
  */
-import {Body, ClassSerializerInterceptor, Controller, Post, UseFilters, UseInterceptors,} from "@nestjs/common";
+import {Body, ClassSerializerInterceptor, Controller, Logger, Post, UseFilters, UseInterceptors,} from "@nestjs/common";
 
 import {AuthService} from "../auth/auth.service";
 import {ValidationPipe} from "../validation/validation.pipe";
@@ -24,6 +24,8 @@ import {ClientService} from "../services/client.service";
 @UseFilters(OAuthExceptionFilter)
 @UseInterceptors(ClassSerializerInterceptor)
 export class OAuthVerificationController {
+    private readonly logger = new Logger(OAuthVerificationController.name);
+
     constructor(
         private readonly authService: AuthService,
         private readonly authCodeService: AuthCodeService,
@@ -95,12 +97,37 @@ export class OAuthVerificationController {
             body.client_id,
             body.client_secret,
         );
-        const tenant = client.tenant;
 
-        let securityContext: Token = await this.authService.validateAccessToken(body.access_token);
-        if (securityContext.isTenantToken() || securityContext.asTenantToken().tenant.id !== tenant.id) {
-            return securityContext;
+        const securityContext: Token = await this.authService.validateAccessToken(body.access_token);
+
+        // Tenant isolation, mirroring /api/oauth/introspect: a client may only
+        // verify tokens issued by its own tenant. This applies to user tokens
+        // and client_credentials tokens alike. Both the tenant_id claim (which
+        // selected the verification key) and the tenant object returned to the
+        // caller must match. A mismatch is reported exactly like any other
+        // invalid token, so callers cannot learn that a token is valid elsewhere.
+        const tokenTenantId = OAuthVerificationController.tokenTenantId(securityContext);
+        if (
+            !tokenTenantId ||
+            tokenTenantId !== client.tenantId ||
+            securityContext.tenant_id !== client.tenantId
+        ) {
+            this.logger.warn(
+                `Token verification tenant mismatch: token tenant ${tokenTenantId} ` +
+                `!= client tenant ${client.tenantId}, jti=${securityContext.jti}`,
+            );
+            throw OAuthException.invalidToken("The access token is invalid or has expired");
         }
-        throw OAuthException.invalidToken("The access token is invalid or has expired");
+        return securityContext;
+    }
+
+    private static tokenTenantId(token: Token): string | undefined {
+        if (token.isTenantToken()) {
+            return token.asTenantToken().tenant?.id;
+        }
+        if (token.isTechnicalToken()) {
+            return token.asTechnicalToken().tenant?.id;
+        }
+        return undefined;
     }
 }
