@@ -7,6 +7,9 @@
  *
  * Concurrency is 2 specs per CPU core, capped by available memory.
  * Override with: CYPRESS_PARALLEL=N node cypress-parallel.js
+ *
+ * On Linux without a DISPLAY (CI), one shared Xvfb serves every Cypress
+ * instance; see startSharedXvfb().
  */
 const {spawn} = require('child_process');
 const path = require('path');
@@ -60,6 +63,76 @@ if (singleSpec) {
     console.log(`Running single spec: ${singleSpec}\n`);
 } else {
     console.log(`Found ${specs.length} specs, running ${CONCURRENCY} at a time\n`);
+}
+
+// --- Shared X display (Linux without DISPLAY, e.g. CI) ---
+//
+// Without DISPLAY, every `cypress run` starts its own Xvfb. Instances that
+// start at the same moment can pick the same display number; the first one to
+// finish then stops that Xvfb and the others lose their display ("X connection
+// error", Electron hangs and exits with SIGTRAP). The specs launched together
+// at start-up failed their first attempt this way in every recent CI run.
+// One Xvfb started here, whose DISPLAY every instance inherits, avoids the race:
+// Cypress starts no Xvfb of its own when DISPLAY is set.
+
+const XVFB_FIRST_DISPLAY = 99;
+const XVFB_READY_TIMEOUT_MS = 10000;
+
+let sharedXvfb = null;
+
+function sleep(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function startSharedXvfb() {
+    if (process.platform !== 'linux' || process.env.DISPLAY) {
+        return;
+    }
+    let display = XVFB_FIRST_DISPLAY;
+    while (fs.existsSync(`/tmp/.X${display}-lock`)) {
+        display++;
+    }
+
+    const xvfb = spawn('Xvfb', [`:${display}`, '-screen', '0', '1280x1024x24', '-ac', '-nolisten', 'tcp'], {
+        stdio: 'ignore',
+    });
+    let failed = false;
+    xvfb.on('error', () => failed = true);
+    xvfb.on('exit', () => failed = true);
+
+    const socket = `/tmp/.X11-unix/X${display}`;
+    const deadline = Date.now() + XVFB_READY_TIMEOUT_MS;
+    while (!failed && !fs.existsSync(socket) && Date.now() < deadline) {
+        await sleep(100);
+    }
+
+    if (failed || !fs.existsSync(socket)) {
+        // Fall back to Cypress's own Xvfb per instance (the old behaviour).
+        console.log(`Could not start a shared Xvfb on :${display}; each Cypress instance starts its own\n`);
+        xvfb.kill();
+        return;
+    }
+
+    // Never keep the runner alive just for Xvfb; it is stopped when the run ends.
+    xvfb.unref();
+    sharedXvfb = xvfb;
+    process.env.DISPLAY = `:${display}`;
+    console.log(`Shared Xvfb on DISPLAY=:${display} for all Cypress instances\n`);
+}
+
+function stopSharedXvfb() {
+    if (sharedXvfb) {
+        sharedXvfb.kill();
+        sharedXvfb = null;
+    }
+}
+
+process.on('exit', stopSharedXvfb);
+for (const signal of ['SIGINT', 'SIGTERM']) {
+    process.on(signal, () => {
+        stopSharedXvfb();
+        process.exit(1);
+    });
 }
 
 // --- Runner state ---
@@ -137,6 +210,8 @@ function worker() {
  * Main entry: spawns N workers and waits for all specs to complete.
  */
 async function run() {
+    await startSharedXvfb();
+
     const startTime = Date.now();
     console.log(`Started at ${new Date(startTime).toLocaleTimeString()}\n`);
 
@@ -146,6 +221,7 @@ async function run() {
         workers.push(worker());
     }
     await Promise.all(workers);
+    stopSharedXvfb();
 
     // Summary
     const elapsed = Date.now() - startTime;
