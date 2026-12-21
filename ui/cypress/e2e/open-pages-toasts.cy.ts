@@ -6,6 +6,7 @@ import {extractFirstLinkFromEmail, normalizeDevLink} from '../support/helpers';
  * Register, Sign Up, Forgot Password and Reset Password show their toasts in the app
  * shell's <p-toast>, through the root MessageService. Register's toast must still be on
  * screen after the page signs out and navigates to /login, the only feedback it leaves.
+ * Several toasts at once form a stack, the newest in front (styles.scss).
  *
  * Everything runs against the real backend through the UI. The one exception is reading
  * the reset-password email from the fake SMTP server's inbox, which stands in for the
@@ -95,5 +96,38 @@ describe('Open pages toasts', () => {
 
         cy.get('.alert-success').should('contain.text', 'Sign up successful!');
         expectOneToast('Sign up successful! Please verify your email, then try logging in again.');
+    });
+
+    it('Toasts stack: the newest in front of the older one, fanned out into a list on focus', () => {
+        // The tenant registered above doesn't allow sign-up, so each attempt raises an error toast
+        cy.visit(`/signup?client_id=${DOMAIN}`);
+        showToasts();
+
+        cy.get('input#name').type('Toast User');
+        cy.get('input#email').type(`toast-stack-${ts}@mail.com`);
+        cy.get('input#password').type('toastPass123');
+        cy.contains('button', 'Sign Up').click();
+        cy.contains('.alert-warning', 'Sign up not allowed').should('be.visible');
+        cy.contains('button', 'Sign Up').click();
+
+        // Collapsed: the older card peeks out above the newer one, which covers the rest of it
+        cy.get('.p-toast-message').should('have.length', 2).should(($cards) => {
+            $cards.each((_, card) => expect(card.textContent).to.contain('Sign up not allowed'));
+            const [older, newer] = [...$cards].map((card) => card.getBoundingClientRect());
+            expect(older.top, 'older card top').to.be.lessThan(newer.top);
+            expect(older.bottom, 'older card bottom').to.be.greaterThan(newer.top);
+            const front = $cards[1].ownerDocument.elementFromPoint(
+                newer.left + newer.width / 2,
+                newer.top + newer.height / 2,
+            );
+            expect($cards[1].contains(front), 'newest card is in front').to.equal(true);
+        });
+
+        // Focus inside the stack (as hovering does) fans it out: the cards no longer overlap
+        cy.get('.p-toast-message').last().find('.p-toast-icon-close').focus();
+        cy.get('.p-toast-message').should('have.length', 2).should(($cards) => {
+            const [older, newer] = [...$cards].map((card) => card.getBoundingClientRect());
+            expect(older.bottom, 'older card bottom').to.be.at.most(newer.top);
+        });
     });
 });

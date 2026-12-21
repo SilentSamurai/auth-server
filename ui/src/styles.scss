@@ -149,3 +149,139 @@ td, tr.a-table-row > td {
     padding-top: 0;
     padding-bottom: 0;
 }
+
+/*
+ * Toasts (<p-toast>: the app shell's host, and the admin layout's own).
+ *
+ * Each host shows its toasts as one stack: the newest in front, up to two older ones
+ * peeking out behind it. Hovering the stack, or moving focus into it, fans it out into
+ * a list so every toast can be read and closed.
+ *
+ * The stack transforms go on the p-toastItem hosts, because PrimeNG animates the inner
+ * .p-toast-message with inline transforms. Cards are opaque (Lara's are 70% transparent)
+ * so stacked cards don't show through each other, and use the Bootstrap theme colours,
+ * so they follow the light/dark toggle.
+ */
+.p-toast-bottom-right,
+.p-toast-bottom-left,
+.p-toast-bottom-center {
+    --toast-peek: 0.625rem;
+    width: min(22rem, calc(100vw - 2.5rem));
+    display: grid;
+    // Older cards line up with the top of the front card, so their edge always peeks out
+    align-items: start;
+
+    > p-toastitem {
+        grid-area: 1 / 1;
+        transform-origin: top center;
+        transition: transform 300ms ease, opacity 300ms ease;
+    }
+
+    > p-toastitem:last-child {
+        align-self: end;
+        z-index: 3;
+    }
+
+    > p-toastitem:nth-last-child(2) {
+        z-index: 2;
+        transform: translateY(calc(-1 * var(--toast-peek))) scale(0.95);
+    }
+
+    > p-toastitem:nth-last-child(3) {
+        z-index: 1;
+        transform: translateY(calc(-2 * var(--toast-peek))) scale(0.9);
+    }
+
+    > p-toastitem:nth-last-child(n + 4) {
+        opacity: 0;
+        pointer-events: none;
+        transform: translateY(calc(-2 * var(--toast-peek))) scale(0.9);
+    }
+
+    // Fanned out: a plain list, the newest nearest the corner
+    &:hover,
+    &:focus-within {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.5rem;
+
+        > p-toastitem {
+            align-self: auto;
+            opacity: 1;
+            pointer-events: auto;
+            transform: none;
+        }
+    }
+}
+
+.p-toast .p-toast-message {
+    margin: 0;
+    border-radius: 0.5rem;
+    box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.15);
+    backdrop-filter: none;
+}
+
+.p-toast .p-toast-message .p-toast-message-content {
+    align-items: flex-start;
+    padding: 0.75rem 0.75rem 0.75rem 0.875rem;
+}
+
+.p-toast .p-toast-message .p-toast-message-content .p-toast-message-text {
+    margin: 0 0 0 0.75rem;
+}
+
+.p-toast .p-toast-message .p-toast-message-content .p-toast-message-icon {
+    font-size: 1.25rem;
+}
+
+.p-toast .p-toast-message .p-toast-message-content .p-icon:not(.p-toast-icon-close-icon) {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+.p-toast .p-toast-message .p-toast-message-content .p-toast-summary {
+    font-weight: 600;
+}
+
+.p-toast .p-toast-message .p-toast-message-content .p-toast-detail {
+    margin: 0.125rem 0 0 0;
+    font-size: 0.875rem;
+    color: var(--bs-secondary-color);
+}
+
+.p-toast .p-toast-message .p-toast-icon-close {
+    width: 1.5rem;
+    height: 1.5rem;
+}
+
+.p-toast .p-toast-message .p-toast-icon-close:hover {
+    background: var(--bs-tertiary-bg);
+}
+
+$toast-accents: (
+    info: var(--bs-primary),
+    success: var(--bs-success),
+    warn: var(--bs-warning),
+    error: var(--bs-danger),
+    secondary: var(--bs-secondary),
+    contrast: var(--bs-emphasis-color),
+);
+
+@each $severity, $accent in $toast-accents {
+    .p-toast .p-toast-message.p-toast-message-#{$severity} {
+        --toast-accent: #{$accent};
+        background: var(--bs-body-bg);
+        color: var(--bs-body-color);
+        border: 1px solid var(--bs-border-color);
+        border-left: 4px solid var(--toast-accent);
+
+        .p-toast-message-icon {
+            color: var(--toast-accent);
+        }
+
+        .p-toast-icon-close {
+            color: var(--bs-secondary-color);
+        }
+    }
+}
