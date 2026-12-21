@@ -1,15 +1,14 @@
 import {Inject, Injectable} from "@nestjs/common";
 import {
-    EDDSA_TOKEN_GENERATOR,
-    ES256_TOKEN_GENERATOR,
-    RS256_TOKEN_GENERATOR,
     SIGNING_KEY_PROVIDER,
+    SIGNING_TOKEN_GENERATORS,
     SigningKeyProvider,
-    TokenService,
+    SigningTokenGenerators,
     TokenVerificationOptions,
     TokenVerifier,
 } from "./token-abstraction";
-import {isSigningAlgorithm, SigningAlgorithm} from "./signing-algorithms";
+import {isSigningAlgorithm} from "./signing-algorithms";
+import {decodeJwtComplete} from "./jwt-decode";
 
 /**
  * Verifies signed tokens using the package's established algorithm resolution:
@@ -23,35 +22,19 @@ import {isSigningAlgorithm, SigningAlgorithm} from "./signing-algorithms";
  *   for HS256 with the public key as the secret)
  * - verification is performed with `algorithms: [header.alg]` so the JWT
  *   library cannot pick a different algorithm than the one announced
- * - each algorithm is verified by its own generator: RS256 and ES256 by the
- *   jsonwebtoken-backed ones, EdDSA (not supported by jsonwebtoken) by the
- *   node:crypto Ed25519 generator
+ * - each algorithm is verified by its own generator (SIGNING_TOKEN_GENERATORS),
+ *   which also requires the key type that algorithm uses: RS256 and ES256 by
+ *   the jsonwebtoken-backed ones, EdDSA and ML-DSA-44/65/87 (not supported by
+ *   jsonwebtoken) by node:crypto
  */
 @Injectable()
 export class TokenVerificationService implements TokenVerifier {
     constructor(
         @Inject(SIGNING_KEY_PROVIDER)
         private readonly signingKeyProvider: SigningKeyProvider,
-        @Inject(RS256_TOKEN_GENERATOR)
-        private readonly rs256TokenGenerator: TokenService,
-        @Inject(ES256_TOKEN_GENERATOR)
-        private readonly es256TokenGenerator: TokenService,
-        @Inject(EDDSA_TOKEN_GENERATOR)
-        private readonly eddsaTokenGenerator: TokenService,
+        @Inject(SIGNING_TOKEN_GENERATORS)
+        private readonly generators: SigningTokenGenerators,
     ) {
-    }
-
-    private verifierFor(algorithm: SigningAlgorithm): TokenService {
-        switch (algorithm) {
-            case "RS256":
-                return this.rs256TokenGenerator;
-            case "ES256":
-                return this.es256TokenGenerator;
-            case "EdDSA":
-                return this.eddsaTokenGenerator;
-            default:
-                throw new Error(`Unsupported token algorithm: ${algorithm}`);
-        }
     }
 
     async verify(
@@ -60,7 +43,7 @@ export class TokenVerificationService implements TokenVerifier {
         options?: TokenVerificationOptions,
     ): Promise<any> {
         // Decoding is algorithm-agnostic (no signature check).
-        const {header} = this.rs256TokenGenerator.decodeComplete(token);
+        const {header} = decodeJwtComplete(token);
         if (!header || !header.kid || !header.alg) {
             throw new Error("Token header must contain kid and alg");
         }
@@ -78,7 +61,7 @@ export class TokenVerificationService implements TokenVerifier {
             );
         }
 
-        return this.verifierFor(header.alg).verify(token, {
+        return this.generators[header.alg].verify(token, {
             publicKey: metadata.publicKey,
             algorithms: [header.alg],
             ignoreExpiration: options?.ignoreExpiration,

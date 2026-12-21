@@ -3,7 +3,6 @@ import {
     Controller,
     Get,
     Header,
-    Inject,
     Query,
     Req,
     Res,
@@ -20,7 +19,7 @@ import {Environment} from "../config/environment.service";
 import {ClientService} from "../services/client.service";
 import {IdTokenHintValidator} from "../auth/id-token-hint.validator";
 import {OAuthException} from "../exceptions/oauth-exception";
-import {RS256_TOKEN_GENERATOR, TokenService} from "../core/token-abstraction";
+import {decodeJwtComplete} from "../core/jwt-decode";
 
 @Controller("api/oauth")
 @UseFilters(OAuthExceptionFilter)
@@ -31,8 +30,6 @@ export class SessionController {
         private readonly authUserService: AuthUserService,
         private readonly clientService: ClientService,
         private readonly idTokenHintValidator: IdTokenHintValidator,
-        @Inject(RS256_TOKEN_GENERATOR)
-        private readonly tokenGenerator: TokenService,
     ) {
     }
 
@@ -76,7 +73,7 @@ export class SessionController {
                 resolvedClientId = client_id;
             } else {
                 // Extract client_id from the hint's aud claim
-                const decoded = this.tokenGenerator.decodeComplete(id_token_hint);
+                const decoded = decodeJwtComplete(id_token_hint);
                 const aud = decoded.payload.aud;
                 if (!aud) {
                     throw OAuthException.invalidRequest(

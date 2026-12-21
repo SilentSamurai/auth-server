@@ -1,5 +1,6 @@
 import {Inject, Injectable, Logger, NotFoundException} from "@nestjs/common";
-import {RS256_TOKEN_GENERATOR, TokenService, TokenVerifier, TOKEN_VERIFICATION_SERVICE} from "../core/token-abstraction";
+import {TokenVerifier, TOKEN_VERIFICATION_SERVICE} from "../core/token-abstraction";
+import {decodeJwtComplete} from "../core/jwt-decode";
 import {OAuthException} from "../exceptions/oauth-exception";
 
 /**
@@ -32,8 +33,6 @@ export class IdTokenHintValidator {
     private readonly logger = new Logger(IdTokenHintValidator.name);
 
     constructor(
-        @Inject(RS256_TOKEN_GENERATOR)
-        private readonly tokenGenerator: TokenService,
         @Inject(TOKEN_VERIFICATION_SERVICE)
         private readonly tokenVerificationService: TokenVerifier,
     ) {
@@ -60,7 +59,7 @@ export class IdTokenHintValidator {
         // Step 1: Decode the JWT without verification to inspect header and claims
         let decoded: { header: any; payload: any };
         try {
-            decoded = this.tokenGenerator.decodeComplete(idTokenHint);
+            decoded = decodeJwtComplete(idTokenHint);
         } catch (error) {
             this.logger.warn(`Failed to decode id_token_hint: ${error.message}`);
             throw OAuthException.invalidRequest('The id_token_hint parameter must be a valid JWT');

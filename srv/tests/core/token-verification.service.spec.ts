@@ -3,7 +3,7 @@ import {TokenVerificationService} from '../../src/core/token-verification.servic
 import {SigningKeyProvider} from '../../src/core/token-abstraction';
 import {RS256TokenGenerator} from '../../src/core/rs256-token-generator.service';
 import {ES256TokenGenerator} from '../../src/core/es256-token-generator.service';
-import {EddsaTokenGenerator} from '../../src/core/eddsa-token-generator.service';
+import {createSigningTokenGenerators} from '../../src/core/signing-token-generators';
 import {Environment} from '../../src/config/environment.service';
 import {CryptUtil} from '../../src/util/crypt.util';
 
@@ -47,9 +47,7 @@ describe('TokenVerificationService', () => {
         rs256 = new RS256TokenGenerator(config);
         service = new TokenVerificationService(
             signingKeyProvider,
-            rs256,
-            new ES256TokenGenerator(config),
-            new EddsaTokenGenerator(config),
+            createSigningTokenGenerators(rs256, new ES256TokenGenerator(config), config),
         );
     });
 

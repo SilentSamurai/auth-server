@@ -4,15 +4,40 @@ import {Environment} from "../config/environment.service";
  * Signing algorithm registry for tenant signing keys.
  *
  * The registry is the single source of truth for which algorithms the server
- * may store and use. RS256 stays the default; ES256 and EdDSA are opt-in for
- * access tokens (TOKEN_SIGNING_ALGORITHM, or per tenant on key rotation).
- * ML-DSA (post-quantum) is added in a later PR.
+ * may store and use. RS256 stays the default; every other algorithm is opt-in
+ * for access tokens (TOKEN_SIGNING_ALGORITHM, or per tenant on key rotation):
+ * - ES256 (RFC 7518 §3.4) and EdDSA (RFC 8037) — classical
+ * - ML-DSA-44 / ML-DSA-65 / ML-DSA-87 (FIPS 204, RFC 9964) — post-quantum
  */
-export const SUPPORTED_SIGNING_ALGORITHMS = ["RS256", "ES256", "EdDSA"] as const;
+export const SUPPORTED_SIGNING_ALGORITHMS = [
+    "RS256",
+    "ES256",
+    "EdDSA",
+    "ML-DSA-44",
+    "ML-DSA-65",
+    "ML-DSA-87",
+] as const;
 
 export type SigningAlgorithm = (typeof SUPPORTED_SIGNING_ALGORITHMS)[number];
 
 export const DEFAULT_SIGNING_ALGORITHM: SigningAlgorithm = "RS256";
+
+/**
+ * Algorithms that jsonwebtoken does not implement. Their compact JWS is
+ * produced and checked with node:crypto (`crypto.sign(null, …)` /
+ * `crypto.verify(null, …)`), mapped here to the Node key type each one
+ * requires:
+ * - EdDSA: Ed25519 (RFC 8037 §3.1)
+ * - ML-DSA-*: pure ML-DSA with an empty context string (RFC 9964)
+ */
+export const NODE_CRYPTO_JWS_KEY_TYPES = {
+    "EdDSA": "ed25519",
+    "ML-DSA-44": "ml-dsa-44",
+    "ML-DSA-65": "ml-dsa-65",
+    "ML-DSA-87": "ml-dsa-87",
+} as const satisfies Partial<Record<SigningAlgorithm, string>>;
+
+export type NodeCryptoJwsAlgorithm = keyof typeof NODE_CRYPTO_JWS_KEY_TYPES;
 
 /**
  * Algorithm used for every ID token.

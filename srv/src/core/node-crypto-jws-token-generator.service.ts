@@ -1,12 +1,18 @@
-import {Injectable} from "@nestjs/common";
 import {createPrivateKey, createPublicKey, KeyObject, sign, verify} from "crypto";
 import * as ms from "ms";
 import {JwtSignOptions} from "@nestjs/jwt/dist/interfaces/jwt-module-options.interface";
 import {JwtVerifyOptions} from "@nestjs/jwt/dist/interfaces";
 import {Environment} from "../config/environment.service";
 import {TokenService} from "./token-abstraction";
+import {NODE_CRYPTO_JWS_KEY_TYPES, NodeCryptoJwsAlgorithm} from "./signing-algorithms";
 
-const EDDSA_ALGORITHM = "EdDSA";
+/** Key names used in error messages (the JOSE name for EdDSA is not the curve's). */
+const KEY_LABELS: Readonly<Record<NodeCryptoJwsAlgorithm, string>> = {
+    "EdDSA": "Ed25519",
+    "ML-DSA-44": "ML-DSA-44",
+    "ML-DSA-65": "ML-DSA-65",
+    "ML-DSA-87": "ML-DSA-87",
+};
 
 function base64UrlEncode(value: string): string {
     return Buffer.from(value, "utf8").toString("base64url");
@@ -31,49 +37,65 @@ function timespan(time: string | number, timestamp: number): number | undefined 
 }
 
 /**
- * Compact JWS signer/verifier for JOSE EdDSA (Ed25519).
+ * Compact JWS signer/verifier on node:crypto for the JOSE algorithms that
+ * jsonwebtoken (used by the RS256/ES256 generators) does not implement:
+ * - EdDSA with Ed25519 (RFC 8037)
+ * - ML-DSA-44 / ML-DSA-65 / ML-DSA-87 (FIPS 204, RFC 9964)
  *
- * jsonwebtoken (used by the RS256/ES256 generators) does not implement EdDSA,
- * so this generator implements the same TokenService contract directly with
- * node:crypto. Signature is over the ASCII signing input
- * `base64url(header).base64url(payload)`; Ed25519 signs the message directly
- * (algorithm parameter is null).
+ * One instance serves exactly one `alg`. The signature is over the ASCII
+ * signing input `base64url(header).base64url(payload)`; both Ed25519 and
+ * pure ML-DSA sign the message directly (digest parameter null; ML-DSA with
+ * the empty context string RFC 9964 requires, which is Node's default).
  *
  * Verification mirrors jsonwebtoken's security checks: the `alg` allowlist is
- * enforced before signature verification and time-based claims respect
- * ignoreExpiration / ignoreNotBefore / clockTolerance.
+ * enforced before signature verification, the key must be of the type the
+ * `alg` requires, and time-based claims respect ignoreExpiration /
+ * ignoreNotBefore / clockTolerance.
+ *
+ * Not a Nest injectable: instances are created per algorithm by
+ * createSigningTokenGenerators().
  */
-@Injectable()
-export class EddsaTokenGenerator implements TokenService {
-    constructor(private readonly configService: Environment) {
+export class NodeCryptoJwsTokenGenerator implements TokenService {
+    private readonly keyType: string;
+    private readonly keyLabel: string;
+
+    constructor(
+        private readonly configService: Environment,
+        readonly algorithm: NodeCryptoJwsAlgorithm,
+    ) {
+        if (!Object.prototype.hasOwnProperty.call(NODE_CRYPTO_JWS_KEY_TYPES, algorithm)) {
+            throw new Error(`NodeCryptoJwsTokenGenerator does not support algorithm ${algorithm}`);
+        }
+        this.keyType = NODE_CRYPTO_JWS_KEY_TYPES[algorithm];
+        this.keyLabel = KEY_LABELS[algorithm];
     }
 
     async sign(payload: any, options: JwtSignOptions): Promise<string> {
         if (payload === null || typeof payload !== "object" || Buffer.isBuffer(payload)) {
-            throw new Error("EdDSA JWT payload must be an object");
+            throw new Error(`${this.algorithm} JWT payload must be an object`);
         }
 
         // Mirror @nestjs/jwt signAsync: generator defaults merged with per-call
         // options (a per-call option always wins, including explicit undefined).
         const signOptions: JwtSignOptions = {
-            algorithm: EDDSA_ALGORITHM as unknown as JwtSignOptions["algorithm"],
+            algorithm: this.algorithm as unknown as JwtSignOptions["algorithm"],
             expiresIn: this.configService.get("TOKEN_EXPIRATION_TIME"),
             issuer: this.configService.get("ISSUER"),
             ...options,
         };
-        const algorithm = signOptions.algorithm ?? EDDSA_ALGORITHM;
-        if (algorithm !== EDDSA_ALGORITHM) {
-            throw new Error(`EddsaTokenGenerator cannot sign with algorithm ${algorithm}`);
+        const algorithm = signOptions.algorithm ?? this.algorithm;
+        if (algorithm !== this.algorithm) {
+            throw new Error(`${this.algorithm} token generator cannot sign with algorithm ${algorithm}`);
         }
 
         const header: Record<string, any> = {
-            alg: EDDSA_ALGORITHM,
+            alg: this.algorithm,
             typ: "JWT",
             ...(signOptions.keyid !== undefined ? {kid: signOptions.keyid} : {}),
             ...(signOptions.header ?? {}),
         };
-        if (header.alg !== EDDSA_ALGORITHM) {
-            throw new Error(`EddsaTokenGenerator cannot produce tokens with alg ${header.alg}`);
+        if (header.alg !== this.algorithm) {
+            throw new Error(`${this.algorithm} token generator cannot produce tokens with alg ${header.alg}`);
         }
 
         const claims: Record<string, any> = {...payload};
@@ -155,8 +177,8 @@ export class EddsaTokenGenerator implements TokenService {
         }
         const {header, payload} = decoded;
 
-        const allowedAlgorithms = (options.algorithms ?? [EDDSA_ALGORITHM]) as string[];
-        if (!allowedAlgorithms.includes(EDDSA_ALGORITHM) || header.alg !== EDDSA_ALGORITHM) {
+        const allowedAlgorithms = (options.algorithms ?? [this.algorithm]) as string[];
+        if (!allowedAlgorithms.includes(this.algorithm) || header.alg !== this.algorithm) {
             throw new Error("invalid algorithm");
         }
 
@@ -295,10 +317,10 @@ export class EddsaTokenGenerator implements TokenService {
         try {
             keyObject = key instanceof KeyObject ? key : createPrivateKey(key);
         } catch {
-            throw new Error("EdDSA signing requires a valid Ed25519 private key");
+            throw new Error(`${this.algorithm} signing requires a valid ${this.keyLabel} private key`);
         }
-        if (keyObject.asymmetricKeyType !== "ed25519") {
-            throw new Error("EdDSA signing requires an Ed25519 private key");
+        if (keyObject.asymmetricKeyType !== this.keyType) {
+            throw new Error(`${this.algorithm} signing requires an ${this.keyLabel} private key`);
         }
         return keyObject;
     }
@@ -310,8 +332,10 @@ export class EddsaTokenGenerator implements TokenService {
         } catch {
             throw new Error("secretOrPublicKey is not valid key material");
         }
-        if (keyObject.asymmetricKeyType !== "ed25519") {
-            throw new Error("secretOrPublicKey must be an Ed25519 public key when using EdDSA");
+        if (keyObject.asymmetricKeyType !== this.keyType) {
+            throw new Error(
+                `secretOrPublicKey must be an ${this.keyLabel} public key when using ${this.algorithm}`,
+            );
         }
         return keyObject;
     }

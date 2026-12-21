@@ -16,7 +16,14 @@ export const RS256_TOKEN_GENERATOR = Symbol("RS256_TOKEN_GENERATOR");
 export const HS256_TOKEN_GENERATOR = Symbol("HS256_TOKEN_GENERATOR");
 export const ES256_TOKEN_GENERATOR = Symbol("ES256_TOKEN_GENERATOR");
 export const PS256_TOKEN_GENERATOR = Symbol("PS256_TOKEN_GENERATOR");
-export const EDDSA_TOKEN_GENERATOR = Symbol("EDDSA_TOKEN_GENERATOR");
+
+/**
+ * The generator that signs and verifies each registered signing algorithm.
+ * A full Record, so an algorithm added to SUPPORTED_SIGNING_ALGORITHMS does
+ * not compile until it has a generator.
+ */
+export type SigningTokenGenerators = Readonly<Record<SigningAlgorithm, TokenService>>;
+export const SIGNING_TOKEN_GENERATORS = Symbol("SIGNING_TOKEN_GENERATORS");
 
 export interface GeneratedSigningKeyPair {
     privateKey: string;

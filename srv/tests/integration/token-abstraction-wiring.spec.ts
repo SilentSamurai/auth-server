@@ -1,15 +1,17 @@
 import {Test, TestingModule} from '@nestjs/testing';
 import {
-    EDDSA_TOKEN_GENERATOR,
     ES256_TOKEN_GENERATOR,
     RS256_TOKEN_GENERATOR,
     SIGNING_KEY_PROVIDER,
+    SIGNING_TOKEN_GENERATORS,
     TOKEN_SIGNING_SERVICE,
     TOKEN_VERIFICATION_SERVICE,
 } from '../../src/core/token-abstraction';
 import {RS256TokenGenerator} from '../../src/core/rs256-token-generator.service';
 import {ES256TokenGenerator} from '../../src/core/es256-token-generator.service';
-import {EddsaTokenGenerator} from '../../src/core/eddsa-token-generator.service';
+import {NodeCryptoJwsTokenGenerator} from '../../src/core/node-crypto-jws-token-generator.service';
+import {createSigningTokenGenerators} from '../../src/core/signing-token-generators';
+import {SUPPORTED_SIGNING_ALGORITHMS} from '../../src/core/signing-algorithms';
 import {RS256SigningKeyProvider} from '../../src/core/rs256-signing-key-provider.service';
 import {TokenVerificationService} from '../../src/core/token-verification.service';
 import {TokenSigningService} from '../../src/core/token-signing.service';
@@ -35,7 +37,6 @@ describe('Token Abstraction DI Wiring', () => {
             providers: [
                 RS256TokenGenerator,
                 ES256TokenGenerator,
-                EddsaTokenGenerator,
                 RS256SigningKeyProvider,
                 TokenVerificationService,
                 TokenSigningService,
@@ -48,8 +49,9 @@ describe('Token Abstraction DI Wiring', () => {
                     useClass: ES256TokenGenerator,
                 },
                 {
-                    provide: EDDSA_TOKEN_GENERATOR,
-                    useClass: EddsaTokenGenerator,
+                    provide: SIGNING_TOKEN_GENERATORS,
+                    useFactory: createSigningTokenGenerators,
+                    inject: [RS256_TOKEN_GENERATOR, ES256_TOKEN_GENERATOR, Environment],
                 },
                 {
                     provide: SIGNING_KEY_PROVIDER,
@@ -91,10 +93,15 @@ describe('Token Abstraction DI Wiring', () => {
         expect(tokenGenerator).toBeInstanceOf(ES256TokenGenerator);
     });
 
-    it('should resolve EDDSA_TOKEN_GENERATOR as EddsaTokenGenerator', () => {
-        const tokenGenerator = module.get(EDDSA_TOKEN_GENERATOR);
-        expect(tokenGenerator).toBeDefined();
-        expect(tokenGenerator).toBeInstanceOf(EddsaTokenGenerator);
+    it('should resolve SIGNING_TOKEN_GENERATORS with a generator for every registered algorithm', () => {
+        const generators = module.get(SIGNING_TOKEN_GENERATORS);
+        expect(Object.keys(generators).sort()).toEqual([...SUPPORTED_SIGNING_ALGORITHMS].sort());
+        expect(generators.RS256).toBe(module.get(RS256_TOKEN_GENERATOR));
+        expect(generators.ES256).toBe(module.get(ES256_TOKEN_GENERATOR));
+        for (const algorithm of ['EdDSA', 'ML-DSA-44', 'ML-DSA-65', 'ML-DSA-87'] as const) {
+            expect(generators[algorithm]).toBeInstanceOf(NodeCryptoJwsTokenGenerator);
+            expect((generators[algorithm] as NodeCryptoJwsTokenGenerator).algorithm).toEqual(algorithm);
+        }
     });
 
     it('should resolve SIGNING_KEY_PROVIDER as RS256SigningKeyProvider', () => {
