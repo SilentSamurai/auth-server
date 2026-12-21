@@ -108,7 +108,9 @@ describe('Token Signing Algorithm', () => {
             cy.intercept('GET', '**/api/admin/tenant/*/keys', withoutConditionalHeaders).as('refreshKeys');
 
             cy.get('#ROTATE_KEY_BTN').should('be.visible').click();
-            cy.get('#CONFIRMATION_YES_BTN').click();
+            // The Rotate Key picker starts on the tenant's current algorithm: RS256 here
+            cy.get('#rotate\\.key\\.algorithm').should('have.value', 'RS256');
+            cy.get('#ROTATE_KEY_CONFIRM_BTN').click();
 
             cy.wait('@rotateKey').its('response.statusCode').should('be.oneOf', [200, 201]);
             cy.wait('@refreshKeys').then(({response}) => {
