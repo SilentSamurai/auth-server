@@ -21,6 +21,11 @@ POST /api/oauth/verify
 Verifies an access token and returns the associated claims. This is a simplified verification endpoint for resource
 servers that do not need to perform local JWT verification.
 
+The calling client can verify only tokens issued by its own tenant. This applies to user tokens and `client_credentials`
+tokens alike, as it does for [Token Introspection](#token-introspection-rfc-7662). The token may have been issued to a
+different client of the same tenant. A token from another tenant is rejected with `401 invalid_token`, the same response
+as for an expired or malformed token, so the caller cannot tell whether that token is valid elsewhere.
+
 **Request**
 
 ```json
@@ -66,15 +71,15 @@ servers that do not need to perform local JWT verification.
 | `scopes`         | string[] | OIDC scopes granted to this token                      |
 | `grant_type`     | string   | Grant type used to issue the token (`password` or `client_credentials`) |
 
-> **Note:** For `client_credentials` grant tokens, `sub`, `email`, and `name` represent the client itself, not a user.
-> The token also contains no `roles` field since there is no user context.
+> **Note:** For `client_credentials` grant tokens, `sub` is `"oauth"` and `client_id` identifies the client the token
+> was issued to. There is no `email`, `name` or `roles` field since there is no user context.
 
 **Error Responses**
 
 | Status | Description                          |
 |--------|--------------------------------------|
 | `400`  | Invalid request body                 |
-| `401`  | Invalid token or client credentials  |
+| `401`  | Invalid client credentials (`invalid_client`), or a token that is invalid, expired or issued by another tenant (`invalid_token`) |
 
 For a more robust verification flow with local JWT validation, see
 [Resource Server Verification](resource-server-verification.md).
