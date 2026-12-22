@@ -12,8 +12,8 @@
  * exchange its code.
  *
  * Setup: creates a test app on Mordor, subscribes Gondor and Rohan to it,
- * and adds the ambiguous user to both Gondor and Rohan.
- * Cleanup: unsubscribes and removes the test app afterward.
+ * and adds the ambiguous user to both Gondor and Rohan. Later Rohan moves to a second app of Mordor.
+ * Cleanup: unsubscribes and removes the apps afterward.
  */
 describe('Ambiguous Tenant Flow', () => {
     const AMBIGUOUS_USER = {
@@ -44,6 +44,12 @@ describe('Ambiguous Tenant Flow', () => {
         alias: "ambiguous-tenant-test-app",
         url: "http://localhost:3000/ambiguous-tenant-app.html",
         description: "Test application for ambiguous tenant flow"
+    };
+    const SIBLING_APP = {
+        name: "Second App of Mordor",
+        alias: "second-app-of-mordor",
+        url: "http://localhost:3000/",
+        description: "Another app of the same owner"
     };
 
     /** Opens the app like a user would and signs in on the auth server's login page. */
@@ -159,36 +165,40 @@ describe('Ambiguous Tenant Flow', () => {
         expectLoggedInToApp(TENANTS.gondor.domain);
     });
 
-    // The user has a session, so nothing asks for the tenant at login. Consent was given above.
+    // The user has a session, so the login page, which asks for the tenant, never comes up
     it('should ask for the tenant again when the user returns with a live session', () => {
-        const expectLoggedInTo = (domain: string) => {
-            cy.get('#login-btn', {timeout: 10000}).should('have.text', 'Logged In');
-            cy.get('#decodedToken').should(($token) => {
-                expect(JSON.parse($token.text()).payload.userTenant.domain).to.equal(domain);
-            });
-        };
+        loginFromApp(AMBIGUOUS_USER);
+        pickTenant(TENANTS.gondor.domain);
+        expectLoggedInToApp(TENANTS.gondor.domain);
 
-        // 1. First visit: log in and pick Gondor
-        cy.visit(TEST_APP.url);
-        cy.get('#login-btn').contains('Login').click();
-        cy.get('#username').type(AMBIGUOUS_USER.email);
-        cy.get('#password').type(AMBIGUOUS_USER.password);
-        cy.get('#login-btn').click();
-        cy.get('app-authorize[data-view="tenant-selection"]').should('exist');
-        cy.get('button').contains(TENANTS.gondor.domain).click();
-        expectLoggedInTo(TENANTS.gondor.domain);
-
-        // 2. Second visit: the session is still there, so the user only confirms it
         cy.visit(TEST_APP.url);
         cy.get('#login-btn').contains('Login').click();
         cy.get('app-authorize[data-view="session-confirm"]').should('exist');
         cy.get('button').contains('Continue').click();
 
-        // 3. Pick the other tenant, without a password
-        cy.get('app-authorize[data-view="tenant-selection"]').should('exist');
-        cy.get('button').contains(TENANTS.gondor.domain).should('be.visible');
-        cy.get('button').contains(TENANTS.rohan.domain).click();
-        expectLoggedInTo(TENANTS.rohan.domain);
+        pickTenant(TENANTS.rohan.domain);
+        expectLoggedInToApp(TENANTS.rohan.domain);
+    });
+
+    // Setup: move Rohan to another app of Mordor
+    it('should setup a second app of the same owner', () => {
+        cy.login(`admin@${TENANTS.mordor.domain}`, "admin9000", TENANTS.mordor.domain);
+        cy.userOpenTenantOverview();
+        cy.addAppFromOverview(SIBLING_APP.name, SIBLING_APP.alias, SIBLING_APP.url, SIBLING_APP.description, {onboardingEnabled: false});
+        cy.userPublishApp(SIBLING_APP.name);
+        cy.logout();
+
+        cy.login(`admin@${TENANTS.rohan.domain}`, "admin9000", TENANTS.rohan.domain);
+        cy.userOpenTenantOverview();
+        cy.unsubscribeFromApp(TEST_APP.name);
+        cy.subscribeAppFromOverview(SIBLING_APP.name);
+        cy.logout();
+    });
+
+    // Only Gondor is subscribed to the app the user logs in to: nothing to select
+    it('should ignore a tenant that is subscribed to another app of the same owner', () => {
+        loginFromApp(AMBIGUOUS_USER);
+        expectLoggedInToApp(TENANTS.gondor.domain);
     });
 
     // Cleanup: unsubscribe Gondor from the test app
@@ -199,19 +209,20 @@ describe('Ambiguous Tenant Flow', () => {
         cy.logout();
     });
 
-    // Cleanup: unsubscribe Rohan from the test app
+    // Cleanup: unsubscribe Rohan from the second app
     it('should cleanup Rohan tenant', () => {
         cy.login(`admin@${TENANTS.rohan.domain}`, "admin9000", TENANTS.rohan.domain);
         cy.userOpenTenantOverview();
-        cy.unsubscribeFromApp(TEST_APP.name);
+        cy.unsubscribeFromApp(SIBLING_APP.name);
         cy.logout();
     });
 
-    // Cleanup: delete the test app from Mordor
-    it('should cleanup test app', () => {
+    // Cleanup: delete the apps from Mordor
+    it('should cleanup test apps', () => {
         cy.login(`admin@${TENANTS.mordor.domain}`, "admin9000", TENANTS.mordor.domain);
         cy.userOpenTenantOverview();
         cy.deleteAppFromOverview(TEST_APP.name);
+        cy.deleteAppFromOverview(SIBLING_APP.name);
         cy.logout();
     });
 });
