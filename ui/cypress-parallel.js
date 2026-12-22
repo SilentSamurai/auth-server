@@ -142,6 +142,21 @@ let passed = 0;
 let failed = [];
 
 /**
+ * The part of a failed run's output that says what went wrong: Cypress's
+ * "N failing" section (test names, errors, stack traces). A run that crashed
+ * has no such section; its last 30 lines are the best there is.
+ */
+function failureReport(output) {
+    const lines = output.replace(/\x1b\[[0-9;]*m/g, '').split('\n').filter(l => l.trim());
+    const start = lines.findIndex(l => /^\s*\d+ failing/.test(l));
+    if (start === -1) {
+        return lines.slice(-30).join('\n');
+    }
+    const end = lines.findIndex((l, i) => i > start && l.includes('(Results)'));
+    return lines.slice(start, end === -1 ? start + 60 : end).join('\n');
+}
+
+/**
  * Runs a single Cypress spec file and reports pass/fail with elapsed time.
  * trashAssetsBeforeRuns=false prevents Cypress from deleting screenshots between specs.
  */
@@ -173,6 +188,9 @@ function runSpec(spec, attempt) {
                 console.log(`  ✓ ${label} (${elapsed}s)`);
             } else {
                 console.log(`  ✗ ${label} (${elapsed}s)`);
+                // Printed for every attempt: a retry can fail for a different reason
+                // (or pass), and the first error is the one that explains the flake.
+                console.log(failureReport(output));
             }
             resolve({code, name, output, spec});
         });
@@ -200,7 +218,7 @@ function worker() {
             }
         }
         if (result.code !== 0) {
-            failed.push({name: result.name, output: result.output});
+            failed.push(result.name);
         }
         return worker();
     })();
@@ -229,14 +247,8 @@ async function run() {
     const secs = ((elapsed % 60000) / 1000).toFixed(1);
     console.log(`\n${passed} passed, ${failed.length} failed — total time: ${mins}m ${secs}s`);
     if (failed.length > 0) {
-        console.log('\nFailed specs:');
-        failed.forEach(f => {
-            console.log(`\n  ✗ ${f.name}`);
-            // Print last 30 lines of output for debugging
-            const lines = f.output.split('\n').filter(l => l.trim());
-            const tail = lines.slice(-30).join('\n');
-            console.log(tail);
-        });
+        console.log('\nFailed specs (errors are printed above, after each failed attempt):');
+        failed.forEach(name => console.log(`  ✗ ${name}`));
         process.exit(1);
     }
 }

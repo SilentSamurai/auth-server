@@ -117,6 +117,14 @@ describe('Ambiguous Tenant Flow', () => {
         cy.url().should('include', 'ambiguous-tenant-app.html');
         cy.url().should('include', 'code=');
         cy.url().should('include', 'state=');
+
+        // 9. Let the app's page finish before the test ends. Its URL changes as soon as the
+        // redirect arrives; ending the test while the page is still loading makes Cypress
+        // (14.3.2) run the next test as an empty one that passes in ~20 ms. That was the Gondor
+        // cleanup: Gondor stayed subscribed, deleting the app failed, and the leftover app
+        // broke the retry of this spec as well. The page fills #decodedToken when it is done,
+        // with the token or with an error.
+        cy.get('#decodedToken', {timeout: 10000}).should('not.be.empty');
     });
 
     // Cleanup: unsubscribe Gondor from the test app
