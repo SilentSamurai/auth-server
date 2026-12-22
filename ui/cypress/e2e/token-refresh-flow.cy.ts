@@ -2,7 +2,8 @@
  * Token Refresh Flow Tests
  *
  * A user logs in to an external app through a tenant that subscribes to the app. When the app
- * refreshes its token, the new token must still be for that tenant, with the user's roles there.
+ * refreshes its token, the new token must still be for that tenant, with the user's roles there,
+ * and it must still name the client of the app.
  *
  * Setup: creates a test app on Isengard and subscribes Erebor to it. The user is the admin of
  * Erebor and not a member of Isengard.
@@ -77,6 +78,21 @@ describe('Token Refresh Flow', () => {
             cy.contains('button', 'Refresh token').click();
             cy.get('#decodedToken').should('not.have.text', firstToken);
             expectTokenOfSubscriber('refresh_token');
+        });
+    });
+
+    // Core test: the app has its own client, which is not the default client of its tenant.
+    // The refreshed token must still name the app's client.
+    it('should keep the client of the login when the app refreshes its token', () => {
+        loginFromApp(`admin@${OWNER_DOMAIN}`);
+
+        cy.get('#decodedToken', {timeout: 10000}).should('contain', '"authorization_code"').then(($token) => {
+            const loginClientId = JSON.parse($token.text()).payload.client_id;
+
+            cy.contains('button', 'Refresh token').click();
+            cy.get('#decodedToken').should('contain', '"refresh_token"').should(($refreshed) => {
+                expect(JSON.parse($refreshed.text()).payload.client_id, 'client_id').to.equal(loginClientId);
+            });
         });
     });
 
