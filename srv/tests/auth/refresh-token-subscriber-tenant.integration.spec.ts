@@ -275,17 +275,16 @@ describe('Refresh token of a subscriber tenant login', () => {
 
             await expectInvalidGrant(loginTokens.refresh_token);
         });
-    });
 
-    it('returns invalid_grant for an old token without a recorded subscriber tenant', async () => {
-        const user = await createMember([{tenant: gondor, roles: ['ranger']}]);
-        const loginTokens = await login(user.email);
-        const cleared = await fixture.getHttpServer()
-            .post('/api/test-utils/refresh-tokens/clear-subscriber-tenant')
-            .send({refreshToken: loginTokens.refresh_token});
-        expect(cleared.status).toBe(200);
-        expect(cleared.body.previous).toBe(gondor.id);
+        // Tokens from before the subscriber tenant was recorded are in the same state:
+        // no recorded tenant, and the user is a member of a subscriber tenant only.
+        it('returns invalid_grant when only a tenant the token was not issued for is left', async () => {
+            const user = await createMember([{tenant: owner, roles: ['steward']}]);
+            const loginTokens = await login(user.email);
+            await adminTenantClient.addMembers(gondor.id, [user.email]);
+            await adminTenantClient.removeMembers(owner.id, [user.email]);
 
-        await expectInvalidGrant(loginTokens.refresh_token);
+            await expectInvalidGrant(loginTokens.refresh_token);
+        });
     });
 });
