@@ -130,6 +130,24 @@ export class SubscriptionService {
         }
     }
 
+    /**
+     * Returns the given subscriber tenant if the user is a member of it and it is subscribed
+     * to an app of the app owner. Returns null if either is not (or no longer) the case.
+     */
+    async findSubscribedTenantOfUser(
+        permission: Permission,
+        user: User,
+        appOwnerTenant: Tenant,
+        subscriberTenantId: string,
+    ): Promise<Tenant | null> {
+        const userTenants = await this.tenantService.findByMembership(permission, user);
+        const subscriberTenant = userTenants.find(t => t.id === subscriberTenantId);
+        if (subscriberTenant && await this.canLoginToTenant(subscriberTenant, appOwnerTenant)) {
+            return subscriberTenant;
+        }
+        return null;
+    }
+
     async canLoginToTenant(loggingTenant: Tenant, appOwnerTenant: Tenant): Promise<boolean> {
         // Get all apps owned by the app owner tenant
         const ownedApps = await this.appRepo.findBy({

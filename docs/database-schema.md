@@ -192,6 +192,7 @@ erDiagram
         varchar user_id FK
         varchar client_id
         varchar tenant_id
+        varchar subscriber_tenant_id
         varchar scope
         datetime absolute_expires_at
         datetime expires_at
@@ -478,22 +479,27 @@ Short-lived OAuth authorization codes issued during the authorization code flow.
 
 Refresh token rotation chains. Each token records its parent to detect reuse attacks.
 
-| Column                | Type        | Nullable | Default              | Constraint                              |
-|-----------------------|-------------|----------|----------------------|-----------------------------------------|
-| `id`                  | UUID        | No       | `uuid_generate_v4()` | PRIMARY KEY                             |
-| `token_hash`          | VARCHAR     | No       | —                    | INDEX (`IDX_refresh_tokens_token_hash`) |
-| `family_id`           | VARCHAR(36) | No       | —                    | INDEX (`IDX_refresh_tokens_family_id`)  |
-| `parent_id`           | VARCHAR(36) | Yes      | —                    | UNIQUE (`UQ_refresh_tokens_parent_id`)  |
-| `user_id`             | VARCHAR(36) | No       | —                    | FK → `users.id` (CASCADE)               |
-| `client_id`           | VARCHAR     | No       | —                    | —                                       |
-| `tenant_id`           | VARCHAR(36) | No       | —                    | —                                       |
-| `scope`               | VARCHAR     | No       | —                    | —                                       |
-| `absolute_expires_at` | DATETIME    | No       | —                    | —                                       |
-| `expires_at`          | DATETIME    | No       | —                    | —                                       |
-| `revoked`             | BOOLEAN     | —        | `false`              | —                                       |
-| `used_at`             | DATETIME    | Yes      | —                    | —                                       |
-| `sid`                 | VARCHAR(36) | Yes      | —                    | INDEX (`IDX_refresh_tokens_sid`)        |
-| `created_at`          | TIMESTAMP   | —        | `now()`              | —                                       |
+| Column                 | Type        | Nullable | Default              | Constraint                              |
+|------------------------|-------------|----------|----------------------|-----------------------------------------|
+| `id`                   | UUID        | No       | `uuid_generate_v4()` | PRIMARY KEY                             |
+| `token_hash`           | VARCHAR     | No       | —                    | INDEX (`IDX_refresh_tokens_token_hash`) |
+| `family_id`            | VARCHAR(36) | No       | —                    | INDEX (`IDX_refresh_tokens_family_id`)  |
+| `parent_id`            | VARCHAR(36) | Yes      | —                    | UNIQUE (`UQ_refresh_tokens_parent_id`)  |
+| `user_id`              | VARCHAR(36) | No       | —                    | FK → `users.id` (CASCADE)               |
+| `client_id`            | VARCHAR     | No       | —                    | —                                       |
+| `tenant_id`            | VARCHAR(36) | No       | —                    | —                                       |
+| `subscriber_tenant_id` | VARCHAR(36) | Yes      | —                    | —                                       |
+| `scope`                | VARCHAR     | No       | —                    | —                                       |
+| `absolute_expires_at`  | DATETIME    | No       | —                    | —                                       |
+| `expires_at`           | DATETIME    | No       | —                    | —                                       |
+| `revoked`              | BOOLEAN     | —        | `false`              | —                                       |
+| `used_at`              | DATETIME    | Yes      | —                    | —                                       |
+| `sid`                  | VARCHAR(36) | Yes      | —                    | INDEX (`IDX_refresh_tokens_sid`)        |
+| `created_at`           | TIMESTAMP   | —        | `now()`              | —                                       |
+
+`tenant_id` is the tenant that owns the app. `subscriber_tenant_id` is the tenant the user logged in through when that is a
+subscriber of the app; a refresh issues the token for the same tenant. It is `NULL` for direct members of `tenant_id`, and
+for tokens issued before the column existed.
 
 ---
 

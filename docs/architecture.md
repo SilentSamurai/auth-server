@@ -241,6 +241,8 @@ Key properties:
 - **Replay detection** — presenting a previously consumed token revokes the entire family
 - **Scope down-scoping** — clients can request a narrower scope on refresh; scope can only be narrowed, never broadened
 - **Session linkage** — refresh tokens carry a `sid` linking them to the originating login session
+- **Tenant binding** — a login through a subscriber tenant is refreshed for that same tenant, as long as the user is still
+  a member and the tenant is still subscribed
 
 See [Refresh Token Rotation](refresh-token-rotation.md) for the full rotation lifecycle and replay detection details.
 
