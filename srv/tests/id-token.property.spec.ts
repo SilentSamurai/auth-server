@@ -120,7 +120,7 @@ function paramsArb(scopeArb: fc.Arbitrary<string[]>): fc.Arbitrary<GenerateIdTok
         sessionId: sessionIdArb,
         amr: amrArb,
         acr: acrArb,
-    });
+    }).map((params): GenerateIdTokenParams => ({...params, signingAlgorithm: 'RS256'}));
 }
 
 

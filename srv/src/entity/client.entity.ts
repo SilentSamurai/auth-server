@@ -1,5 +1,6 @@
 import {Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn} from "typeorm";
 import {Tenant} from "./tenant.entity";
+import {SigningAlgorithm} from "../core/signing-algorithms";
 
 @Entity({name: "clients"})
 export class Client {
@@ -50,6 +51,14 @@ export class Client {
 
     @Column({type: "simple-json", nullable: true, name: "allowed_resources"})
     allowedResources: string[] | null;
+
+    /**
+     * id_token_signed_response_alg (OIDC Registration 1.0 §2): the algorithm of
+     * this client's ID tokens. RS256 unless the client registers its tenant's
+     * signing algorithm (idTokenSigningAlgorithmsForTenant).
+     */
+    @Column({name: "id_token_signed_response_alg", type: "varchar", length: 32, nullable: false, default: "RS256"})
+    idTokenSignedResponseAlg: SigningAlgorithm;
 
     @CreateDateColumn({name: "created_at"})
     createdAt: Date;

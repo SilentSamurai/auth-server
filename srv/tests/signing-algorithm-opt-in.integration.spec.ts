@@ -13,14 +13,15 @@ import {AdminTenantClient} from "./api-client/admin-tenant-client";
  *
  * A tenant opts in by rotating its keys with an `algorithm`
  * (PUT /api/admin/tenant/:tenantId/keys). After that:
- * - it keeps a current RS256 key: ID tokens are always RS256
- *   (OIDC Core 1.0 §15.1, OIDC Discovery 1.0 §3)
+ * - it keeps a current RS256 key: ID tokens are RS256 for clients that
+ *   register nothing else (OIDC Core 1.0 §15.1, OIDC Discovery 1.0 §3)
  * - access tokens are signed with the opted-in key
  * - both keys are published in the JWKS (ML-DSA as RFC 9964 AKP keys) and
  *   tokens verify against them offline
  * - the verification dispatch rejects alg swaps and tampered signatures
  * - access tokens fit one 8 KB request header line (nginx default)
  * - rotating again keeps superseded keys verifying inside the overlap window
+ * - the tenant stores the algorithm: a rotation without one keeps it (PR 5)
  *
  * Every tenant here is created by this suite, so nothing is shared with other suites.
  */
@@ -287,7 +288,7 @@ describe('Opt-in ES256 / EdDSA / ML-DSA token signing', () => {
         });
     });
 
-    // ─── ID tokens stay RS256 ───
+    // ─── ID tokens stay RS256 for clients that register nothing ───
 
     describe.each([
         {algorithm: 'EdDSA', suffix: 'ed'},
@@ -386,25 +387,30 @@ describe('Opt-in ES256 / EdDSA / ML-DSA token signing', () => {
             expect(res.status).toEqual(302);
         });
 
-        it('advertises only RS256 as the ID token signing algorithm in discovery', async () => {
+        // PR 5: clients of the tenant may register its algorithm for their ID tokens
+        it('advertises RS256 and the tenant algorithm as ID token signing algorithms in discovery', async () => {
             const res = await app.getHttpServer()
                 .get(`/${tenant.domain}/.well-known/openid-configuration`);
             expect(res.status).toEqual(200);
-            expect(res.body.id_token_signing_alg_values_supported).toEqual(['RS256']);
+            expect(res.body.id_token_signing_alg_values_supported).toEqual(['RS256', algorithm]);
         });
     });
 
     // ─── Rotation ───
 
     describe('rotation', () => {
-        it('returns to the configured default (RS256) and keeps earlier tokens verifying', async () => {
+        it('keeps the stored algorithm on a plain rotation, returns to RS256 when asked, and keeps earlier tokens verifying', async () => {
             const tenant = await createTenantWithClient('back');
             expect2xx(await rotateKeys(tenant.id, {algorithm: 'ES256'}));
             const es256Token = await issueClientCredentialsToken(tenant);
             expect(decodeJwtHeader(es256Token).alg).toEqual('ES256');
 
-            // No algorithm → TOKEN_SIGNING_ALGORITHM (RS256 in .env.testing)
+            // No algorithm → the tenant's stored algorithm (PR 5), not TOKEN_SIGNING_ALGORITHM
             expect2xx(await rotateKeys(tenant.id));
+            expect((await currentKeys(tenant.id)).map((key: any) => key.algorithm).sort()).toEqual(['ES256', 'RS256']);
+            expect(decodeJwtHeader(await issueClientCredentialsToken(tenant)).alg).toEqual('ES256');
+
+            expect2xx(await rotateKeys(tenant.id, {algorithm: 'RS256'}));
             const algorithms = (await currentKeys(tenant.id)).map((key: any) => key.algorithm);
             expect(algorithms).toEqual(['RS256']);
 

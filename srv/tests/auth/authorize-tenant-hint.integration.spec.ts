@@ -208,6 +208,18 @@ describe('subscriber_tenant_hint on the authorize request', () => {
             expect(claims.userTenant.domain).toBe(rohan.domain);
         });
 
+        it('issues a token for the other tenant on a later login, without the consent screen', async () => {
+            const email = await createMemberOf(gondor, rohan);
+            await authorize(await loginPicking(email, rohan), authorizeParams(rohan.domain));
+
+            const session = await loginPicking(email, gondor);
+            const {location} = await tokenFixture.checkAuthorize(authorizeParams(gondor.domain), session.sid, session.flowId);
+            const token = await exchange(new URL(location).searchParams.get('code')!);
+
+            expect(token.status).toBe(200);
+            expect(decode(token.body.access_token).userTenant.domain).toBe(gondor.domain);
+        });
+
         it('does not let the token request switch to another tenant', async () => {
             const email = await createMemberOf(gondor, rohan);
             const redirect = await authorize(await loginPicking(email, gondor), authorizeParams(gondor.domain));
@@ -221,10 +233,10 @@ describe('subscriber_tenant_hint on the authorize request', () => {
 
     describe('with a tenant the user may not use', () => {
         it('rejects a subscriber tenant the user is not a member of', async () => {
-            const email = await createMemberOf(gondor, rohan);
+            const email = await createMemberOf(gondor);
             const session = await loginPicking(email, gondor);
 
-            expectRejectedByAuthorize(await authorize(session, authorizeParams(mordor.domain)));
+            expectRejectedByAuthorize(await authorize(session, authorizeParams(rohan.domain)));
         });
 
         it('gives the same error for a tenant that does not exist', async () => {
@@ -468,10 +480,10 @@ describe('subscriber_tenant_hint on the authorize request', () => {
         });
 
         it.each([
-            ['a subscriber tenant the user is not a member of', () => mordor.domain],
+            ['a subscriber tenant the user is not a member of', () => rohan.domain],
             ['a tenant that does not exist', () => 'no-such-tenant.test'],
         ])('rejects %s', async (_, hint) => {
-            const email = await createMemberOf(gondor, rohan);
+            const email = await createMemberOf(gondor);
 
             const token = await passwordGrant(email, hint());
 

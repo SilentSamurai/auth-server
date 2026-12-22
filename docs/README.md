@@ -9,6 +9,10 @@ Auth Server is a fully-featured OAuth 2.0 and OpenID Connect (OIDC) authorizatio
 deployments. It handles user authentication, token issuance, and authorization for client applications and resource
 servers.
 
+**Post-quantum ready.** Tokens can be signed with the post-quantum ML-DSA algorithms (ML-DSA-44, ML-DSA-65 and
+ML-DSA-87; FIPS 204, JOSE names from RFC 9964) as well as the classical RS256, ES256 and EdDSA. See
+[Token Signing Algorithms](#token-signing-algorithms).
+
 ## OAuth 2.0 Grant Types
 
 Auth Server supports the following OAuth 2.0 grant types:
@@ -39,14 +43,35 @@ Auth Server implements the OpenID Connect Core 1.0 specification on top of OAuth
 
 See [OIDC Discovery](oidc-discovery.md) and [JWKS Endpoint](jwks-endpoint.md) for detailed documentation.
 
+## Token Signing Algorithms
+
+Each tenant chooses the algorithm that signs its access tokens. RS256 is the default, so existing relying parties and
+resource servers keep working unchanged.
+
+| Algorithm                             | Kind                        | JWK (`kty`) | Access token size |
+|---------------------------------------|-----------------------------|-------------|-------------------|
+| `RS256`                               | RSA (default)               | `RSA`       | ~1.1 KB           |
+| `ES256`                               | ECDSA P-256                 | `EC`        | ~0.8 KB           |
+| `EdDSA`                               | Ed25519                     | `OKP`       | ~0.8 KB           |
+| `ML-DSA-44` / `ML-DSA-65` / `ML-DSA-87` | Post-quantum (FIPS 204, RFC 9964) | `AKP` | ~3.9 / ~5.1 / ~6.9 KB |
+
+- **Per tenant.** A super admin picks the algorithm when rotating a tenant's keys (admin UI or
+  `PUT /api/admin/tenant/:tenantId/keys`); the tenant keeps it for later rotations. `TOKEN_SIGNING_ALGORITHM` sets the
+  algorithm of new tenants.
+- **OIDC compatible.** Every tenant also keeps an RS256 key, and ID tokens are RS256 unless a client registers the
+  tenant's algorithm as its `id_token_signed_response_alg` (OIDC Core 1.0 §15.1, OIDC Discovery 1.0 §3).
+- **Verifiable offline.** All keys are published in the tenant's JWKS with their `alg`; ML-DSA keys use the RFC 9964
+  `AKP` key type. ML-DSA-65 is the recommended post-quantum level; check proxy header limits for ML-DSA tokens first
+  ([token size](resource-server-verification.md#token-size)).
+
 ## Multi-Tenant Architecture
 
 Auth Server is built for multi-tenancy from the ground up. Each tenant is a fully isolated environment:
 
 - **Domain-based isolation**: Every tenant has its own domain (e.g., `acme.example.com`). All OAuth/OIDC endpoints are
   scoped to the tenant domain, so tokens issued for one tenant cannot be used with another.
-- **Per-tenant RSA key pairs**: Each tenant has its own RSA key pair for signing JWTs. The JWKS endpoint exposes only
-  that tenant's public key.
+- **Per-tenant signing keys**: Each tenant has its own signing keys (RS256, plus ES256, EdDSA or post-quantum ML-DSA
+  when the tenant opts in). The JWKS endpoint exposes only that tenant's public keys.
 - **Independent user base**: Users, credentials, and roles are managed per tenant. A user can be a member of multiple
   tenants with different roles in each.
 - **Isolated client registrations**: OAuth clients (applications) are registered per tenant and can only request tokens

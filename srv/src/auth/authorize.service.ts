@@ -8,6 +8,7 @@ import {ValidationSchema} from '../validation/validation.schema';
 import {ResourceIndicatorValidator} from './resource-indicator.validator';
 import {IdTokenHintValidator} from './id-token-hint.validator';
 import {AmbiguousClientIdException} from '../exceptions/ambiguous-client-id.exception';
+import {idTokenHintAlgorithmsForClient} from '../core/signing-algorithms';
 
 export interface AuthorizeQueryParams {
     response_type?: string;
@@ -107,7 +108,7 @@ export class AuthorizeService {
             if (params.id_token_hint) {
                 idTokenHintSub = await this.validateIdTokenHint(
                     params.id_token_hint,
-                    client.clientId,
+                    client,
                     redirectUri,
                     params.state,
                 );
@@ -324,12 +325,16 @@ export class AuthorizeService {
 
     private async validateIdTokenHint(
         idTokenHint: string,
-        expectedClientId: string,
+        client: Client,
         redirectUri: string,
         state?: string,
     ): Promise<string | undefined> {
         try {
-            const result = await this.idTokenHintValidator.validate(idTokenHint, expectedClientId);
+            const result = await this.idTokenHintValidator.validate(
+                idTokenHint,
+                client.clientId,
+                idTokenHintAlgorithmsForClient(client.idTokenSignedResponseAlg),
+            );
             return result.sub;
         } catch (error) {
             if (error instanceof OAuthException) {

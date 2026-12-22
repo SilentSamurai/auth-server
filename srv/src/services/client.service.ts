@@ -11,6 +11,11 @@ import {App} from '../entity/app.entity';
 import {Tenant} from '../entity/tenant.entity';
 import {AmbiguousClientIdException} from '../exceptions/ambiguous-client-id.exception';
 import {OAuthException} from '../exceptions/oauth-exception';
+import {
+    DEFAULT_ID_TOKEN_SIGNING_ALGORITHM,
+    idTokenSigningAlgorithmsForTenant,
+    SigningAlgorithm,
+} from '../core/signing-algorithms';
 
 export interface CreateAppClientInput {
     tenant: Tenant;
@@ -106,10 +111,12 @@ export class ClientService {
         allowPasswordGrant?: boolean,
         allowRefreshToken?: boolean,
         allowedResources?: string[],
+        idTokenSignedResponseAlg: SigningAlgorithm = DEFAULT_ID_TOKEN_SIGNING_ALGORITHM,
     ): Promise<{ client: Client; plainSecret: string | null }> {
         permission.isAuthorized(Action.Create, SubjectEnum.CLIENT, {tenantId});
 
         const tenant = await this.tenantService.findById(permission, tenantId);
+        this.assertIdTokenAlgorithmAvailable(tenant, idTokenSignedResponseAlg);
         const clientId = randomUUID();
 
         let clientSecrets: { secret: string; salt: string; created_at: string; expires_at: string | null }[] = [];
@@ -152,6 +159,7 @@ export class ClientService {
             name,
             tenant,
             allowedResources: allowedResources || null,
+            idTokenSignedResponseAlg,
         });
 
         const saved = await this.clientRepository.save(client);
@@ -314,10 +322,15 @@ export class ClientService {
             requirePkce?: boolean;
             allowPasswordGrant?: boolean;
             allowRefreshToken?: boolean;
+            idTokenSignedResponseAlg?: SigningAlgorithm;
         },
     ): Promise<Client> {
         const client = await this.findByClientId(clientId);
         permission.isAuthorized(Action.Update, SubjectEnum.CLIENT, {tenantId: client.tenantId});
+
+        if (updates.idTokenSignedResponseAlg !== undefined) {
+            this.assertIdTokenAlgorithmAvailable(client.tenant, updates.idTokenSignedResponseAlg);
+        }
 
         const appClientLinked = await this.isAppClient(client.id);
 
@@ -341,6 +354,7 @@ export class ClientService {
         if (updates.requirePkce !== undefined) client.requirePkce = updates.requirePkce;
         if (updates.allowPasswordGrant !== undefined) client.allowPasswordGrant = updates.allowPasswordGrant;
         if (updates.allowRefreshToken !== undefined) client.allowRefreshToken = updates.allowRefreshToken;
+        if (updates.idTokenSignedResponseAlg !== undefined) client.idTokenSignedResponseAlg = updates.idTokenSignedResponseAlg;
         if (updates.alias !== undefined) client.alias = updates.alias;
         return this.clientRepository.save(client);
     }
@@ -350,6 +364,22 @@ export class ClientService {
         permission.isAuthorized(Action.Delete, SubjectEnum.CLIENT, {tenantId: client.tenantId});
         await this.assertNotAppClientForDirectDeletion(client.id);
         await this.clientRepository.remove(client);
+    }
+
+    /**
+     * A client can only register an ID token algorithm its tenant has a current
+     * key for: RS256 or the tenant's signing algorithm
+     * (idTokenSigningAlgorithmsForTenant). Anything else could not be signed.
+     */
+    private assertIdTokenAlgorithmAvailable(tenant: Tenant, algorithm: SigningAlgorithm): void {
+        const available = idTokenSigningAlgorithmsForTenant(tenant.signingAlgorithm);
+        if (!available.includes(algorithm)) {
+            throw new BadRequestException(
+                `idTokenSignedResponseAlg ${algorithm} is not available for tenant ${tenant.domain}: ` +
+                `it has signing keys for ${available.join(' and ')}. ` +
+                `Rotate the tenant's keys to ${algorithm} first.`,
+            );
+        }
     }
 
     private generateSecret(): { plainSecret: string; hashedSecret: string; salt: string } {

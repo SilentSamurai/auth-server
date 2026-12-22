@@ -9,9 +9,12 @@
  * tests (status display, lock/unlock toggling, dialog dismiss). This user
  * is NOT a member of any tenant, so it cannot be used for login tests.
  *
- * The final login-denial test uses a seeded tenant admin (admin@shire.local)
- * who is already a member of the shire.local tenant, allowing us to verify
+ * The final login-denial test uses a seeded tenant admin (admin@lothlorien.local)
+ * who is already a member of the lothlorien.local tenant, allowing us to verify
  * the full flow: lock → login rejected (401) → unlock → login succeeds.
+ * Specs run in parallel against one backend, so this user belongs to this spec
+ * alone: locking a shared one (it used to be admin@shire.local) makes the logins
+ * of whatever spec runs next to it fail.
  *
  * Test coverage:
  *  1. New users default to "Unlocked" status with a "Lock" button visible.
@@ -208,17 +211,17 @@ describe('Admin User Lock/Unlock', () => {
     /**
      * Full end-to-end login denial and recovery flow.
      *
-     * Uses a seeded tenant admin (admin@shire.local) instead of the
+     * Uses a seeded tenant admin (admin@lothlorien.local) instead of the
      * dynamically created test user, because the test user was created via
      * the admin API and is not a member of any tenant — it can never
      * authenticate against a client_id. The seeded user is already a member
-     * of the shire.local tenant.
+     * of the lothlorien.local tenant.
      *
      * Flow:
      *  Step 1 — Lock the seeded user from the admin UI.
      *  Step 2 — Clear the browser session (cookies, localStorage,
      *           sessionStorage) and attempt to log in as the locked user
-     *           on the shire.local login page. The POST /api/oauth/login
+     *           on the lothlorien.local login page. The POST /api/oauth/login
      *           returns 400 with { error: "invalid_grant" } per RFC 6749 §5.2.
      *           The same error code is used for wrong credentials and locked
      *           accounts to avoid leaking account state. The browser should
@@ -231,9 +234,9 @@ describe('Admin User Lock/Unlock', () => {
      *           The browser should land on /home.
      */
     it('should prevent a locked user from logging in, and allow login after unlock', () => {
-        const SEEDED_USER_EMAIL = Cypress.env('shireTenantAdminEmail');
-        const SEEDED_USER_PASSWORD = Cypress.env('shireTenantAdminPassword');
-        const SEEDED_USER_TENANT = Cypress.env('shireTenantAdminClientId');
+        const SEEDED_USER_EMAIL = Cypress.env('lockTestEmail');
+        const SEEDED_USER_PASSWORD = Cypress.env('lockTestPassword');
+        const SEEDED_USER_TENANT = Cypress.env('lockTestClientId');
 
         // --- Step 1: Lock the seeded user from the admin detail page ---
         navigateToUserDetail(SEEDED_USER_EMAIL);
