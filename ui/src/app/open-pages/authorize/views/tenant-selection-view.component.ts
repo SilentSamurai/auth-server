@@ -6,7 +6,8 @@ import {TenantInfo} from '../authorize.types';
  * Tenant-selection view for the Unified OAuth Authorization UI.
  *
  * This is a stateless presentation component. It receives the list of
- * candidate tenants (produced by `POST /api/oauth/login` when the caller is
+ * candidate tenants (produced by `POST /api/oauth/login`, or by
+ * `GET /api/oauth/session-tenants` for an existing session, when the caller is
  * ambiguous across multiple subscriber tenants) and emits the user's choice
  * back to the parent `UnifiedAuthorizeComponent`. The parent owns all state
  * — including `pendingCredentials` / `pendingTenants` and the CSRF token —
@@ -96,7 +97,7 @@ import {TenantInfo} from '../authorize.types';
     `],
 })
 export class TenantSelectionViewComponent {
-    /** Candidate tenants returned by `POST /api/oauth/login`. */
+    /** Candidate tenants to pick from. */
     @Input() tenants: TenantInfo[] = [];
 
     /**

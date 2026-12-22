@@ -1,4 +1,4 @@
-import {BadRequestException, ForbiddenException, Injectable, InternalServerErrorException, Logger} from "@nestjs/common";
+import {BadRequestException, Injectable, InternalServerErrorException, Logger} from "@nestjs/common";
 import {AuthService} from "./auth.service";
 import {TenantService} from "../services/tenant.service";
 import {SubscriptionService} from "../services/subscription.service";
@@ -116,16 +116,17 @@ export class TokenIssuanceService {
         // TODO : but for some scenarios there is logged in user so we can update this 
         const permission = this.securityService.createPermissionForTokenIssuance(tenant.id);
 
+        // Resolve the Client entity for the subscription check, scope resolution, refresh token binding,
+        // and ID token audience.
+        // Requirements: 3.1, 3.2, 3.3, 3.4
+        const client = await this.resolveClient(tenant, options?.oauthClientId);
+
         const isMember = await this.tenantService.isMember(permission, tenant.id, user);
-        const isSubscribed = await this.subscriptionService.isUserSubscribedToTenant(permission, user, tenant);
+        const isSubscribed = (await this.subscriptionService.findSubscriberTenants(permission, user, client)).length > 0;
 
         if (!isMember && !isSubscribed) {
             throw new BadRequestException("User is not a member of the tenant and does not have a valid app subscription");
         }
-
-        // Resolve the Client entity for scope resolution, refresh token binding, and ID token audience.
-        // Requirements: 3.1, 3.2, 3.3, 3.4
-        const client = await this.resolveClient(tenant, options?.oauthClientId);
 
         // A hint always goes through the subscription check, so an invalid one is rejected, not ignored.
         if (isSubscribed || options?.subscriberTenantHint) {
@@ -220,50 +221,6 @@ export class TokenIssuanceService {
     }
 
     /**
-     * Checks membership/subscription and resolves subscription ambiguity during login.
-     * Returns null if access is granted (no ambiguity or direct member).
-     * Returns the list of ambiguous tenants if the user needs to pick one.
-     */
-    async resolveLoginAccess(user: User, tenant: Tenant, subscriberTenantHint?: string): Promise<{
-        granted: boolean;
-        ambiguousTenants?: any[];
-        resolvedHint?: string;
-    }> {
-        const permission = this.securityService.createPermissionForTokenIssuance(tenant.id);
-
-        const isMember = await this.tenantService.isMember(permission, tenant.id, user);
-        const isSubscribed = await this.subscriptionService.isUserSubscribedToTenant(permission, user, tenant);
-
-        if (!isMember && !isSubscribed) {
-            throw new ForbiddenException("User is not a member of the tenant and does not have a valid app subscription");
-        }
-
-        // Direct member — no ambiguity possible
-        if (!isSubscribed) {
-            return {granted: true};
-        }
-
-        // Subscribed user — check for ambiguity
-        const ambiguityResult = await this.subscriptionService
-            .resolveSubscriptionTenantAmbiguity(permission, user, tenant, subscriberTenantHint || null);
-
-        if (ambiguityResult.ambiguousTenants) {
-            return {
-                granted: false,
-                ambiguousTenants: ambiguityResult.ambiguousTenants.map(t => ({
-                    id: t.id, domain: t.domain, name: t.name,
-                })),
-            };
-        }
-
-        // Resolved — return the hint to bake into the auth code
-        return {
-            granted: true,
-            resolvedHint: ambiguityResult.resolvedTenant?.domain,
-        };
-    }
-
-    /**
      * Orchestrates the refresh_token grant:
      * consume + rotate → resolve user/tenant → check locked → check access → re-fetch roles → issue access token → format response.
      * A token from a subscriber tenant login is issued for that same subscriber tenant again.
@@ -293,7 +250,7 @@ export class TokenIssuanceService {
 
         const tenant = await this.tenantService.findById(permission, record.tenantId);
 
-        const subscriberTenant = await this.verifyRefreshAccess(permission, user, tenant, record);
+        const subscriberTenant = await this.verifyRefreshAccess(permission, user, tenant, client, record);
 
         const roleNames = await this.claimsService.fetchAndFormatRoles(permission, (subscriberTenant ?? tenant).id, user);
 
@@ -349,11 +306,12 @@ export class TokenIssuanceService {
         permission: Permission,
         user: User,
         tenant: Tenant,
+        client: Client,
         record: RefreshToken,
     ): Promise<Tenant | null> {
         if (record.subscriberTenantId) {
             const subscriberTenant = await this.subscriptionService.findSubscribedTenantOfUser(
-                permission, user, tenant, record.subscriberTenantId,
+                permission, user, client, record.subscriberTenantId,
             );
             if (subscriberTenant) {
                 return subscriberTenant;
@@ -428,7 +386,7 @@ export class TokenIssuanceService {
         }
 
         const ambiguityResult = await this.subscriptionService
-            .resolveSubscriptionTenantAmbiguity(permission, user, tenant, hint);
+            .resolveSubscriptionTenantAmbiguity(permission, user, client, hint);
 
         if (ambiguityResult.ambiguousTenants) {
             throw new BadRequestException("Multiple subscription tenants found. Please specify a subscriber_tenant_hint.");

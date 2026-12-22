@@ -117,23 +117,36 @@ export class AuthorizeController {
                     userId: session.userId,
                     correlationId: '',
                 });
+            }
 
-                // Login checks the tenant the user picked, but the user can change it in this URL.
-                // Only App clients have subscribers of their own. For other clients the token
-                // endpoint checks the hint against all apps of the client's tenant.
-                if (validated.subscriberTenantHint) {
-                    const isValidHint = await this.tenantAmbiguityService.validateHint(
-                        session.userId, client.clientId, validated.subscriberTenantHint,
+            // Login asks for the tenant and checks the pick, but a user with a live session does not
+            // pass through login, and the hint can be changed in this URL.
+            let tenantSelectionRequired = false;
+            if (validated.subscriberTenantHint) {
+                const isValidHint = await this.tenantAmbiguityService.validateHint(
+                    session.userId, client, validated.subscriberTenantHint,
+                );
+                if (!isValidHint) {
+                    logger.warn(`Rejected subscriber_tenant_hint for user ${session.userId} and client ${client.clientId}`);
+                    return this.sessionHelper.redirectWithError(
+                        res, validated.redirectUri,
+                        'invalid_request', 'Invalid subscriber_tenant_hint',
+                        validated.state,
                     );
-                    if (!isValidHint) {
-                        logger.warn(`Rejected subscriber_tenant_hint for user ${session.userId} and client ${client.clientId}`);
-                        return this.sessionHelper.redirectWithError(
-                            res, validated.redirectUri,
-                            'invalid_request', 'Invalid subscriber_tenant_hint',
-                            validated.state,
-                        );
-                    }
                 }
+            } else {
+                const subscriberTenants = await this.tenantAmbiguityService.findSubscriberTenants(session.userId, client);
+                tenantSelectionRequired = subscriberTenants.length > 1;
+            }
+
+            // OIDC Core 1.0 §3.1.2.1: prompt=none must not show any UI.
+            if (tenantSelectionRequired && validated.prompt === 'none') {
+                return this.sessionHelper.redirectWithError(
+                    res, validated.redirectUri,
+                    'interaction_required',
+                    'The user must select a tenant. Send subscriber_tenant_hint to select it without user interaction.',
+                    validated.state,
+                );
             }
 
             const resolvedScopes = this.scopeResolverService.resolveScopes(
@@ -178,6 +191,11 @@ export class AuthorizeController {
             }
 
             if (skipConfirm || confirmed) {
+                // The token endpoint rejects a code that does not say which of several tenants to use.
+                if (tenantSelectionRequired) {
+                    const flowId = this.flowIdCookieService.mintIfAbsent(req, res);
+                    return this.sessionHelper.redirectToAuthorizeUI(res, query, validated, 'tenant-selection', flowId);
+                }
                 return this.sessionHelper.issueCodeAndRedirect(res, session, client, query, validated);
             }
             const flowId = this.flowIdCookieService.mintIfAbsent(req, res);
@@ -247,10 +265,7 @@ export class AuthorizeController {
         const isDefaultClient = this.firstPartyResolver.isDefaultClient(client);
 
         if (!isDefaultClient && !body.subscriber_tenant_hint) {
-            const subscriberTenants = await this.tenantAmbiguityService.findSubscriberTenants(
-                user.id,
-                client.clientId,
-            );
+            const subscriberTenants = await this.tenantAmbiguityService.findSubscriberTenants(user.id, client);
 
             if (subscriberTenants.length > 1) {
                 logger.log(`User ${user.email} has ${subscriberTenants.length} subscriber tenants for client ${body.client_id} — requiring selection`);
@@ -264,7 +279,7 @@ export class AuthorizeController {
         if (body.subscriber_tenant_hint) {
             const isValidHint = await this.tenantAmbiguityService.validateHint(
                 user.id,
-                client.clientId,
+                client,
                 body.subscriber_tenant_hint,
             );
             if (!isValidHint) {

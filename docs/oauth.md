@@ -39,6 +39,7 @@ authorization code and redirects back to the client.
 | `nonce`                 | No          | Opaque value for ID token replay protection. Max 512 characters.                                                                           |
 | `prompt`                | No          | Controls authentication behavior: `none`, `login`, `consent`, `select_account`. See [Login Sessions](login-sessions.md).                   |
 | `max_age`               | No          | Maximum authentication age in seconds. If exceeded, re-authentication is forced.                                                           |
+| `subscriber_tenant_hint` | No          | Tenant domain or ID to log in with, for a user in several tenants subscribed to the app. See [Login Sessions](login-sessions.md).          |
 
 **Example**
 

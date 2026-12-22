@@ -68,7 +68,7 @@ export class SessionHelperService {
         res: Response,
         query: AuthorizeQueryParams,
         validated: ValidatedAuthorizeRequest,
-        view: 'login' | 'consent' | 'session-confirm',
+        view: 'login' | 'consent' | 'session-confirm' | 'tenant-selection',
         flowId: string = '',
     ): void {
         const params = new URLSearchParams();
