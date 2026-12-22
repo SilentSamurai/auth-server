@@ -233,8 +233,9 @@ credentials and authorization code tokens with one role and one audience):
 | `ML-DSA-65`        | 4412                        | ~5.1 KB      | ~3 KB                        |
 | `ML-DSA-87`        | 6170                        | ~6.9 KB      | ~1.2 KB                      |
 
-Claims add to that: each extra role or audience adds its length (×4/3 for base64url). ID tokens are always `RS256`, so
-`id_token_hint` in logout URLs stays small.
+Claims add to that: each extra role or audience adds its length (×4/3 for base64url). ID tokens are `RS256` unless a
+client registers the tenant's algorithm for them, so `id_token_hint` in logout URLs stays small; a client that registers
+an ML-DSA algorithm gets ID tokens (and logout URLs) of the same size class.
 
 Limits to check on every hop that carries `Authorization: Bearer <token>` — in front of the auth server and in front of
 each resource server:

@@ -55,6 +55,7 @@ Returns an array of tenant objects:
         "name": "Acme Corp",
         "domain": "acme.example.com",
         "allowSignUp": false,
+        "signingAlgorithm": "RS256",
         "createdAt": "2024-01-01T00:00:00.000Z"
     }
 ]
@@ -66,6 +67,7 @@ Returns an array of tenant objects:
 | `name`        | string  | Display name of the tenant                       |
 | `domain`      | string  | Unique domain identifier for the tenant          |
 | `allowSignUp` | boolean | Whether self-registration is enabled             |
+| `signingAlgorithm` | string | Algorithm of the tenant's access tokens; read-only, changed by [key rotation](#rotate-tenant-keys) |
 | `createdAt`   | string  | ISO 8601 timestamp of tenant creation            |
 
 **Error Responses**
@@ -101,6 +103,7 @@ Returns details for a specific tenant.
     "name": "Acme Corp",
     "domain": "acme.example.com",
     "allowSignUp": false,
+    "signingAlgorithm": "RS256",
     "createdAt": "2024-01-01T00:00:00.000Z"
 }
 ```
@@ -204,7 +207,8 @@ GET /api/admin/tenant/:tenantId/keys
 
 `protected`  `application/json`
 
-Returns the RSA key pair information for a tenant.
+Returns the tenant's signing keys (public metadata only: `kid`, `algorithm`, version, status and timestamps), the
+per-algorithm cap `maxActiveKeys` (`JWKS_MAX_ACTIVE_KEYS_PER_TENANT`) and `tokenExpirationSeconds`.
 
 **Path Parameters**
 
@@ -232,7 +236,9 @@ PUT /api/admin/tenant/:tenantId/keys
 
 `protected`  `application/json`
 
-Generates a new RSA key pair for the tenant. Existing tokens signed with the old key remain valid until expiry.
+Replaces the tenant's current keys with a new key set: an `RS256` key (the default ID token algorithm) and, for any
+other algorithm, a key of that algorithm, which signs access and technical tokens. Superseded keys stay published until
+the tokens they signed expire, also across an algorithm change.
 
 **Path Parameters**
 
@@ -240,17 +246,35 @@ Generates a new RSA key pair for the tenant. Existing tokens signed with the old
 |------------|------------------------|
 | `tenantId` | UUID of the tenant     |
 
+**Request Body** (optional)
+
+```json
+{
+    "algorithm": "ML-DSA-65"
+}
+```
+
+| Parameter   | Required | Description |
+|-------------|----------|-------------|
+| `algorithm` | No       | `RS256`, `ES256`, `EdDSA`, `ML-DSA-44`, `ML-DSA-65` or `ML-DSA-87`. Becomes the tenant's stored `signingAlgorithm`. Omitted, the stored algorithm is kept. |
+
+The tenant's `signingAlgorithm` is set from `TOKEN_SIGNING_ALGORITHM` when the tenant is created and changes only when
+a rotation names another algorithm. A rotation without an algorithm keeps it; `TOKEN_SIGNING_ALGORITHM` does not apply
+to existing tenants.
+
 **Response**
 
-Returns the new key metadata.
+Returns the tenant object (same shape as Get Tenant) with its `signingAlgorithm`.
 
 **Error Responses**
 
 | Status | Description                     |
 |--------|---------------------------------|
+| `400`  | `algorithm` is not a supported signing algorithm; nothing changes |
 | `401`  | Missing or invalid access token |
 | `403`  | Insufficient permissions        |
 | `404`  | Tenant not found                |
+| `409`  | The rotation changes the algorithm while a client of the tenant signs its ID tokens with the current one (`idTokenSignedResponseAlg`, see [Client API](client-api.md#id-token-signing-algorithm)); the message names the clients, nothing changes |
 
 ---
 

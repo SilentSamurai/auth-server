@@ -3,7 +3,7 @@ import {ActivatedRoute, Router} from '@angular/router';
 import {MessageService} from 'primeng/api';
 import {AdminTenantService} from '../../_services/admin-tenant.service';
 import {UpdateTenantAdminComponent} from './dialogs/update-tenant-admin.component';
-import {RotateKeyAdminComponent} from './dialogs/rotate-key-admin.component';
+import {RotateKeyAdminComponent, SIGNING_ALGORITHM_OPTIONS} from './dialogs/rotate-key-admin.component';
 import {AddMemberAdminComponent} from './dialogs/add-member-admin.component';
 import {AddRoleAdminComponent} from './dialogs/add-role-admin.component';
 import {AuthDefaultService} from '../../_services/auth.default.service';
@@ -60,6 +60,9 @@ import {CreateGroupComponent} from '../group/dialogs/create-group.component';
                         </app-attribute>
                         <app-attribute label="Allow Sign Up">
                             {{ tenant.allowSignUp ? 'Yes' : 'No' }}
+                        </app-attribute>
+                        <app-attribute label="Signing Algorithm">
+                            <span id="TENANT_SIGNING_ALGORITHM">{{ tenant.signingAlgorithm }}</span>
                         </app-attribute>
                     </div>
                     <div class="col-lg-7">
@@ -322,12 +325,18 @@ import {CreateGroupComponent} from '../group/dialogs/create-group.component';
                     <app-section-content>
                         <div class="d-flex justify-content-between align-items-center mb-3">
                             <div>
-                                <span
-                                    id="ACTIVE_KEY_COUNT"
-                                    [class]="activeKeyCount === keyMetadata.maxActiveKeys ? 'text-warning fw-bold' : ''"
-                                >
-                                    {{ activeKeyCount }} of {{ keyMetadata.maxActiveKeys }} active
-                                </span>
+                                <!-- JWKS_MAX_ACTIVE_KEYS_PER_TENANT applies per algorithm -->
+                                <div id="ACTIVE_KEY_COUNTS" class="d-flex flex-wrap gap-3">
+                                    <span
+                                        *ngFor="let count of activeKeyCounts"
+                                        [id]="'ACTIVE_KEY_COUNT_' + count.algorithm"
+                                        [attr.data-algorithm]="count.algorithm"
+                                        [class]="count.active >= keyMetadata.maxActiveKeys ? 'text-warning fw-bold' : ''"
+                                    >
+                                        {{ count.algorithm }}: {{ count.active }} of {{ keyMetadata.maxActiveKeys }} active
+                                    </span>
+                                </div>
+                                <small class="text-muted">The active key limit applies per algorithm.</small>
                             </div>
                             <div class="d-flex align-items-center gap-2">
                                 <code id="JWKS_URL">{{ '/' + tenant.domain + '/.well-known/jwks.json' }}</code>
@@ -398,12 +407,12 @@ export class TN02AComponent implements OnInit {
     clientsDataModel: StaticSource<any>;
     groupsDataModel: StaticSource<any>;
     keysDataModel: StaticSource<any>;
-    keys: any[] = [];
     keyMetadata: { maxActiveKeys: number; tokenExpirationSeconds: number } = {
         maxActiveKeys: 3,
         tokenExpirationSeconds: 3600
     };
-    activeKeyCount = 0;
+    /** Active (published) keys per algorithm, in registry order */
+    activeKeyCounts: { algorithm: string; active: number }[] = [];
 
     constructor(
         private adminTenantService: AdminTenantService,
@@ -488,24 +497,15 @@ export class TN02AComponent implements OnInit {
             initData: {
                 tenant: this.tenant,
                 tenantId: this.tenant_id,
-                algorithm: this.currentAccessTokenAlgorithm(),
+                // The tenant's stored signing algorithm: a rotation keeps it unless another is picked
+                algorithm: this.tenant.signingAlgorithm ?? 'RS256',
             },
         });
         if (result.is_ok()) {
+            this.tenant = await this.adminTenantService.getTenantDetails(this.tenant_id);
             await this.loadKeys();
             this.credentials = await this.adminTenantService.getTenantCredentials(this.tenant_id);
         }
-    }
-
-    /**
-     * The algorithm that signs the tenant's access tokens: its newest current key.
-     * (An opted-in tenant also has a current RS256 key, which signs ID tokens.)
-     */
-    private currentAccessTokenAlgorithm(): string {
-        const current = this.keys
-            .filter((key: any) => key.isCurrent && !key.deactivatedAt)
-            .sort((a: any, b: any) => b.keyVersion - a.keyVersion);
-        return current[0]?.algorithm ?? 'RS256';
     }
 
     async onUpdateTenant() {
@@ -713,15 +713,36 @@ export class TN02AComponent implements OnInit {
         try {
             const result: any = await this.adminTenantService.getKeys(this.tenant_id);
             const keys = Array.isArray(result.keys) ? result.keys : [];
-            this.keys = keys;
             this.keysDataModel.setData(keys);
             this.keyMetadata = {
                 maxActiveKeys: result.maxActiveKeys ?? 3,
                 tokenExpirationSeconds: result.tokenExpirationSeconds ?? 3600,
             };
-            this.activeKeyCount = keys.filter((k: any) => !k.deactivatedAt).length;
+            this.activeKeyCounts = this.countActiveKeysByAlgorithm(keys);
         } catch (e) {
             this.messageService.add({severity: 'error', summary: 'Error', detail: 'Failed to load keys'});
         }
+    }
+
+    /**
+     * Count the published (not deactivated) keys of each algorithm. The server
+     * caps them per algorithm (JWKS_MAX_ACTIVE_KEYS_PER_TENANT), so each count
+     * is shown against the cap on its own.
+     */
+    private countActiveKeysByAlgorithm(keys: any[]): { algorithm: string; active: number }[] {
+        const counts = new Map<string, number>();
+        for (const key of keys) {
+            if (!key.deactivatedAt) {
+                counts.set(key.algorithm, (counts.get(key.algorithm) ?? 0) + 1);
+            }
+        }
+        const registryOrder = SIGNING_ALGORITHM_OPTIONS.map((option) => option.value);
+        const position = (algorithm: string) => {
+            const index = registryOrder.indexOf(algorithm);
+            return index === -1 ? registryOrder.length : index;
+        };
+        return [...counts.entries()]
+            .map(([algorithm, active]) => ({algorithm, active}))
+            .sort((a, b) => position(a.algorithm) - position(b.algorithm) || a.algorithm.localeCompare(b.algorithm));
     }
 }

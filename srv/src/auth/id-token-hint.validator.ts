@@ -1,7 +1,7 @@
 import {Inject, Injectable, Logger, NotFoundException} from "@nestjs/common";
 import {TokenVerifier, TOKEN_VERIFICATION_SERVICE} from "../core/token-abstraction";
 import {decodeJwtComplete} from "../core/jwt-decode";
-import {ID_TOKEN_SIGNING_ALGORITHM} from "../core/signing-algorithms";
+import {SigningAlgorithm} from "../core/signing-algorithms";
 import {OAuthException} from "../exceptions/oauth-exception";
 
 /**
@@ -21,7 +21,8 @@ export interface IdTokenHintValidationResult {
  * 1. Is a well-formed JWT
  * 2. Has an `aud` claim that is a JSON array (not a bare string)
  * 3. Contains the expected client_id in the `aud` array
- * 4. Has a valid signature (verified using the kid from the JWT header)
+ * 4. Has a valid signature (verified using the kid from the JWT header), made
+ *    with an algorithm the client's ID tokens are signed with
  *
  * Per OIDC Core §3.1.2.1, expired tokens are accepted as hints — the validator
  * checks structure and audience but does not enforce `exp`.
@@ -50,12 +51,16 @@ export class IdTokenHintValidator {
      *
      * @param idTokenHint - The raw JWT string from the id_token_hint parameter
      * @param expectedClientId - The client_id that should be in the aud claim
+     * @param idTokenAlgorithms - The algorithms that client's ID tokens are signed
+     *        with (idTokenHintAlgorithmsForClient): its id_token_signed_response_alg
+     *        and the RS256 default
      * @returns The decoded payload and subject if validation succeeds
      * @throws OAuthException with invalid_request if validation fails
      */
     async validate(
         idTokenHint: string,
         expectedClientId: string,
+        idTokenAlgorithms: readonly SigningAlgorithm[],
     ): Promise<IdTokenHintValidationResult> {
         // Step 1: Decode the JWT without verification to inspect header and claims
         let decoded: { header: any; payload: any };
@@ -98,13 +103,12 @@ export class IdTokenHintValidator {
 
         try {
             // Verify signature but do NOT enforce exp (per OIDC Core §3.1.2.1, the hint MAY be expired).
-            // ID tokens are only ever signed with ID_TOKEN_SIGNING_ALGORITHM (RS256), so a hint
-            // signed with an opted-in access-token key (ES256, EdDSA, ML-DSA) is not an ID token
-            // we issued (RFC 8725 §3.12). TokenVerificationService also binds the header alg to
-            // the algorithm recorded on the referenced key.
+            // A hint signed with any other algorithm than the client's ID tokens use is not an
+            // ID token we issued to this client (RFC 8725 §3.12). TokenVerificationService also
+            // binds the header alg to the algorithm recorded on the referenced key.
             await this.tokenVerificationService.verify(idTokenHint, payload.tenant_id, {
                 ignoreExpiration: true,
-                algorithms: [ID_TOKEN_SIGNING_ALGORITHM],
+                algorithms: idTokenAlgorithms,
             });
         } catch (error) {
             if (error instanceof NotFoundException) {

@@ -173,7 +173,7 @@ describe('Feature: id-token-audience-validation, Property 1: id_token_hint valid
 
                     // Validate
                     try {
-                        const result = await validator.validate(token, expectedClientId);
+                        const result = await validator.validate(token, expectedClientId, ['RS256']);
 
                         if (shouldAccept) {
                             // Should have accepted
@@ -220,7 +220,7 @@ describe('Feature: id-token-audience-validation, Property 1: id_token_hint valid
             keyid: TEST_KID,
         });
 
-        await expect(validator.validate(token, 'any-client-id')).rejects.toThrow(OAuthException);
+        await expect(validator.validate(token, 'any-client-id', ['RS256'])).rejects.toThrow(OAuthException);
     });
 
     it('rejects when aud claim is missing entirely', async () => {
@@ -237,7 +237,7 @@ describe('Feature: id-token-audience-validation, Property 1: id_token_hint valid
             keyid: TEST_KID,
         });
 
-        await expect(validator.validate(token, 'any-client-id')).rejects.toThrow(OAuthException);
+        await expect(validator.validate(token, 'any-client-id', ['RS256'])).rejects.toThrow(OAuthException);
     });
 
     it('accepts expired id_token_hint (per OIDC Core §3.1.2.1)', async () => {
@@ -256,7 +256,7 @@ describe('Feature: id-token-audience-validation, Property 1: id_token_hint valid
         });
 
         // Should accept even though expired
-        const result = await validator.validate(token, expectedClientId);
+        const result = await validator.validate(token, expectedClientId, ['RS256']);
         expect(result).toBeDefined();
         expect(result.sub).toBe('user-123');
     });
@@ -276,7 +276,7 @@ describe('Feature: id-token-audience-validation, Property 1: id_token_hint valid
             // No keyid
         });
 
-        await expect(validator.validate(token, 'client-123')).rejects.toThrow(OAuthException);
+        await expect(validator.validate(token, 'client-123', ['RS256'])).rejects.toThrow(OAuthException);
     });
 
     it('rejects when kid is unknown', async () => {
@@ -301,7 +301,7 @@ describe('Feature: id-token-audience-validation, Property 1: id_token_hint valid
             return {publicKey, algorithm: 'RS256'};
         });
 
-        await expect(validator.validate(token, 'client-123')).rejects.toThrow(OAuthException);
+        await expect(validator.validate(token, 'client-123', ['RS256'])).rejects.toThrow(OAuthException);
     });
 
     it('rejects when signature is invalid', async () => {
@@ -320,7 +320,7 @@ describe('Feature: id-token-audience-validation, Property 1: id_token_hint valid
             keyid: TEST_KID,
         });
 
-        await expect(validator.validate(token, 'client-123')).rejects.toThrow(OAuthException);
+        await expect(validator.validate(token, 'client-123', ['RS256'])).rejects.toThrow(OAuthException);
     });
 
     it('rejects when sub is missing', async () => {
@@ -337,6 +337,6 @@ describe('Feature: id-token-audience-validation, Property 1: id_token_hint valid
             keyid: TEST_KID,
         });
 
-        await expect(validator.validate(token, 'client-123')).rejects.toThrow(OAuthException);
+        await expect(validator.validate(token, 'client-123', ['RS256'])).rejects.toThrow(OAuthException);
     });
 });

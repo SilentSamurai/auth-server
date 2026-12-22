@@ -59,7 +59,7 @@ export class DiscoveryController {
 
         // Build the discovery document using the client's tenant domain
         const tenantDomain = client.tenant.domain;
-        const {body, etag} = this.discoveryService.buildDocument(baseUrl, tenantDomain);
+        const {body, etag} = this.discoveryService.buildDocument(baseUrl, tenantDomain, client.tenant.signingAlgorithm);
 
         // Handle conditional request (304 Not Modified)
         const ifNoneMatch = req.headers["if-none-match"];

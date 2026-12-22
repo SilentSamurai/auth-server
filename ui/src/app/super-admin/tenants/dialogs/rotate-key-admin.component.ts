@@ -6,7 +6,8 @@ import {AdminTenantService} from '../../../_services/admin-tenant.service';
 /**
  * Access-token signing algorithms the server accepts on key rotation
  * (SUPPORTED_SIGNING_ALGORITHMS in srv/src/core/signing-algorithms.ts).
- * ID tokens are always RS256, whatever is chosen here.
+ * The tenant always keeps an RS256 key as well: ID tokens are RS256 unless a
+ * client registers the tenant's algorithm as id_token_signed_response_alg.
  */
 export const SIGNING_ALGORITHM_OPTIONS: { value: string; label: string }[] = [
     {value: 'RS256', label: 'RS256 — RSA (default)'},
@@ -34,13 +35,21 @@ export const SIGNING_ALGORITHM_OPTIONS: { value: string; label: string }[] = [
                         <option *ngFor="let option of options" [value]="option.value">{{ option.label }}</option>
                     </select>
                     <div class="form-text">
-                        ID tokens are always signed with RS256, so the tenant keeps an RS256 key next to the
-                        chosen one. Keys being replaced stay published until the tokens they signed expire.
+                        The tenant keeps an RS256 key next to the chosen one: ID tokens are RS256 unless a client
+                        registers the tenant's algorithm for them. Keys being replaced stay published until the
+                        tokens they signed expire.
+                    </div>
+                    <div *ngIf="algorithm !== currentAlgorithm" class="form-text fw-bold" id="ROTATE_KEY_ALGORITHM_CHANGE">
+                        This changes the tenant's signing algorithm from {{ currentAlgorithm }} to {{ algorithm }}.
+                        Later rotations keep {{ algorithm }} until another algorithm is picked.
                     </div>
                     <div *ngIf="algorithm === 'ML-DSA-87'" class="form-text text-warning" id="ROTATE_KEY_SIZE_WARNING">
                         ML-DSA-87 access tokens are about 7 KB, close to the common 8 KB request header limit
                         of proxies such as nginx.
                     </div>
+                </div>
+                <div *ngIf="errorMessage" class="alert alert-danger mb-0" id="ROTATE_KEY_ERROR" role="alert">
+                    {{ errorMessage }}
                 </div>
             </app-dialog-tab>
             <app-dialog-footer>
@@ -70,11 +79,13 @@ export class RotateKeyAdminComponent {
     // initData
     tenant: any;
     tenantId = '';
-    /** Preselected: the tenant's current access-token algorithm */
+    /** Preselected: the tenant's stored signing algorithm */
     algorithm = 'RS256';
 
     options = SIGNING_ALGORITHM_OPTIONS;
     submitting = false;
+    /** Why the last rotation was refused; shown in the dialog, which stays open */
+    errorMessage = '';
 
     constructor(
         private adminTenantService: AdminTenantService,
@@ -83,8 +94,14 @@ export class RotateKeyAdminComponent {
     ) {
     }
 
+    /** The tenant's stored signing algorithm, before this rotation */
+    get currentAlgorithm(): string {
+        return this.tenant?.signingAlgorithm ?? 'RS256';
+    }
+
     async onRotate() {
         this.submitting = true;
+        this.errorMessage = '';
         try {
             await this.adminTenantService.rotateKeys(this.tenantId, this.algorithm);
             this.messageService.add({
@@ -93,8 +110,11 @@ export class RotateKeyAdminComponent {
                 detail: `Key rotated (${this.algorithm})`,
             });
             this.activeModal.close(this.algorithm);
-        } catch (e) {
-            this.messageService.add({severity: 'error', summary: 'Error', detail: 'Key rotation failed'});
+        } catch (e: any) {
+            // e.g. 409: a client still signs its ID tokens with the algorithm being replaced
+            const detail = typeof e?.error?.message === 'string' ? e.error.message : 'Key rotation failed';
+            this.errorMessage = detail;
+            this.messageService.add({severity: 'error', summary: 'Key rotation failed', detail});
         } finally {
             this.submitting = false;
         }

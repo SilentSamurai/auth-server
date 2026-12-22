@@ -14,9 +14,10 @@
  *     (OIDC Core 1.0 §3.1.3.6).
  *
  * The test drives the admin UI and the RP page only. It never calls the API itself;
- * cy.intercept just reads the traffic that the UI and the RP generate. The UI has no
- * way to opt a tenant into ES256 / EdDSA / ML-DSA yet (the algorithm picker comes with
- * PR 5). Those paths are covered by srv/tests/signing-design-acceptance.integration.spec.ts.
+ * cy.intercept just reads the traffic that the UI and the RP generate. Opting a tenant
+ * into ES256 / EdDSA / ML-DSA through the picker, and the stored per-tenant algorithm,
+ * are covered by admin-keys.cy.ts and tenant-signing-algorithm.cy.ts, and by
+ * srv/tests/signing-design-acceptance.integration.spec.ts.
  */
 
 /** Decode one base64url JWT segment */
@@ -93,7 +94,8 @@ describe('Token Signing Algorithm', () => {
             });
 
             cy.get('app-table tbody tr .badge.bg-success').should('have.length', 1).and('contain.text', 'Current');
-            cy.get('#ACTIVE_KEY_COUNT').invoke('text').should('match', /^\s*1 of \d+ active\s*$/);
+            cy.get('#ACTIVE_KEY_COUNTS [data-algorithm]').should('have.length', 1);
+            cy.get('#ACTIVE_KEY_COUNT_RS256').invoke('text').should('match', /^\s*RS256: 1 of \d+ active\s*$/);
         });
 
         it('stays on a single current RS256 key after a rotation from the admin UI', () => {
@@ -133,7 +135,8 @@ describe('Token Signing Algorithm', () => {
             // What the admin sees: one Current key, one Active (superseded) key
             cy.get('app-table tbody tr .badge.bg-success').should('have.length', 1).and('contain.text', 'Current');
             cy.get('app-table tbody tr .badge.bg-warning').should('have.length', 1).and('contain.text', 'Active');
-            cy.get('#ACTIVE_KEY_COUNT').invoke('text').should('match', /^\s*2 of \d+ active\s*$/);
+            cy.get('#ACTIVE_KEY_COUNTS [data-algorithm]').should('have.length', 1);
+            cy.get('#ACTIVE_KEY_COUNT_RS256').invoke('text').should('match', /^\s*RS256: 2 of \d+ active\s*$/);
         });
     });
 
