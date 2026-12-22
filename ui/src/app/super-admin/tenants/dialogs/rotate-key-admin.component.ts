@@ -1,4 +1,4 @@
-import {Component} from '@angular/core';
+import {Component, OnInit} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {MessageService} from 'primeng/api';
 import {AdminTenantService} from '../../../_services/admin-tenant.service';
@@ -12,11 +12,14 @@ import {AdminTenantService} from '../../../_services/admin-tenant.service';
 export const SIGNING_ALGORITHM_OPTIONS: { value: string; label: string }[] = [
     {value: 'RS256', label: 'RS256 — RSA (default)'},
     {value: 'ES256', label: 'ES256 — ECDSA P-256'},
-    {value: 'EdDSA', label: 'EdDSA — Ed25519'},
+    {value: 'Ed25519', label: 'Ed25519 — Edwards curve'},
     {value: 'ML-DSA-44', label: 'ML-DSA-44 — post-quantum'},
     {value: 'ML-DSA-65', label: 'ML-DSA-65 — post-quantum'},
     {value: 'ML-DSA-87', label: 'ML-DSA-87 — post-quantum, largest tokens'},
 ];
+
+/** Offered only to a tenant already on it: the server refuses to switch to this deprecated name (RFC 9864) */
+export const DEPRECATED_EDDSA_OPTION = {value: 'EdDSA', label: 'EdDSA — old name, use Ed25519'};
 
 @Component({
     selector: 'app-rotate-key-admin',
@@ -75,7 +78,7 @@ export const SIGNING_ALGORITHM_OPTIONS: { value: string; label: string }[] = [
     `,
     styles: [''],
 })
-export class RotateKeyAdminComponent {
+export class RotateKeyAdminComponent implements OnInit {
     // initData
     tenant: any;
     tenantId = '';
@@ -92,6 +95,12 @@ export class RotateKeyAdminComponent {
         private messageService: MessageService,
         public activeModal: NgbActiveModal,
     ) {
+    }
+
+    ngOnInit() {
+        if (this.currentAlgorithm === DEPRECATED_EDDSA_OPTION.value) {
+            this.options = [...SIGNING_ALGORITHM_OPTIONS, DEPRECATED_EDDSA_OPTION];
+        }
     }
 
     /** The tenant's stored signing algorithm, before this rotation */

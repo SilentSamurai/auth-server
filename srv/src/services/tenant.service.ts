@@ -21,6 +21,7 @@ import {Permission} from "../auth/auth.decorator";
 import {Action} from "../casl/actions.enum";
 import {SubjectEnum} from "../entity/subjectEnum";
 import {
+    DEPRECATED_SIGNING_ALGORITHMS,
     idTokenSigningAlgorithmsForTenant,
     resolveConfiguredSigningAlgorithm,
     SigningAlgorithm,
@@ -236,6 +237,9 @@ export class TenantService implements OnModuleInit {
      * ID tokens could no longer be signed. Such clients move back to RS256
      * first.
      *
+     * Switching to a deprecated algorithm name (EdDSA) is refused (400); a
+     * tenant already on it can keep it.
+     *
      * @param algorithm optional access-token algorithm for the new key set
      *                  (already validated against the registry)
      */
@@ -252,6 +256,12 @@ export class TenantService implements OnModuleInit {
         }
 
         const targetAlgorithm: SigningAlgorithm = algorithm ?? tenant.signingAlgorithm;
+        const replacement = DEPRECATED_SIGNING_ALGORITHMS[targetAlgorithm];
+        if (replacement && targetAlgorithm !== tenant.signingAlgorithm) {
+            throw new BadRequestException(
+                `${targetAlgorithm} is deprecated (RFC 9864). Use ${replacement} instead.`,
+            );
+        }
         await this.assertNoClientLosesItsIdTokenKey(tenant, targetAlgorithm);
 
         await this.keyManagementService.rotateKey(tenant.id, targetAlgorithm);

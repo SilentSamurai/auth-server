@@ -63,6 +63,7 @@ beforeAll(() => {
         signingKeyProvider,
         tokenGenerator,
         new ES256TokenGenerator(generatorConfig),
+        new NodeCryptoJwsTokenGenerator(generatorConfig, 'Ed25519'),
         new NodeCryptoJwsTokenGenerator(generatorConfig, 'EdDSA'),
         new NodeCryptoJwsTokenGenerator(generatorConfig, 'ML-DSA-44'),
         new NodeCryptoJwsTokenGenerator(generatorConfig, 'ML-DSA-65'),

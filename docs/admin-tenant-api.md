@@ -256,11 +256,15 @@ the tokens they signed expire, also across an algorithm change.
 
 | Parameter   | Required | Description |
 |-------------|----------|-------------|
-| `algorithm` | No       | `RS256`, `ES256`, `EdDSA`, `ML-DSA-44`, `ML-DSA-65` or `ML-DSA-87`. Becomes the tenant's stored `signingAlgorithm`. Omitted, the stored algorithm is kept. |
+| `algorithm` | No       | `RS256`, `ES256`, `Ed25519`, `ML-DSA-44`, `ML-DSA-65` or `ML-DSA-87`. Becomes the tenant's stored `signingAlgorithm`. Omitted, the stored algorithm is kept. |
 
 The tenant's `signingAlgorithm` is set from `TOKEN_SIGNING_ALGORITHM` when the tenant is created and changes only when
 a rotation names another algorithm. A rotation without an algorithm keeps it; `TOKEN_SIGNING_ALGORITHM` does not apply
 to existing tenants.
+
+`EdDSA` is the old name of `Ed25519`, deprecated by RFC 9864. Switching a tenant to `EdDSA` is a `400`. A tenant already
+on it keeps working, plain rotations included, until a rotation names `Ed25519`. Its tokens and JWKS then carry
+`"alg": "Ed25519"`, so check first that its resource servers and clients accept that name.
 
 **Response**
 

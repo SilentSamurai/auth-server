@@ -158,7 +158,7 @@ plus the tenant's signing algorithm when it is not `RS256` — `["RS256"]` or, f
 client registers the tenant's algorithm with `idTokenSignedResponseAlg` (see
 [Client API](client-api.md#id-token-signing-algorithm)).
 
-Access tokens are signed with the tenant's signing algorithm: `RS256` by default, or `ES256`, `EdDSA` or post-quantum
+Access tokens are signed with the tenant's signing algorithm: `RS256` by default, or `ES256`, `Ed25519` or post-quantum
 `ML-DSA-44` / `ML-DSA-65` / `ML-DSA-87` for a tenant that opted in. Discovery has no field for access-token
 algorithms: resource servers take the `alg` of the key the token's `kid` names. Every key is published at the
 `jwks_uri` with its `alg`. See [JWKS Endpoint](jwks-endpoint.md) for details on key rotation and caching.

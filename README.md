@@ -7,7 +7,7 @@ A production-ready, OIDC-compatible OAuth Authorization service built
 with [NestJS](https://nestjs.com), [Angular](https://angular.io/), and [TypeScript](https://www.typescriptlang.org/).
 
 **Post-quantum ready:** tokens can be signed with the post-quantum ML-DSA algorithms (ML-DSA-44 / 65 / 87, FIPS 204,
-RFC 9964) as well as RS256, ES256 and EdDSA, chosen per tenant. See
+RFC 9964) as well as RS256, ES256 and Ed25519, chosen per tenant. See
 [Token Signing Algorithms](docs/README.md#token-signing-algorithms).
 
 ---
@@ -78,7 +78,7 @@ docker run -d \
 | `MAIL_PASSWORD`                 | SMTP password                                 | —                       |
 | `TOKEN_EXPIRATION_TIME`         | Access token lifetime                         | `1h`                    |
 | `REFRESH_TOKEN_EXPIRATION_TIME` | Refresh token lifetime                        | `7d`                    |
-| `TOKEN_SIGNING_ALGORITHM`       | Signing algorithm stored on new tenants: `RS256`, `ES256`, `EdDSA`, `ML-DSA-44`, `ML-DSA-65` or `ML-DSA-87`. Existing tenants keep theirs; change it per tenant on key rotation. ID tokens are `RS256` unless a client registers the tenant's algorithm; ML-DSA tokens are 4–7 KB, see [token size](docs/resource-server-verification.md#token-size) | `RS256` |
+| `TOKEN_SIGNING_ALGORITHM`       | Signing algorithm stored on new tenants: `RS256`, `ES256`, `Ed25519`, `ML-DSA-44`, `ML-DSA-65` or `ML-DSA-87`. Existing tenants keep theirs; change it per tenant on key rotation. ID tokens are `RS256` unless a client registers the tenant's algorithm; ML-DSA tokens are 4–7 KB, see [token size](docs/resource-server-verification.md#token-size) | `RS256` |
 | `JWKS_MAX_ACTIVE_KEYS_PER_TENANT` | Published keys kept per tenant and algorithm | `3`                     |
 | `PORT`                          | Backend HTTP port                             | `9001`                  |
 | `ENABLE_HTTPS`                  | Enable TLS                                    | `false`                 |

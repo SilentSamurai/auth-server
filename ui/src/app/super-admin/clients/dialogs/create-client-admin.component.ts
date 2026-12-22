@@ -16,6 +16,7 @@ import {lastValueFrom} from 'rxjs';
                     <div class="mb-3">
                         <label for="tenantSelect" class="form-label">Owner Tenant</label>
                         <select class="form-select" id="tenantSelect" [(ngModel)]="tenantId" name="tenantSelect"
+                                (ngModelChange)="idTokenSignedResponseAlg = 'RS256'"
                                 required>
                             <option [ngValue]="undefined" disabled>Select a tenant</option>
                             <option *ngFor="let t of tenants" [ngValue]="t.id">{{ t.name }} ({{ t.domain }})</option>
@@ -51,6 +52,15 @@ import {lastValueFrom} from 'rxjs';
                         <label for="responseTypes" class="form-label">Response Types</label>
                         <input type="text" class="form-control" id="responseTypes" [(ngModel)]="responseTypes"
                                name="responseTypes">
+                    </div>
+                    <div class="mb-3">
+                        <label for="idTokenSignedResponseAlg" class="form-label">ID Token Signing Algorithm</label>
+                        <select class="form-select" id="idTokenSignedResponseAlg"
+                                [(ngModel)]="idTokenSignedResponseAlg" name="idTokenSignedResponseAlg">
+                            <option *ngFor="let algorithm of idTokenAlgorithms" [value]="algorithm">{{ algorithm }}</option>
+                        </select>
+                        <small class="form-text text-muted">RS256 works with every client library. A tenant that signs
+                            with another algorithm also offers that one.</small>
                     </div>
                     <div class="mb-3 form-check">
                         <input type="checkbox" class="form-check-input" id="isPublic" [(ngModel)]="isPublic"
@@ -97,6 +107,7 @@ export class CreateClientAdminComponent implements OnInit {
     requirePkce: boolean = false;
     allowPasswordGrant: boolean = false;
     allowRefreshToken: boolean = true;
+    idTokenSignedResponseAlg: string = 'RS256';
 
     errorMessage: string = '';
 
@@ -109,6 +120,12 @@ export class CreateClientAdminComponent implements OnInit {
 
     async ngOnInit() {
         await this.loadTenants();
+    }
+
+    /** Algorithms the tenant has signing keys for: RS256 and its own signing algorithm */
+    get idTokenAlgorithms(): string[] {
+        const tenantAlgorithm = this.tenants.find((tenant) => tenant.id === this.tenantId)?.signingAlgorithm ?? 'RS256';
+        return tenantAlgorithm === 'RS256' ? ['RS256'] : ['RS256', tenantAlgorithm];
     }
 
     async onSubmit() {
@@ -141,6 +158,7 @@ export class CreateClientAdminComponent implements OnInit {
                 requirePkce: this.requirePkce,
                 allowPasswordGrant: this.allowPasswordGrant,
                 allowRefreshToken: this.allowRefreshToken,
+                idTokenSignedResponseAlg: this.idTokenSignedResponseAlg,
             };
 
             const response = await this.clientService.createClient(this.tenantId, body);

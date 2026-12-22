@@ -15,7 +15,7 @@
  *
  * The test drives the admin UI and the RP page only. It never calls the API itself;
  * cy.intercept just reads the traffic that the UI and the RP generate. Opting a tenant
- * into ES256 / EdDSA / ML-DSA through the picker, and the stored per-tenant algorithm,
+ * into ES256 / Ed25519 / ML-DSA through the picker, and the stored per-tenant algorithm,
  * are covered by admin-keys.cy.ts and tenant-signing-algorithm.cy.ts, and by
  * srv/tests/signing-design-acceptance.integration.spec.ts.
  */

@@ -88,9 +88,9 @@ whose `kid` matches the JWT header — do not assume the first key in the array 
 
 | Field | Type     | Description                                                                                                           |
 |-------|----------|-----------------------------------------------------------------------------------------------------------------------|
-| `kty` | `string` | Key type: `"RSA"` (RS256), `"EC"` (ES256, `crv` `"P-256"`, `x`, `y`), `"OKP"` (EdDSA, `crv` `"Ed25519"`, `x`) or `"AKP"` (ML-DSA-44/65/87, `pub`; RFC 9964). |
+| `kty` | `string` | Key type: `"RSA"` (RS256), `"EC"` (ES256, `crv` `"P-256"`, `x`, `y`), `"OKP"` (Ed25519, `crv` `"Ed25519"`, `x`) or `"AKP"` (ML-DSA-44/65/87, `pub`; RFC 9964). |
 | `use` | `string` | Intended use. Always `"sig"` (signature verification).                                                                |
-| `alg` | `string` | Algorithm the key signs with: `"RS256"` (default), `"ES256"`, `"EdDSA"`, `"ML-DSA-44"`, `"ML-DSA-65"` or `"ML-DSA-87"`. Always matches the token header `alg`; for `AKP` keys it also names the ML-DSA parameter set. |
+| `alg` | `string` | Algorithm the key signs with: `"RS256"` (default), `"ES256"`, `"Ed25519"`, `"ML-DSA-44"`, `"ML-DSA-65"` or `"ML-DSA-87"`. Always matches the token header `alg`; for `AKP` keys it also names the ML-DSA parameter set. |
 | `kid` | `string` | Key ID. Matches the `kid` claim in the JWT header. Use this to select the correct key when multiple keys are present. |
 | `n`   | `string` | RSA modulus, Base64url-encoded (RSA keys only).                                                                       |
 | `e`   | `string` | RSA public exponent, Base64url-encoded. Typically `"AQAB"` (65537) (RSA keys only).                                   |
@@ -221,7 +221,7 @@ how to check the `tenant_id` claim to prevent cross-tenant token reuse.
 
 ### Algorithm
 
-Tokens are signed with `RS256` by default. A tenant can opt into `ES256`, `EdDSA` (Ed25519) or post-quantum ML-DSA
+Tokens are signed with `RS256` by default. A tenant can opt into `ES256`, `Ed25519` or post-quantum ML-DSA
 (`ML-DSA-44`, `ML-DSA-65`, `ML-DSA-87`; FIPS 204, RFC 9964) for access tokens; its ID tokens stay `RS256` (OpenID Connect
 Core 1.0 §15.1), so an opted-in tenant publishes both kinds of key. ML-DSA keys and tokens are large — see
 [Token Size](resource-server-verification.md#token-size).

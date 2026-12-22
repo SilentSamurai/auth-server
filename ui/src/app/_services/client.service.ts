@@ -16,10 +16,12 @@ export interface Client {
     requirePkce: boolean;
     allowPasswordGrant: boolean;
     allowRefreshToken: boolean;
+    /** id_token_signed_response_alg: RS256 or the tenant's signing algorithm */
+    idTokenSignedResponseAlg: string;
     name: string;
     alias: string | null;
     createdAt: string;
-    tenant: { id: string; name: string; domain: string };
+    tenant: { id: string; name: string; domain: string; signingAlgorithm: string };
 }
 
 export interface CreateClientRequest {
@@ -35,6 +37,7 @@ export interface CreateClientRequest {
     requirePkce?: boolean;
     allowPasswordGrant?: boolean;
     allowRefreshToken?: boolean;
+    idTokenSignedResponseAlg?: string;
 }
 
 export interface CreateClientResponse {
@@ -48,6 +51,7 @@ export interface UpdateClientRequest {
     requirePkce?: boolean;
     allowPasswordGrant?: boolean;
     allowRefreshToken?: boolean;
+    idTokenSignedResponseAlg?: string;
 }
 
 export interface RotateSecretResponse {

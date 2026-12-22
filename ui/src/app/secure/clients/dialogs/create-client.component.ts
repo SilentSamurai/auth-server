@@ -42,6 +42,15 @@ import {ClientService, CreateClientRequest} from '../../../_services/client.serv
                         <input type="text" class="form-control" id="responseTypes" [(ngModel)]="responseTypes"
                                name="responseTypes">
                     </div>
+                    <div class="mb-3">
+                        <label for="idTokenSignedResponseAlg" class="form-label">ID Token Signing Algorithm</label>
+                        <select class="form-select" id="idTokenSignedResponseAlg"
+                                [(ngModel)]="idTokenSignedResponseAlg" name="idTokenSignedResponseAlg">
+                            <option *ngFor="let algorithm of idTokenAlgorithms" [value]="algorithm">{{ algorithm }}</option>
+                        </select>
+                        <small class="form-text text-muted">RS256 works with every client library. A tenant that signs
+                            with another algorithm also offers that one.</small>
+                    </div>
                     <div class="mb-3 form-check">
                         <input type="checkbox" class="form-check-input" id="isPublic" [(ngModel)]="isPublic"
                                name="isPublic">
@@ -74,6 +83,8 @@ import {ClientService, CreateClientRequest} from '../../../_services/client.serv
 })
 export class CreateClientComponent implements OnInit {
     tenantId?: string = undefined;
+    /** The tenant's signing algorithm (initData) */
+    tenantSigningAlgorithm?: string = undefined;
 
     name: string = '';
     alias: string = '';
@@ -85,6 +96,7 @@ export class CreateClientComponent implements OnInit {
     requirePkce: boolean = false;
     allowPasswordGrant: boolean = false;
     allowRefreshToken: boolean = true;
+    idTokenSignedResponseAlg: string = 'RS256';
 
     errorMessage: string = '';
 
@@ -96,6 +108,12 @@ export class CreateClientComponent implements OnInit {
 
     ngOnInit() {
         console.log('CreateClientComponent initialized with tenantId:', this.tenantId);
+    }
+
+    /** Algorithms the tenant has signing keys for: RS256 and its own signing algorithm */
+    get idTokenAlgorithms(): string[] {
+        const tenantAlgorithm = this.tenantSigningAlgorithm ?? 'RS256';
+        return tenantAlgorithm === 'RS256' ? ['RS256'] : ['RS256', tenantAlgorithm];
     }
 
     async onSubmit() {
@@ -129,6 +147,7 @@ export class CreateClientComponent implements OnInit {
                 requirePkce: this.requirePkce,
                 allowPasswordGrant: this.allowPasswordGrant,
                 allowRefreshToken: this.allowRefreshToken,
+                idTokenSignedResponseAlg: this.idTokenSignedResponseAlg,
             };
 
             const response = await this.clientService.createClient(this.tenantId, body);

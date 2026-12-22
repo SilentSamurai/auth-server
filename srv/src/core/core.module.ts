@@ -29,6 +29,7 @@ import {RS256SigningKeyProvider} from "./rs256-signing-key-provider.service";
 import {TokenVerificationService} from "./token-verification.service";
 import {TokenSigningService} from "./token-signing.service";
 import {
+    ED25519_TOKEN_GENERATOR,
     EDDSA_TOKEN_GENERATOR,
     ES256_TOKEN_GENERATOR,
     HS256_TOKEN_GENERATOR,
@@ -77,8 +78,13 @@ import {
             provide: PS256_TOKEN_GENERATOR,
             useClass: PS256TokenGenerator,
         },
-        // jsonwebtoken supports neither EdDSA nor ML-DSA: one node:crypto
+        // jsonwebtoken supports neither Ed25519 nor ML-DSA: one node:crypto
         // compact-JWS generator per algorithm.
+        {
+            provide: ED25519_TOKEN_GENERATOR,
+            useFactory: (configService: Environment) => new NodeCryptoJwsTokenGenerator(configService, "Ed25519"),
+            inject: [Environment],
+        },
         {
             provide: EDDSA_TOKEN_GENERATOR,
             useFactory: (configService: Environment) => new NodeCryptoJwsTokenGenerator(configService, "EdDSA"),
@@ -126,6 +132,7 @@ import {
         HS256_TOKEN_GENERATOR,
         ES256_TOKEN_GENERATOR,
         PS256_TOKEN_GENERATOR,
+        ED25519_TOKEN_GENERATOR,
         EDDSA_TOKEN_GENERATOR,
         ML_DSA_44_TOKEN_GENERATOR,
         ML_DSA_65_TOKEN_GENERATOR,

@@ -1,5 +1,5 @@
 import * as yup from "yup";
-import {SUPPORTED_SIGNING_ALGORITHMS} from "../core/signing-algorithms";
+import {SELECTABLE_SIGNING_ALGORITHMS, SUPPORTED_SIGNING_ALGORITHMS} from "../core/signing-algorithms";
 
 export const CreateTenantSchema = yup.object().shape({
     name: yup.string().required("Name is required").max(20),
@@ -20,7 +20,7 @@ export const UpdateTenantSchema = yup.object().shape({
 export const RotateTenantKeysSchema = yup.object().shape({
     algorithm: yup.string().strict(true).oneOf(
         [...SUPPORTED_SIGNING_ALGORITHMS],
-        `algorithm must be one of: ${SUPPORTED_SIGNING_ALGORITHMS.join(", ")}`,
+        `algorithm must be one of: ${SELECTABLE_SIGNING_ALGORITHMS.join(", ")}`,
     ),
 });
 
