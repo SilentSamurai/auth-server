@@ -8,6 +8,7 @@ import {User} from "../src/entity/user.entity";
 import {Tenant} from "../src/entity/tenant.entity";
 import {TenantService} from "../src/services/tenant.service";
 import {SecurityService} from "../src/casl/security.service";
+import {SigningAlgorithm} from "../src/core/signing-algorithms";
 
 /**
  * Test-only controller that exposes internal state manipulation endpoints.
@@ -141,17 +142,20 @@ export class TestUtilsController {
     /**
      * Save a bare tenant row, the way app onboarding without a user used to
      * create tenants: no signing keys, default client, roles or members.
-     * `createdAt` (ISO 8601) backdates it past the repair's grace period.
+     * `createdAt` (ISO 8601) backdates it past the repair's grace period;
+     * `signingAlgorithm` overrides the stored algorithm (column default RS256,
+     * which migration 1800000000008 left on such tenants).
      */
     @Post("tenants/without-signing-keys")
     async createTenantWithoutSigningKeys(
-        @Body() body: { name: string; domain: string; createdAt?: string },
+        @Body() body: { name: string; domain: string; createdAt?: string; signingAlgorithm?: SigningAlgorithm },
     ): Promise<{ id: string; domain: string }> {
         const tenant = await this.tenantRepo.save(this.tenantRepo.create({
             name: body.name,
             domain: body.domain,
             members: [],
             roles: [],
+            ...(body.signingAlgorithm ? {signingAlgorithm: body.signingAlgorithm} : {}),
         }));
         if (body.createdAt) {
             await this.tenantRepo.update(tenant.id, {createdAt: new Date(body.createdAt)});

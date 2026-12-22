@@ -13,8 +13,9 @@ export const UpdateTenantSchema = yup.object().shape({
 
 /**
  * Optional body of PUT /api/admin/tenant/:tenantId/keys.
- * `algorithm` selects the access-token algorithm of the new key set; omitted,
- * TOKEN_SIGNING_ALGORITHM is used. ID tokens always stay RS256.
+ * `algorithm` selects the access-token algorithm of the new key set and becomes
+ * the tenant's stored signing algorithm; omitted, the stored algorithm is kept.
+ * The tenant always keeps a current RS256 key as well (default ID token algorithm).
  */
 export const RotateTenantKeysSchema = yup.object().shape({
     algorithm: yup.string().strict(true).oneOf(

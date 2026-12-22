@@ -191,6 +191,8 @@ export class TokenIssuanceService {
             user: {id: user.id, email: user.email, name: user.name, verified: user.verified},
             tenantId: tenant.id,
             clientId: idTokenClientId,
+            // The client resolved from the request's client_id is the ID token's audience
+            signingAlgorithm: client.idTokenSignedResponseAlg,
             grantedScopes: scopes,
             accessToken,
             nonce,
@@ -299,10 +301,15 @@ export class TokenIssuanceService {
 
         const {authTime, sessionId} = await this.claimsService.resolveRefreshSession(record.sid);
 
+        // The ID token's audience is the requesting client (the one the refresh
+        // token is bound to); its registration decides the ID token algorithm.
+        const idTokenClient = await this.resolveClient(tenant, oauthClientId);
+
         const idToken = await this.idTokenService.generateIdToken({
             user: {id: user.id, email: user.email, name: user.name, verified: user.verified},
             tenantId: tenant.id,
             clientId: oauthClientId ?? client.clientId,
+            signingAlgorithm: idTokenClient.idTokenSignedResponseAlg,
             grantedScopes: scopes,
             accessToken,
             authTime,
@@ -450,6 +457,8 @@ export class TokenIssuanceService {
             user: {id: user.id, email: user.email, name: user.name, verified: user.verified},
             tenantId: tenant.id,
             clientId: idTokenClientId,
+            // The client resolved from the request's client_id is the ID token's audience
+            signingAlgorithm: client.idTokenSignedResponseAlg,
             grantedScopes: scopes,
             accessToken,
             nonce,

@@ -7,7 +7,7 @@
  * Validates:
  *   - Keys tab presence and table rendering (Req 2)
  *   - Status badge colors (Req 2.5)
- *   - Active key count indicator and warning style (Req 4)
+ *   - Active key counts per algorithm and warning style (Req 4; the cap applies per algorithm)
  *   - JWKS URL display and copy button (Req 5)
  *   - Rotate Key dialog flow and algorithm picker (Req 6)
  *   - Overlap countdown for superseded keys (Req 3)
@@ -97,12 +97,12 @@ describe('Admin Key Management', () => {
             });
         });
 
-        it('displays active key count indicator', () => {
+        it('displays an active key count per algorithm', () => {
             goToKeysTab();
 
-            // Should show "X of Y active" text
-            cy.get('#ACTIVE_KEY_COUNT').should('exist');
-            cy.get('#ACTIVE_KEY_COUNT').invoke('text').should('match', /\d+ of \d+ active/);
+            // One "<alg>: X of Y active" entry per algorithm; a default tenant has RS256 keys only
+            cy.get('#ACTIVE_KEY_COUNTS [data-algorithm]').should('have.length', 1);
+            cy.get('#ACTIVE_KEY_COUNT_RS256').invoke('text').should('match', /^\s*RS256: \d+ of \d+ active\s*$/);
         });
 
         it('displays JWKS URL correctly for tenant', () => {
@@ -207,18 +207,20 @@ describe('Admin Key Management', () => {
             cy.get('.badge.bg-secondary').should('exist').and('contain.text', 'Deactivated');
         });
 
-        it('warning style appears when active key count equals max', () => {
+        it('warning style appears when an algorithm\'s active key count equals max', () => {
             goToKeysTab();
 
-            // After multiple rotations, active count may be at max
-            // Check that the indicator has the warning class when at limit
-            cy.get('#ACTIVE_KEY_COUNT').then(($el) => {
+            // After multiple rotations, an algorithm's count may be at max.
+            // Each algorithm's indicator has the warning class exactly when it is at its limit.
+            cy.get('#ACTIVE_KEY_COUNTS [data-algorithm]').each(($el) => {
                 const text = $el.text().trim();
-                const match = text.match(/(\d+) of (\d+) active/);
-                if (match && match[1] === match[2]) {
-                    // At max — should have warning style
+                const match = text.match(/: (\d+) of (\d+) active/);
+                expect(match, text).to.not.equal(null);
+                if (match![1] === match![2]) {
                     cy.wrap($el).should('have.class', 'text-warning');
                     cy.wrap($el).should('have.class', 'fw-bold');
+                } else {
+                    cy.wrap($el).should('not.have.class', 'text-warning');
                 }
             });
         });
@@ -265,7 +267,7 @@ describe('Admin Key Management', () => {
                 expect(algorithms).to.deep.equal(['ES256', 'RS256']);
             });
 
-            // Rotating again starts from the tenant's current access-token algorithm
+            // Rotating again starts from the tenant's stored signing algorithm
             cy.get('#ROTATE_KEY_BTN').click();
             cy.get('#rotate\\.key\\.algorithm').should('have.value', 'ES256');
             cy.get('#ROTATE_KEY_CANCEL_BTN').click();

@@ -216,8 +216,8 @@ export class AdminTenantService {
 
     /**
      * Rotate a tenant's signing keys. `algorithm` picks the access-token
-     * algorithm of the new key set; omitted, the server's
-     * TOKEN_SIGNING_ALGORITHM is used. ID tokens always stay RS256.
+     * algorithm of the new key set and becomes the tenant's stored signing
+     * algorithm; omitted, the stored algorithm is kept.
      */
     async rotateKeys(tenantId: string, algorithm?: string) {
         return lastValueFrom(

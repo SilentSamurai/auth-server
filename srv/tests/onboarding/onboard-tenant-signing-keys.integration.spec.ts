@@ -12,9 +12,11 @@ import {AppClient} from "../api-client/app-client";
  * (POST /api/apps/:appId/onboard-customer).
  *
  * Every tenant must hold a current key set from the moment it exists
- * (specs/post-quantum-signing.md, Decisions 1–2): an RS256 key, plus a key
- * for the tenant's algorithm when that is not RS256 (TOKEN_SIGNING_ALGORITHM
- * is RS256 in .env.testing, so the set is {RS256}). Onboarding without a user
+ * (specs/post-quantum-signing.md, Decisions 1–2 and 7): an RS256 key, plus a
+ * key for its stored algorithm (`signingAlgorithm`, TOKEN_SIGNING_ALGORITHM
+ * for new tenants) when that is not RS256, the newest current key being of
+ * the stored algorithm. TOKEN_SIGNING_ALGORITHM is RS256 in .env.testing, so
+ * the set is {RS256}. Onboarding without a user
  * used to create the tenant row only: no keys (empty JWKS, "No current key
  * found" on every token request and rotation), no default client, no roles.
  *
@@ -139,6 +141,23 @@ describe('Onboarded tenant signing keys', () => {
         return res.body.tenantId;
     }
 
+    /**
+     * The tenant's current keys match its stored algorithm: {RS256} for RS256,
+     * else {RS256, stored}, and the primary key (newest current key) is of the
+     * stored algorithm.
+     */
+    async function expectCurrentKeysMatchStoredAlgorithm(tenantId: string): Promise<string> {
+        const stored: string = (await adminTenantClient.getTenant(tenantId)).signingAlgorithm;
+        const current = (await listKeys(tenantId))
+            .filter((key) => key.isCurrent)
+            .sort((a, b) => a.keyVersion - b.keyVersion);
+
+        expect(current.map((key) => key.algorithm).sort())
+            .toEqual(stored === 'RS256' ? ['RS256'] : ['RS256', stored].sort());
+        expect(current[current.length - 1].algorithm).toEqual(stored);
+        return stored;
+    }
+
     async function listKeys(tenantId: string): Promise<AdminKey[]> {
         const res = await app.getHttpServer()
             .get(`/api/admin/tenant/${tenantId}/keys`)
@@ -195,6 +214,10 @@ describe('Onboarded tenant signing keys', () => {
             ))).toEqual([
                 {algorithm: 'RS256', keyVersion: 1, isCurrent: true, deactivatedAt: null},
             ]);
+        });
+
+        it('stores the configured default algorithm, and its current keys match it', async () => {
+            expect(await expectCurrentKeysMatchStoredAlgorithm(tenantId)).toEqual('RS256');
         });
 
         it('publishes that key, and only its public part, in the tenant JWKS', async () => {
@@ -304,6 +327,7 @@ describe('Onboarded tenant signing keys', () => {
             expect(current.map(({algorithm, keyVersion}) => ({algorithm, keyVersion}))).toEqual([
                 {algorithm: 'RS256', keyVersion: 2},
             ]);
+            await expectCurrentKeysMatchStoredAlgorithm(tenantId);
             const jwks = await fetchJwks(domain);
             expect(jwks.map((jwk) => jwk.kid).sort()).toEqual([before.kid, current[0].kid].sort());
 
@@ -331,6 +355,7 @@ describe('Onboarded tenant signing keys', () => {
             ]);
             const jwks = await fetchJwks(domain);
             expect(jwks.map((jwk) => jwk.kid)).toEqual([keys[0].kid]);
+            expect(await expectCurrentKeysMatchStoredAlgorithm(tenantId)).toEqual('RS256');
         });
     });
 });

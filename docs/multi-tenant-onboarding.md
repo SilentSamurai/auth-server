@@ -110,7 +110,8 @@ When `tenantDomain` does not match any existing tenant, the endpoint:
 > Tenants onboarded without user fields by earlier versions got only the tenant record: no signing keys (an empty
 > JWKS, and every token request failed), no default client (no discovery document) and no roles. On startup the server
 > completes every tenant that has no current signing key and is more than 10 minutes old: it creates the missing
-> default client and roles, then the signing keys, and logs a warning per tenant. Running it again changes nothing.
+> default client and roles, then the signing keys for the tenant's stored signing algorithm, and logs a warning per
+> tenant. Running it again changes nothing.
 
 ### Existing Tenant — Already Subscribed
 

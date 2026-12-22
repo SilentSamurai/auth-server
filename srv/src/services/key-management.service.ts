@@ -6,7 +6,7 @@ import {TenantKey} from "../entity/tenant-key.entity";
 import {KidUtil} from "../util/kid.util";
 import {CryptUtil} from "../util/crypt.util";
 import {Environment} from "../config/environment.service";
-import {ID_TOKEN_SIGNING_ALGORITHM, resolveConfiguredSigningAlgorithm, SigningAlgorithm} from "../core/signing-algorithms";
+import {DEFAULT_ID_TOKEN_SIGNING_ALGORITHM, SigningAlgorithm} from "../core/signing-algorithms";
 import {GeneratedSigningKeyPair, SigningKeyMetadata, SigningKeyWithKid} from "../core/token-abstraction";
 
 @Injectable()
@@ -22,14 +22,10 @@ export class KeyManagementService {
     /**
      * Create the initial key set for a new tenant (see buildKeySet).
      *
-     * @param algorithm access-token algorithm for the tenant; defaults to
-     *                  TOKEN_SIGNING_ALGORITHM.
+     * @param algorithm the tenant's access-token algorithm (tenants.signing_algorithm)
      * @returns the tenant's primary key (signs access tokens)
      */
-    async createInitialKeys(
-        tenantId: string,
-        algorithm: SigningAlgorithm = resolveConfiguredSigningAlgorithm(),
-    ): Promise<TenantKey> {
+    async createInitialKeys(tenantId: string, algorithm: SigningAlgorithm): Promise<TenantKey> {
         return this.saveKeySet(this.buildKeySet(tenantId, 1, this.generateKeyPairs(algorithm)));
     }
 
@@ -41,14 +37,11 @@ export class KeyManagementService {
      * A concurrent call for the same tenant cannot add a second set: the
      * unique (tenant_id, key_version) constraint rejects it.
      *
-     * @param algorithm access-token algorithm for the tenant; defaults to
-     *                  TOKEN_SIGNING_ALGORITHM.
+     * @param algorithm the tenant's access-token algorithm (tenants.signing_algorithm),
+     *                  so its primary key matches what it stores
      * @returns the tenant's new primary key, or null when it already has a current key
      */
-    async createKeysIfMissing(
-        tenantId: string,
-        algorithm: SigningAlgorithm = resolveConfiguredSigningAlgorithm(),
-    ): Promise<TenantKey | null> {
+    async createKeysIfMissing(tenantId: string, algorithm: SigningAlgorithm): Promise<TenantKey | null> {
         if (await this.tenantKeyRepository.exists({where: {tenantId, isCurrent: true}})) {
             return null;
         }
@@ -99,8 +92,8 @@ export class KeyManagementService {
      * JWKS until the overlap window passes, so tokens signed with them keep
      * verifying — including across an algorithm change.
      *
-     * @param algorithm access-token algorithm for the new key set; defaults
-     *                  to TOKEN_SIGNING_ALGORITHM.
+     * @param algorithm access-token algorithm for the new key set; the caller
+     *                  (TenantService.updateKeys) resolves and stores it.
      * @returns the tenant's new primary key (signs access tokens)
      *
      * Uses atomic UPDATE … WHERE is_current = true as a compare-and-swap
@@ -108,10 +101,7 @@ export class KeyManagementService {
      * in both PostgreSQL and SQLite, avoiding the "cannot start a transaction
      * within a transaction" error that SQLite raises under concurrent access.
      */
-    async rotateKey(
-        tenantId: string,
-        algorithm: SigningAlgorithm = resolveConfiguredSigningAlgorithm(),
-    ): Promise<TenantKey> {
+    async rotateKey(tenantId: string, algorithm: SigningAlgorithm): Promise<TenantKey> {
         const now = new Date();
 
         // Step 0: Generate the new key material before touching the current
@@ -187,18 +177,19 @@ export class KeyManagementService {
     /**
      * Generate the key pairs of a tenant's current key set, in version order:
      *
-     * - an RS256 key, always: ID tokens are RS256 (ID_TOKEN_SIGNING_ALGORITHM,
-     *   OIDC Core §15.1)
+     * - an RS256 key, always: RS256 is the default ID token algorithm
+     *   (DEFAULT_ID_TOKEN_SIGNING_ALGORITHM, OIDC Core §15.1 / §3.1.3.7)
      * - a key for `algorithm` when it is not RS256: the tenant's primary key,
-     *   which signs access and technical tokens
+     *   which signs access and technical tokens, and the ID tokens of clients
+     *   that registered it as id_token_signed_response_alg
      *
      * The primary key comes last, so buildKeySet gives it the highest
      * keyVersion among the current keys (RS256SigningKeyProvider relies on this).
      */
     private generateKeyPairs(algorithm: SigningAlgorithm): GeneratedSigningKeyPair[] {
-        const algorithms: SigningAlgorithm[] = algorithm === ID_TOKEN_SIGNING_ALGORITHM
-            ? [ID_TOKEN_SIGNING_ALGORITHM]
-            : [ID_TOKEN_SIGNING_ALGORITHM, algorithm];
+        const algorithms: SigningAlgorithm[] = algorithm === DEFAULT_ID_TOKEN_SIGNING_ALGORITHM
+            ? [DEFAULT_ID_TOKEN_SIGNING_ALGORITHM]
+            : [DEFAULT_ID_TOKEN_SIGNING_ALGORITHM, algorithm];
         return algorithms.map((keyAlgorithm) => CryptUtil.generateKeyPair(keyAlgorithm));
     }
 
