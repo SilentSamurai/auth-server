@@ -58,9 +58,10 @@ export interface OAuthParameters {
  *   - `login`            — email + password entry (backend chose view=login)
  *   - `consent`          — scope approval (backend chose view=consent)
  *   - `session-confirm`  — re-authentication / continue / logout prompt
- *   - `tenant-selection` — internal state reached only after a login response
- *                          with `requires_tenant_selection: true`; never
- *                          requested by the backend via the `view` param
+ *   - `tenant-selection` — pick one of several subscriber tenants, either after
+ *                          a login response with `requires_tenant_selection: true`
+ *                          or for an existing session (backend chose
+ *                          view=tenant-selection)
  *   - `error`            — terminal, user must "Start Over" or restart flow
  */
 export type ViewKind =
@@ -72,8 +73,9 @@ export type ViewKind =
     | 'error';
 
 /**
- * A subscriber tenant returned by `/api/oauth/login` when the caller is
- * ambiguous about which tenant they want to sign into for the target client.
+ * A subscriber tenant returned by `/api/oauth/login` or
+ * `/api/oauth/session-tenants` when the caller is ambiguous about which tenant
+ * they want to sign into for the target client.
  *
  * Shape matches the backend `TenantInfo` interface defined in
  * `srv/src/auth/tenant-ambiguity.service.ts`.

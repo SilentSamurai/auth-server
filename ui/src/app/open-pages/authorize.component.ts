@@ -241,6 +241,11 @@ export class AuthorizeComponent implements OnInit, OnDestroy {
      * handler to decide whether to skip session-confirm after grant.
      */
     private _sessionConfirmed = false;
+    /**
+     * Whether the backend asked for the tenant of an existing session
+     * (`view=tenant-selection`). The pick then needs no login.
+     */
+    private _pickForSession = false;
 
     // -----------------------------------------------------------------------
     // Destroy signal — used with takeUntil to cancel in-flight observables
@@ -259,8 +264,9 @@ export class AuthorizeComponent implements OnInit, OnDestroy {
     // -----------------------------------------------------------------------
 
     /**
-     * Tenant list returned alongside `requires_tenant_selection`. Cleared
-     * together with `pendingCredentials` (Req 3.7, P5).
+     * Tenant list returned alongside `requires_tenant_selection`, or by
+     * `sessionTenants()` for an existing session. Cleared together with
+     * `pendingCredentials` (Req 3.7, P5).
      *
      * Exposed to the template as a read-only array via the getter below so
      * the `<app-tenant-selection-view>` can render the list without the
@@ -313,6 +319,8 @@ export class AuthorizeComponent implements OnInit, OnDestroy {
      *   - If `viewKind` is `consent` or `session-confirm`, `sessionInfo()` is
      *     called immediately and `userEmail` is populated when it resolves;
      *     the sub-view renders a placeholder until then (Req 11.8).
+     *   - If `viewKind` is `tenant-selection`, the loading view is shown until
+     *     `sessionTenants()` resolves.
      *
      * On any parse error, `viewKind` is set to `'error'` with the mapped
      * message from the design's error table and no view-specific UI is
@@ -350,6 +358,11 @@ export class AuthorizeComponent implements OnInit, OnDestroy {
         }
 
         const view = result.view as ViewKind;
+        if (view === 'tenant-selection') {
+            this._pickForSession = true;
+            this.fetchSessionTenants();
+            return;
+        }
         this.viewKind = view;
 
         // For consent and session-confirm, fetch the user's email immediately
@@ -381,6 +394,7 @@ export class AuthorizeComponent implements OnInit, OnDestroy {
         this.pendingCredentials = null;
         this._pendingTenants = [];
         this._sessionConfirmed = false;
+        this._pickForSession = false;
         this.errorMessage = null;
         this.userEmail = null;
 
@@ -530,8 +544,12 @@ export class AuthorizeComponent implements OnInit, OnDestroy {
     /**
      * Handler for `TenantSelectionViewComponent.tenantSelect`.
      *
-     * Re-POSTs the stored credentials with `subscriber_tenant_hint` set to
-     * the selected tenant's domain. Reuses the SAME `csrfToken` (P6, Req 3.6).
+     * For an existing session (`view=tenant-selection`), redirects to
+     * `GET /api/oauth/authorize` with the picked tenant; there is nothing to POST.
+     *
+     * After a login response, re-POSTs the stored credentials with
+     * `subscriber_tenant_hint` set to the selected tenant's domain. Reuses the
+     * SAME `csrfToken` (P6, Req 3.6).
      *
      * On success: clears `pendingCredentials` and `pendingTenants` before
      * redirecting (Req 3.7) to `GET /api/oauth/authorize` with the picked
@@ -545,6 +563,15 @@ export class AuthorizeComponent implements OnInit, OnDestroy {
      * Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, P2, P6, P9, P10.
      */
     async onTenantSelect(tenant: TenantInfo): Promise<void> {
+        if (this._pickForSession) {
+            this.inflight.tenantPick = true;
+            window.location.href = this.redirectBuilder.toAuthorizeEndpoint(
+                {...this.oauthParams!, subscriber_tenant_hint: tenant.domain},
+                this._sessionConfirmed ? {session_confirmed: true} : undefined,
+            );
+            return;
+        }
+
         // P10: guard — if csrfToken is absent, show error and do not POST.
         if (!this.csrfToken) {
             this.showError(
@@ -952,6 +979,28 @@ export class AuthorizeComponent implements OnInit, OnDestroy {
             .subscribe({
                 next: (info) => {
                     this.userEmail = info.email;
+                },
+                error: () => {
+                    this.showError(
+                        'Your session could not be verified. Start over to continue.',
+                        /* recoverable */ true,
+                    );
+                },
+            });
+    }
+
+    /**
+     * Fetch the tenants the signed-in user can pick from, then show them.
+     * On failure: the error view is shown with a "Start Over" option, like in
+     * `fetchSessionInfo`.
+     */
+    private fetchSessionTenants(): void {
+        from(this.api.sessionTenants(this.clientId))
+            .pipe(takeUntil(this.destroy$))
+            .subscribe({
+                next: ({tenants}) => {
+                    this._pendingTenants = tenants;
+                    this.viewKind = 'tenant-selection';
                 },
                 error: () => {
                     this.showError(

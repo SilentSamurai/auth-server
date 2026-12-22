@@ -363,6 +363,45 @@ Returns the current session user's email, if a valid login session exists. Reads
 
 ---
 
+## Session Tenants
+
+```http
+GET /api/oauth/session-tenants?client_id={client_id}
+```
+
+`public`  `application/json`
+
+Returns the tenants the current session's user can select to log in to the client: the user's tenants that are subscribed
+to the client's app, or to any app of the client's tenant if the client has no app. Reads the signed `sid` cookie. Used by
+the login UI when `/api/oauth/authorize` asks for a tenant selection.
+
+**Response**
+
+```json
+{
+    "tenants": [
+        {
+            "id": "7a0a7e0c-3c0e-4c1c-9d57-0f3b5c1f2a11",
+            "name": "Gondor Tenant",
+            "domain": "gondor.local"
+        }
+    ]
+}
+```
+
+| Header          | Value     |
+|-----------------|-----------|
+| `Cache-Control` | `no-store`|
+
+**Error Responses**
+
+| Status | Description                      |
+|--------|----------------------------------|
+| `400`  | `client_id` missing or unknown   |
+| `401`  | No active login session          |
+
+---
+
 ## JWT Roles Array Format
 
 The `roles` claim in the JWT access token contains all roles assigned to the user. Role names follow different formats

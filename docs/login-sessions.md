@@ -99,6 +99,10 @@ Multiple values can be combined as a space-delimited string (e.g., `prompt=login
 If `prompt` is omitted, the server uses the existing session if one is valid. The user is not prompted to log in again.
 If no valid session exists, the login UI is shown.
 
+If the user belongs to several tenants that are subscribed to the client's app, the server asks which one to use before it
+issues a code. A user who logs in is asked at login; a user with an existing session is sent to the tenant selection. A
+client can skip the question by sending `subscriber_tenant_hint` (tenant domain or ID).
+
 #### `prompt=none`
 
 Silent authentication — the server must complete the authorization flow without any user interaction.
@@ -109,6 +113,8 @@ Silent authentication — the server must complete the authorization flow withou
 - If a valid session exists but consent has not been granted, the server redirects back with `error=consent_required`.
 - If `max_age` is also present and the session is not fresh enough, the server redirects back with
   `error=login_required`.
+- If the user has to select a tenant and the request has no `subscriber_tenant_hint`, the server redirects back with
+  `error=interaction_required`.
 
 `prompt=none` must not be combined with any other prompt value. Doing so results in an `invalid_request` error.
 

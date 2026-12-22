@@ -409,7 +409,7 @@ export class TenantService implements OnModuleInit {
 
     async findByMembership(
         permission: Permission,
-        user: User,
+        user: Pick<User, 'id'>,
     ): Promise<Tenant[]> {
         permission.isAuthorized(
             Action.Read,

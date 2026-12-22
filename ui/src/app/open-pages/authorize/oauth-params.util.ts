@@ -20,12 +20,9 @@ import {OAuthParameters} from './authorize.types';
 
 /**
  * The valid set of `view` query values the backend may emit when redirecting
- * to `/authorize`. `tenant-selection` is deliberately excluded: it is an
- * internal component state reached only after a login response with
- * `requires_tenant_selection: true`, never requested via the URL (see
- * `design.md` Architecture).
+ * to `/authorize`.
  */
-const VALID_VIEWS: ReadonlyArray<string> = ['login', 'consent', 'session-confirm'];
+const VALID_VIEWS: ReadonlyArray<string> = ['login', 'consent', 'session-confirm', 'tenant-selection'];
 
 /**
  * Stable iteration order for serialisation. Matches the field order declared

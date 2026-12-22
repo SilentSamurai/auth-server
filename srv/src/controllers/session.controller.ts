@@ -18,6 +18,9 @@ import {AuthUserService} from "../casl/authUser.service";
 import {Environment} from "../config/environment.service";
 import {ClientService} from "../services/client.service";
 import {IdTokenHintValidator} from "../auth/id-token-hint.validator";
+import {TenantAmbiguityService, TenantInfo} from "../auth/tenant-ambiguity.service";
+import {Client} from "../entity/client.entity";
+import {LoginSession} from "../entity/login-session.entity";
 import {OAuthException} from "../exceptions/oauth-exception";
 import {decodeJwtComplete} from "../core/jwt-decode";
 
@@ -30,6 +33,7 @@ export class SessionController {
         private readonly authUserService: AuthUserService,
         private readonly clientService: ClientService,
         private readonly idTokenHintValidator: IdTokenHintValidator,
+        private readonly tenantAmbiguityService: TenantAmbiguityService,
     ) {
     }
 
@@ -38,6 +42,37 @@ export class SessionController {
     async sessionInfo(
         @Req() req: ExpressRequest,
     ): Promise<{ email: string }> {
+        const session = await this.requireSession(req);
+        const user = await this.authUserService.findUserById(session.userId);
+        return {email: user.email};
+    }
+
+    /**
+     * The tenants the session's user can pick from to log in to a client. The UI shows them when
+     * GET /authorize redirects to view=tenant-selection.
+     */
+    @Get("/session-tenants")
+    @Header('Cache-Control', 'no-store')
+    async sessionTenants(
+        @Req() req: ExpressRequest,
+        @Query('client_id') clientId?: string,
+    ): Promise<{ tenants: TenantInfo[] }> {
+        const session = await this.requireSession(req);
+        if (!clientId) {
+            throw OAuthException.invalidRequest('client_id is required');
+        }
+
+        let client: Client;
+        try {
+            client = await this.clientService.findByClientIdOrAlias(clientId);
+        } catch {
+            throw OAuthException.invalidRequest('Unknown client_id');
+        }
+
+        return {tenants: await this.tenantAmbiguityService.findSubscriberTenants(session.userId, client)};
+    }
+
+    private async requireSession(req: ExpressRequest): Promise<LoginSession> {
         const sid = (req as any).signedCookies?.sid;
         if (!sid) {
             throw new UnauthorizedException('No session');
@@ -47,9 +82,7 @@ export class SessionController {
         if (!session) {
             throw new UnauthorizedException('Session expired');
         }
-
-        const user = await this.authUserService.findUserById(session.userId);
-        return {email: user.email};
+        return session;
     }
 
     @Get("/logout")

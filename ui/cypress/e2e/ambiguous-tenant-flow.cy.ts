@@ -5,6 +5,7 @@
  * /authorize endpoint, the server returns requires_tenant_selection=true.
  * The UI shows the tenant selection, where the user picks a tenant. The flow then
  * completes: the app exchanges its authorization code for a token of that tenant.
+ * A user who comes back with a live session picks a tenant without logging in again.
  *
  * Setup: creates a test app on Mordor, subscribes Gondor and Rohan to it,
  * and adds the ambiguous user to both Gondor and Rohan.
@@ -125,6 +126,38 @@ describe('Ambiguous Tenant Flow', () => {
         cy.get('#decodedToken').should(($token) => {
             expect(JSON.parse($token.text()).payload.userTenant.domain).to.equal(TENANTS.gondor.domain);
         });
+    });
+
+    // The user has a session, so nothing asks for the tenant at login. Consent was given above.
+    it('should ask for the tenant again when the user returns with a live session', () => {
+        const expectLoggedInTo = (domain: string) => {
+            cy.get('#login-btn', {timeout: 10000}).should('have.text', 'Logged In');
+            cy.get('#decodedToken').should(($token) => {
+                expect(JSON.parse($token.text()).payload.userTenant.domain).to.equal(domain);
+            });
+        };
+
+        // 1. First visit: log in and pick Gondor
+        cy.visit(TEST_APP.url);
+        cy.get('#login-btn').contains('Login').click();
+        cy.get('#username').type(AMBIGUOUS_USER.email);
+        cy.get('#password').type(AMBIGUOUS_USER.password);
+        cy.get('#login-btn').click();
+        cy.get('app-authorize[data-view="tenant-selection"]').should('exist');
+        cy.get('button').contains(TENANTS.gondor.domain).click();
+        expectLoggedInTo(TENANTS.gondor.domain);
+
+        // 2. Second visit: the session is still there, so the user only confirms it
+        cy.visit(TEST_APP.url);
+        cy.get('#login-btn').contains('Login').click();
+        cy.get('app-authorize[data-view="session-confirm"]').should('exist');
+        cy.get('button').contains('Continue').click();
+
+        // 3. Pick the other tenant, without a password
+        cy.get('app-authorize[data-view="tenant-selection"]').should('exist');
+        cy.get('button').contains(TENANTS.gondor.domain).should('be.visible');
+        cy.get('button').contains(TENANTS.rohan.domain).click();
+        expectLoggedInTo(TENANTS.rohan.domain);
     });
 
     // Cleanup: unsubscribe Gondor from the test app

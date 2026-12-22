@@ -1,9 +1,10 @@
 import {Injectable, Logger} from '@nestjs/common';
 import {InjectRepository} from '@nestjs/typeorm';
-import {Repository} from 'typeorm';
+import {In, Repository} from 'typeorm';
 import {Subscription, SubscriptionStatus} from '../entity/subscription.entity';
 import {Tenant} from '../entity/tenant.entity';
 import {App} from '../entity/app.entity';
+import {Client} from '../entity/client.entity';
 import {User} from "../entity/user.entity";
 import {TenantService} from "./tenant.service";
 import {AppSubscriptionService} from './app-subscription.service';
@@ -89,23 +90,40 @@ export class SubscriptionService {
     }
 
     /**
-     * Resolves subscription tenant ambiguity for a user and a target tenant (app owner).
+     * The user's tenants that are subscribed to what the client gives access to: the client's own App,
+     * or any App of the client's tenant if the client has none (the tenant's default client).
+     *
+     * Login, authorize and token must all use this rule. If they differ, a login ends with a code
+     * that the token endpoint rejects.
+     */
+    async findSubscriberTenants(permission: Permission, user: Pick<User, 'id'>, client: Client): Promise<Tenant[]> {
+        const clientApp = await this.appRepo.findOneBy({client: {id: client.id}});
+        const apps = clientApp ? [clientApp] : await this.appRepo.findBy({owner: {id: client.tenant.id}});
+        const userTenants = await this.tenantService.findByMembership(permission, user);
+
+        const subscriptions = await this.subscriptionRepo.find({
+            where: {
+                subscriber: {id: In(userTenants.map(t => t.id))},
+                app: {id: In(apps.map(a => a.id))},
+                status: SubscriptionStatus.SUCCESS,
+            },
+            relations: ['subscriber'],
+        });
+        const subscriberIds = new Set(subscriptions.map(s => s.subscriber.id));
+
+        return userTenants.filter(t => t.id !== client.tenant.id && subscriberIds.has(t.id));
+    }
+
+    /**
+     * Resolves subscription tenant ambiguity for a user and a client.
      * Returns { resolvedTenant } if unambiguous, or { ambiguousTenants: [...] } if ambiguous.
      * Throws invalid_request if the hint is not one of the user's own subscribed tenants.
      */
-    async resolveSubscriptionTenantAmbiguity(permission: Permission, user: User, appOwnerTenant: Tenant, subscriberTenantHint: string | null): Promise<{
+    async resolveSubscriptionTenantAmbiguity(permission: Permission, user: User, client: Client, subscriberTenantHint: string | null): Promise<{
         resolvedTenant?: Tenant,
         ambiguousTenants?: Tenant[]
     }> {
-        // Find all tenants the user is a member of that are subscribed to any of the ownedApps
-        const userTenants = await this.tenantService.findByMembership(permission, user);
-        const validTenants: Tenant[] = [];
-        for (const t of userTenants) {
-            if (t.id == appOwnerTenant.id) continue;
-            if (await this.canLoginToTenant(t, appOwnerTenant)) {
-                validTenants.push(t)
-            }
-        }
+        const validTenants = await this.findSubscriberTenants(permission, user, client);
 
         if (subscriberTenantHint) {
             // The hint comes from the request, so it may only select one of the user's own tenants.

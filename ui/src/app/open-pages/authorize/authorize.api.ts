@@ -1,5 +1,5 @@
 /**
- * Thin `HttpClient` wrapper exposing exactly the four backend endpoints the
+ * Thin `HttpClient` wrapper exposing exactly the five backend endpoints the
  * `UnifiedAuthorizeComponent` is allowed to talk to:
  *
  *   - `POST /api/oauth/login`        — credential submission
@@ -7,6 +7,8 @@
  *   - `POST /api/oauth/logout`       — session invalidation (UI-initiated)
  *   - `GET  /api/oauth/session-info` — current session's email for the
  *                                      `consent` and `session-confirm` views
+ *   - `GET  /api/oauth/session-tenants` — tenants the current session's user can
+ *                                      pick from, for the `tenant-selection` view
  *
  * Design references: `design.md` → "Components and Interfaces →
  * UnifiedAuthorizeApi" and `tasks.md` → task 6.4. Related correctness
@@ -34,7 +36,7 @@ import {HttpClient, HttpHeaders} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 import {catchError, lastValueFrom, throwError, timeout, TimeoutError} from 'rxjs';
 
-import {ConsentBody, LoginBody, LoginResponse,} from './authorize.types';
+import {ConsentBody, LoginBody, LoginResponse, TenantInfo} from './authorize.types';
 
 /**
  * Base path for the OAuth HTTP endpoints. Matches the NestJS routes declared
@@ -193,6 +195,19 @@ export class AuthorizeApi {
             this.http.get<{ email: string }>(
                 `${AUTH_API}/session-info`,
                 {withCredentials: true},
+            ),
+        );
+    }
+
+    /**
+     * Fetch the tenants the signed-in user can pick from for `clientId`. Like
+     * `sessionInfo`, a read-only GET authorised by the `sid` cookie.
+     */
+    async sessionTenants(clientId: string): Promise<{ tenants: TenantInfo[] }> {
+        return await lastValueFrom(
+            this.http.get<{ tenants: TenantInfo[] }>(
+                `${AUTH_API}/session-tenants`,
+                {params: {client_id: clientId}, withCredentials: true},
             ),
         );
     }
