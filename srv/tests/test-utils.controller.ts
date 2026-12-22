@@ -1,10 +1,14 @@
 import {Body, Controller, Get, HttpCode, Param, Post} from "@nestjs/common";
+import {ModuleRef} from "@nestjs/core";
 import {InjectRepository} from "@nestjs/typeorm";
 import {IsNull, Repository} from "typeorm";
 import {LoginSession} from "../src/entity/login-session.entity";
 import {AuthCode} from "../src/entity/auth_code.entity";
 import {User} from "../src/entity/user.entity";
 import {Tenant} from "../src/entity/tenant.entity";
+import {TenantService} from "../src/services/tenant.service";
+import {SecurityService} from "../src/casl/security.service";
+import {SigningAlgorithm} from "../src/core/signing-algorithms";
 
 /**
  * Test-only controller that exposes internal state manipulation endpoints.
@@ -26,6 +30,7 @@ export class TestUtilsController {
         private readonly userRepo: Repository<User>,
         @InjectRepository(Tenant)
         private readonly tenantRepo: Repository<Tenant>,
+        private readonly moduleRef: ModuleRef,
     ) {
     }
 
@@ -132,6 +137,43 @@ export class TestUtilsController {
             {userId, tenantId, invalidatedAt: IsNull()},
             {invalidatedAt: new Date()},
         );
+    }
+
+    /**
+     * Save a bare tenant row, the way app onboarding without a user used to
+     * create tenants: no signing keys, default client, roles or members.
+     * `createdAt` (ISO 8601) backdates it past the repair's grace period;
+     * `signingAlgorithm` overrides the stored algorithm (column default RS256,
+     * which migration 1800000000008 left on such tenants).
+     */
+    @Post("tenants/without-signing-keys")
+    async createTenantWithoutSigningKeys(
+        @Body() body: { name: string; domain: string; createdAt?: string; signingAlgorithm?: SigningAlgorithm },
+    ): Promise<{ id: string; domain: string }> {
+        const tenant = await this.tenantRepo.save(this.tenantRepo.create({
+            name: body.name,
+            domain: body.domain,
+            members: [],
+            roles: [],
+            ...(body.signingAlgorithm ? {signingAlgorithm: body.signingAlgorithm} : {}),
+        }));
+        if (body.createdAt) {
+            await this.tenantRepo.update(tenant.id, {createdAt: new Date(body.createdAt)});
+        }
+        return {id: tenant.id, domain: tenant.domain};
+    }
+
+    /**
+     * Run the startup repair (TenantService.completeTenantsWithoutSigningKeys)
+     * now, with the startup seed permission, as StartUpService does on boot.
+     */
+    @Post("tenants/complete-without-signing-keys")
+    @HttpCode(200)
+    async completeTenantsWithoutSigningKeys(): Promise<{ completed: { id: string; domain: string }[] }> {
+        const tenantService = this.moduleRef.get(TenantService, {strict: false});
+        const permission = this.moduleRef.get(SecurityService, {strict: false}).createPermissionForStartupSeed();
+        const completed = await tenantService.completeTenantsWithoutSigningKeys(permission);
+        return {completed: completed.map(({id, domain}) => ({id, domain}))};
     }
 
     /**

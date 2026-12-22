@@ -99,10 +99,19 @@ When user fields are omitted, only the tenant and subscription are created.
 
 When `tenantDomain` does not match any existing tenant, the endpoint:
 
-1. Creates the tenant with the given `tenantName` and `tenantDomain`
+1. Creates the tenant with the given `tenantName` and `tenantDomain`, set up like a tenant created through the
+   [Tenant Management API](tenant-management-api.md), with or without user fields: a default OAuth client aliased to the
+   tenant domain, the tenant's signing keys (published at `/{tenantDomain}/.well-known/jwks.json`, with discovery at
+   `/{tenantDomain}/.well-known/openid-configuration`) and the `TENANT_ADMIN` / `TENANT_VIEWER` roles
 2. Creates a subscription linking the tenant to the app
 3. If user fields are provided: creates the user, adds them to `tenant_members`, assigns all app roles via `user_roles`,
    and sends a password reset email
+
+> Tenants onboarded without user fields by earlier versions got only the tenant record: no signing keys (an empty
+> JWKS, and every token request failed), no default client (no discovery document) and no roles. On startup the server
+> completes every tenant that has no current signing key and is more than 10 minutes old: it creates the missing
+> default client and roles, then the signing keys for the tenant's stored signing algorithm, and logs a warning per
+> tenant. Running it again changes nothing.
 
 ### Existing Tenant — Already Subscribed
 

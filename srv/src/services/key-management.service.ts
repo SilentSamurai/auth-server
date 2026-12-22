@@ -29,6 +29,31 @@ export class KeyManagementService {
         return this.saveKeySet(this.buildKeySet(tenantId, 1, this.generateKeyPairs(algorithm)));
     }
 
+    /**
+     * Give a tenant that has no current key its key set (see buildKeySet),
+     * versioned after any keys it already has. Repairs tenants that were
+     * created without keys; new tenants get theirs from createInitialKeys.
+     *
+     * A concurrent call for the same tenant cannot add a second set: the
+     * unique (tenant_id, key_version) constraint rejects it.
+     *
+     * @param algorithm the tenant's access-token algorithm (tenants.signing_algorithm),
+     *                  so its primary key matches what it stores
+     * @returns the tenant's new primary key, or null when it already has a current key
+     */
+    async createKeysIfMissing(tenantId: string, algorithm: SigningAlgorithm): Promise<TenantKey | null> {
+        if (await this.tenantKeyRepository.exists({where: {tenantId, isCurrent: true}})) {
+            return null;
+        }
+        const keyPairs = this.generateKeyPairs(algorithm);
+        const previousKey = await this.tenantKeyRepository.findOne({
+            where: {tenantId},
+            select: ['id', 'keyVersion'],
+            order: {keyVersion: 'DESC'},
+        });
+        return this.saveKeySet(this.buildKeySet(tenantId, (previousKey?.keyVersion ?? 0) + 1, keyPairs));
+    }
+
     async getCurrentSigningKey(tenantId: string): Promise<SigningKeyWithKid> {
         const tenantKey = await this.tenantKeyRepository.findOne({
             where: {tenantId, isCurrent: true},
