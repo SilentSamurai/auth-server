@@ -38,6 +38,7 @@ export class StartUpService implements OnModuleInit {
         await this.dataSource.runMigrations({
             transaction: "all",
         });
+        await this.completeTenantsWithoutSigningKeys();
         if (!this.configService.isProduction()) {
             await this.seedService.populateDummyUsers();
             await this.seedService.createDummyTenantAndUser();
@@ -65,6 +66,19 @@ export class StartUpService implements OnModuleInit {
                 "Inject it via the environment (e.g. a Kubernetes secret); do not rely on the " +
                 "committed env file default.",
             );
+        }
+    }
+
+    /**
+     * Give tenants created without signing keys (app onboarding without a
+     * user, before it went through TenantService) their keys, default client
+     * and default roles. Idempotent; a no-op once every tenant has a current key.
+     */
+    private async completeTenantsWithoutSigningKeys(): Promise<void> {
+        const permission = this.securityService.createPermissionForStartupSeed();
+        const completed = await this.tenantService.completeTenantsWithoutSigningKeys(permission);
+        if (completed.length > 0) {
+            this.logger.warn(`Completed ${completed.length} tenant(s) that had no signing keys`);
         }
     }
 

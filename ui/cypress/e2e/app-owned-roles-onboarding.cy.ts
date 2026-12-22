@@ -12,6 +12,8 @@ describe('App-Owned Roles & Customer Onboarding', () => {
     const APP_OWNER_EMAIL  = Cypress.env('appOwnedRolesTestEmail');
     const APP_OWNER_PASS   = Cypress.env('appOwnedRolesTestPassword');
     const APP_OWNER_DOMAIN = Cypress.env('appOwnedRolesTestClientId');
+    const SUPER_ADMIN_EMAIL = Cypress.env('superAdminEmail');
+    const SUPER_ADMIN_PASSWORD = Cypress.env('superAdminPassword');
     const APP_URL  = 'http://localhost:3000';
     const APP_DESC = 'Test app for app-owned roles E2E';
 
@@ -30,6 +32,7 @@ describe('App-Owned Roles & Customer Onboarding', () => {
     let CUSTOMER_B_DOMAIN: string;
     let CUSTOMER_B_USER_EMAIL: string;
     let CUSTOMER_B_USER_NAME: string;
+    let CUSTOMER_C_DOMAIN: string;
 
     let customerAResetToken: string;
     let customerBResetToken: string;
@@ -50,6 +53,8 @@ describe('App-Owned Roles & Customer Onboarding', () => {
         CUSTOMER_B_DOMAIN     = `cust-b-${uniqueSuffix}.local`;
         CUSTOMER_B_USER_EMAIL = `cust-b-user-${uniqueSuffix}@mail.com`;
         CUSTOMER_B_USER_NAME  = 'Customer B User';
+
+        CUSTOMER_C_DOMAIN     = `cust-c-${uniqueSuffix}.local`;
     });
 
     it('Phase 1 — App Owner: Create Apps + Roles + Policies + Confidential Client', () => {
@@ -187,6 +192,40 @@ describe('App-Owned Roles & Customer Onboarding', () => {
         cy.get('#onboardResult', { timeout: 15000 }).invoke('text').should('match', /Status: (200|201)/);
         cy.get('#onboardResult').should('contain', EDITOR_ROLE);
         cy.get('#onboardResult').should('contain', CUSTOMER_A_USER_EMAIL);
+    });
+
+    it('Phase 2b — Onboard Customer C without a user: the tenant gets a current RS256 key and its default client', () => {
+        cy.visit('/');
+        cy.visit(`${EXT_APP}?client_id=${APP_OWNER_DOMAIN}&showOnboard=true`);
+
+        cy.get('#onboardAppId').type(appEditorId, { force: true });
+        cy.get('#onboardClientId').type(confidentialClientId, { force: true });
+        cy.get('#onboardClientSecret').type(confidentialClientSecret, { force: true });
+        cy.get('#onboardTenantName').type('Customer C Tenant', { force: true });
+        cy.get('#onboardTenantDomain').type(CUSTOMER_C_DOMAIN, { force: true });
+        // User email and name left empty
+        cy.get('#onboardForm').submit();
+
+        cy.get('#onboardResult', { timeout: 15000 }).invoke('text').should('match', /Status: (200|201)/);
+        cy.get('#onboardResult').should('contain', 'tenantId').and('not.contain', 'userId');
+
+        // The super admin sees the tenant's signing key: one current RS256 key (TOKEN_SIGNING_ALGORITHM)
+        cy.adminLogin(SUPER_ADMIN_EMAIL, SUPER_ADMIN_PASSWORD);
+        cy.adminGoToTenantObjectPage(CUSTOMER_C_DOMAIN);
+        cy.intercept('GET', '**/api/admin/tenant/*/keys').as('getKeys');
+        cy.get('#KEYS_SECTION_NAV').click();
+        cy.wait('@getKeys');
+        cy.get('#ACTIVE_KEY_COUNT_RS256').should('contain.text', 'RS256: 1 of');
+        cy.contains('app-table tbody tr', 'RS256').within(() => {
+            cy.contains('.badge', 'Current').should('be.visible');
+        });
+
+        // ...and its default client
+        cy.get('#CLIENTS_SECTION_NAV').click();
+        cy.contains('td', 'Default Client').should('exist');
+
+        // Remove Customer C (and its subscription) so Phase 11 can delete the app
+        cy.adminDeleteTenant(CUSTOMER_C_DOMAIN);
     });
 
     it('Phase 3 — Capture Customer A reset email via SMTP', () => {

@@ -3,6 +3,7 @@ import {
     ConflictException,
     ForbiddenException,
     Injectable,
+    Logger,
     NotFoundException,
     OnModuleInit
 } from "@nestjs/common";
@@ -31,6 +32,16 @@ import {randomUUID} from "crypto";
 
 @Injectable()
 export class TenantService implements OnModuleInit {
+    /**
+     * Tenants younger than this are not completed by
+     * completeTenantsWithoutSigningKeys: another instance may still be
+     * provisioning them. Generous, to absorb clock skew between the app and
+     * the database, which sets created_at.
+     */
+    static readonly INCOMPLETE_TENANT_GRACE_PERIOD_MS = 10 * 60 * 1000;
+
+    private readonly logger = new Logger(TenantService.name);
+
     constructor(
         private readonly configService: Environment,
         private readonly usersService: UsersService,
@@ -49,11 +60,111 @@ export class TenantService implements OnModuleInit {
     async onModuleInit() {
     }
 
+    /**
+     * Create a tenant (see provision) owned by `owner`, who becomes its first
+     * member and TENANT_ADMIN.
+     */
     async create(
         permission: Permission,
         name: string,
         domain: string,
         owner: User,
+    ): Promise<Tenant> {
+        const tenant = await this.provision(permission, name, domain);
+
+        await this.addMember(permission, tenant.id, owner);
+        await this.updateRolesOfMember(
+            permission,
+            [RoleEnum.TENANT_ADMIN],
+            tenant.id,
+            owner,
+        );
+
+        return tenant;
+    }
+
+    /**
+     * Create a tenant (see provision) with no members, for app onboarding
+     * without a user. Members join later through onboarding or an admin.
+     */
+    async createWithoutOwner(
+        permission: Permission,
+        name: string,
+        domain: string,
+    ): Promise<Tenant> {
+        return this.provision(permission, name, domain);
+    }
+
+    /**
+     * Complete tenants that never got the rest of provision.
+     *
+     * App onboarding without a user used to save only the tenant row: no
+     * signing keys, default client or default roles. Such a tenant cannot
+     * issue tokens ("No current key found"), publishes an empty JWKS and has
+     * no discovery document. It is recognised by having no current signing
+     * key, which no provisioned tenant is ever without (rotation replaces
+     * keys, nothing removes them).
+     *
+     * Idempotent: each step is skipped when already done, and the unique
+     * constraints on clients.alias, (roles.tenant_id, roles.name) and
+     * (tenant_keys.tenant_id, key_version) stop another instance running this
+     * at the same time from duplicating a step. The keys come last, so a tenant
+     * interrupted half-way still has no current key and is completed on the
+     * next run. They are for the tenant's stored algorithm
+     * (tenants.signing_algorithm), so its primary key matches what it stores. Tenants created within the grace period are left alone: their
+     * provision may still be running on another instance.
+     *
+     * @returns the tenants that were completed
+     */
+    async completeTenantsWithoutSigningKeys(permission: Permission): Promise<Tenant[]> {
+        permission.isAuthorized(
+            Action.Create,
+            SubjectEnum.TENANT,
+        );
+
+        const createdBefore = new Date(Date.now() - TenantService.INCOMPLETE_TENANT_GRACE_PERIOD_MS);
+        const tenants = await this.tenantRepository
+            .createQueryBuilder("tenant")
+            .where("tenant.createdAt < :createdBefore", {createdBefore})
+            .andWhere(
+                "NOT EXISTS (SELECT 1 FROM tenant_keys tk WHERE tk.tenant_id = tenant.id AND tk.is_current = :isCurrent)",
+                {isCurrent: true},
+            )
+            .getMany();
+
+        const completed: Tenant[] = [];
+        for (const tenant of tenants) {
+            try {
+                if (!(await this.clientRepository.exists({where: {tenantId: tenant.id, alias: tenant.domain}}))) {
+                    await this.createDefaultClient(tenant.id, tenant.domain);
+                }
+                await this.createDefaultRoles(permission, tenant);
+                // null: another instance gave it keys after the query above
+                if (await this.keyManagementService.createKeysIfMissing(tenant.id, tenant.signingAlgorithm)) {
+                    this.logger.warn(
+                        `Completed tenant ${tenant.domain} (${tenant.id}), which had no signing keys: ` +
+                        `created its key set and any missing default client and default roles`,
+                    );
+                    completed.push(tenant);
+                }
+            } catch (error) {
+                this.logger.error(
+                    `Could not complete tenant ${tenant.domain} (${tenant.id}), which has no signing keys: ${error}`,
+                );
+            }
+        }
+        return completed;
+    }
+
+    /**
+     * Everything a tenant needs before anyone uses it: the tenant row, its
+     * default client, its initial signing keys and its default roles. Every
+     * way of creating a tenant goes through here, so each gets one key set.
+     */
+    private async provision(
+        permission: Permission,
+        name: string,
+        domain: string,
     ): Promise<Tenant> {
         permission.isAuthorized(
             Action.Create,
@@ -87,35 +198,29 @@ export class TenantService implements OnModuleInit {
         // RS256 key (default ID token algorithm) plus, for a non-RS256 algorithm, the access-token key.
         await this.keyManagementService.createInitialKeys(tenant.id, tenant.signingAlgorithm);
 
-        await this.addMember(permission, tenant.id, owner);
-
-        let adminRole = await this.roleService.create(
-            permission,
-            RoleEnum.TENANT_ADMIN,
-            tenant,
-            false,
-        );
-        let viewerRole = await this.roleService.create(
-            permission,
-            RoleEnum.TENANT_VIEWER,
-            tenant,
-            false,
-        );
-
-        await this.tenantRepository
-            .createQueryBuilder()
-            .relation(Tenant, "roles")
-            .of(tenant.id)
-            .add([adminRole.id, viewerRole.id]);
-
-        await this.updateRolesOfMember(
-            permission,
-            [adminRole.name],
-            tenant.id,
-            owner,
-        );
+        await this.createDefaultRoles(permission, tenant);
 
         return tenant;
+    }
+
+    /** TENANT_ADMIN and TENANT_VIEWER (not removable); skips any the tenant already has. */
+    private async createDefaultRoles(permission: Permission, tenant: Tenant): Promise<void> {
+        const existing = new Set(
+            (await this.roleService.getTenantRoles(permission, tenant)).map((role) => role.name),
+        );
+        const roleIds: string[] = [];
+        for (const name of [RoleEnum.TENANT_ADMIN, RoleEnum.TENANT_VIEWER]) {
+            if (!existing.has(name)) {
+                roleIds.push((await this.roleService.create(permission, name, tenant, false)).id);
+            }
+        }
+        if (roleIds.length > 0) {
+            await this.tenantRepository
+                .createQueryBuilder()
+                .relation(Tenant, "roles")
+                .of(tenant.id)
+                .add(roleIds);
+        }
     }
 
     /**
