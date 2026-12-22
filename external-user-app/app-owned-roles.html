@@ -79,12 +79,12 @@
                 <input type="text" class="form-control" id="onboardTenantDomain" required>
             </div>
             <div class="mb-2">
-                <label class="form-label">User Email</label>
-                <input type="email" class="form-control" id="onboardUserEmail" required>
+                <label class="form-label">User Email (optional)</label>
+                <input type="email" class="form-control" id="onboardUserEmail">
             </div>
             <div class="mb-2">
-                <label class="form-label">User Name</label>
-                <input type="text" class="form-control" id="onboardUserName" required>
+                <label class="form-label">User Name (required with a user email)</label>
+                <input type="text" class="form-control" id="onboardUserName">
             </div>
             <button type="submit" class="btn btn-primary">Onboard Customer</button>
         </form>
@@ -328,8 +328,9 @@
                     body: JSON.stringify({
                         tenantName: document.getElementById('onboardTenantName').value,
                         tenantDomain: document.getElementById('onboardTenantDomain').value,
-                        userEmail: document.getElementById('onboardUserEmail').value,
-                        userName: document.getElementById('onboardUserName').value,
+                        // Empty user fields are left out: onboarding without a user
+                        userEmail: document.getElementById('onboardUserEmail').value || undefined,
+                        userName: document.getElementById('onboardUserName').value || undefined,
                     }),
                 }
             );
