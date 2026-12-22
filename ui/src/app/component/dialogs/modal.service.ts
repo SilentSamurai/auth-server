@@ -1,4 +1,4 @@
-import {Injectable} from '@angular/core';
+import {Injectable, Injector} from '@angular/core';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 
 export enum ModalReturnStatus {
@@ -32,7 +32,14 @@ export interface AfterModalInit {
     providedIn: 'root',
 })
 export class ModalService {
-    constructor(private modalService: NgbModal) {
+    constructor(
+        private modalService: NgbModal,
+        // The injector of the module that provides this instance (ComponentModule's
+        // providers are repeated in each module that imports it). Dialogs are created in
+        // it, so a dialog opened from the lazy-loaded super-admin module gets that module's
+        // providers, such as its MessageService, instead of the root ones.
+        private injector: Injector,
+    ) {
     }
 
     initialize(initData: any, componentRef: any) {
@@ -50,6 +57,7 @@ export class ModalService {
         const modal = this.modalService.open(content, {
             backdrop: 'static',
             size: 'lg',
+            injector: this.injector,
         });
         // initialize fields
         this.initialize(options?.initData, modal.componentInstance);

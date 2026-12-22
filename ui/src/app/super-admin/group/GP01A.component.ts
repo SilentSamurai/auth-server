@@ -1,4 +1,4 @@
-import {Component, OnInit, ViewChild} from '@angular/core';
+import {Component, EnvironmentInjector, OnInit, ViewChild} from '@angular/core';
 import {UserService} from '../../_services/user.service';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {AppTableComponent,} from '../../component/table/app-table.component';
@@ -113,6 +113,9 @@ export class GP01AComponent implements OnInit {
         private messageService: MessageService,
         private confirmationService: ConfirmationService,
         private modalService: NgbModal,
+        // The admin module's injector: dialogs opened in it use the admin MessageService,
+        // whose toasts the admin layout shows (NgbModal alone would use the root one)
+        private environmentInjector: EnvironmentInjector,
     ) {
         this.groupsDM = this.groupService.createDataModel([]);
     }
@@ -122,14 +125,14 @@ export class GP01AComponent implements OnInit {
     }
 
     async openCreateModal() {
-        const modalRef = this.modalService.open(CreateGroupComponent);
+        const modalRef = this.modalService.open(CreateGroupComponent, {injector: this.environmentInjector});
         const user = await modalRef.result;
         console.log(user);
         this.ngOnInit();
     }
 
     async openUpdateModal(group: any) {
-        const modalRef = this.modalService.open(UpdateGroupComponent);
+        const modalRef = this.modalService.open(UpdateGroupComponent, {injector: this.environmentInjector});
         modalRef.componentInstance.groupId = group.id;
         modalRef.componentInstance.form.name = group.name;
         group = await modalRef.result;
