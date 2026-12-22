@@ -27,7 +27,7 @@ The JWT token model separates OAuth scopes from internal roles. These are indepe
 | `grant_type` (JWT)     | `authorization_code`, `password`, `client_credentials`, `refresh_token` | Resource servers | How the token was obtained        |
 | `iat` (JWT)            | Issued-at Unix timestamp                                   | All consumers            | RFC 7519                           |
 | `exp` (JWT)            | Expiration Unix timestamp                                  | All consumers            | RFC 7519                           |
-| `iss` (JWT)            | Issuer URL (tenant-scoped)                                 | All consumers            | RFC 7519                           |
+| `iss` (JWT)            | Issuer of the tenant: `{ISSUER}/{tenantDomain}`            | All consumers            | OIDC Discovery 1.0 §4.3            |
 | `aud` (JWT)            | Audience claim — see [Audience Model](audience-model.md)   | Resource servers         | Token validation                   |
 
 ## Rules

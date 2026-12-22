@@ -39,7 +39,7 @@ The discovery document contains the following fields:
 
 | Field                                   | Type       | Description                                                                                                                                                               |
 |-----------------------------------------|------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `issuer`                                | `string`   | The issuer identifier for this authorization server. All tokens issued by this server will have this value as the `iss` claim.                                            |
+| `issuer`                                | `string`   | The tenant's issuer identifier: the address of this document without `/.well-known/openid-configuration`. All tokens issued by the tenant have this value as `iss`. |
 | `authorization_endpoint`                | `string`   | URL of the OAuth 2.0 authorization endpoint. Clients redirect users here to begin the Authorization Code flow.                                                            |
 | `token_endpoint`                        | `string`   | URL of the OAuth 2.0 token endpoint. Clients exchange authorization codes and refresh tokens here.                                                                        |
 | `userinfo_endpoint`                     | `string`   | URL of the OIDC UserInfo endpoint. Returns claims about the authenticated user when called with a valid access token.                                                     |
@@ -61,7 +61,7 @@ The discovery document contains the following fields:
 
 ```json
 {
-    "issuer": "https://auth.server.com",
+    "issuer": "https://auth.server.com/acme.example.com",
     "authorization_endpoint": "https://auth.server.com/api/oauth/authorize",
     "token_endpoint": "https://auth.server.com/api/oauth/token",
     "userinfo_endpoint": "https://auth.server.com/api/oauth/userinfo",
@@ -125,19 +125,25 @@ endpoints.
 
 ### Tenant-Scoped URL
 
-The URL is prefixed with the tenant domain. Each tenant shares the same authorization server configuration, but the
-`jwks_uri` in the response points to the tenant-specific JWKS endpoint so that resource servers can fetch the correct
-public key for that tenant's tokens.
+The URL is prefixed with the tenant domain, because every tenant is its own issuer: `issuer` is this address without
+`/.well-known/openid-configuration`, which is what OIDC Discovery 1.0 §4.3 and RFC 8414 §3.3 require clients to check.
+All tenants share the same endpoints, but the `jwks_uri` in the response points to the tenant-specific JWKS endpoint so
+that resource servers can fetch the correct public key for that tenant's tokens.
+
+An app client alias (`/{appAlias}/.well-known/openid-configuration`) returns the document of the tenant that owns the
+app. Its `issuer` is the tenant's, so a client that checks the issuer must be configured with the tenant's address.
+
+There is no document at the root: `/.well-known/openid-configuration` answers `404`.
 
 ### Using the Discovery Document
 
-Most OAuth 2.0 / OIDC client libraries support auto-configuration from a discovery URL. Pass the discovery URL to your
-library's initialization method:
+Most OAuth 2.0 / OIDC client libraries support auto-configuration. Pass the tenant's issuer to your library's
+initialization method; the library appends `/.well-known/openid-configuration` itself:
 
 ```javascript
 // Example using a generic OIDC client library
 const client = await OidcClient.discover(
-    'https://auth.server.com/acme.example.com/.well-known/openid-configuration'
+    'https://auth.server.com/acme.example.com'
 );
 ```
 

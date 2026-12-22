@@ -214,7 +214,7 @@ async function getVerificationKey(tenantDomain, kid) {
 
 Because each tenant has its own key pair, a token from one tenant cannot be verified using another tenant's JWKS. Always
 use the JWKS endpoint for the **expected** tenant — the one whose resources are being accessed — not the tenant
-identified in the token's `iss` claim (which is the same for all tenants in the shared-issuer model).
+named in the token's `iss` claim: until the token is verified, that claim is whatever the sender wrote.
 
 See [Resource Server Verification](resource-server-verification.md) for the complete token verification flow, including
 how to check the `tenant_id` claim to prevent cross-tenant token reuse.

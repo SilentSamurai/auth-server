@@ -195,6 +195,7 @@ export class TokenIssuanceService {
         const idToken = await this.idTokenService.generateIdToken({
             user: {id: user.id, email: user.email, name: user.name, verified: user.verified},
             tenantId: tenant.id,
+            tenantDomain: tenant.domain,
             clientId: idTokenClientId,
             // The client resolved from the request's client_id is the ID token's audience
             signingAlgorithm: client.idTokenSignedResponseAlg,
@@ -270,6 +271,7 @@ export class TokenIssuanceService {
         const idToken = await this.idTokenService.generateIdToken({
             user: {id: user.id, email: user.email, name: user.name, verified: user.verified},
             tenantId: tenant.id,
+            tenantDomain: tenant.domain,
             clientId: oauthClientId ?? client.clientId,
             // The client is the ID token's audience; its registration decides the algorithm
             signingAlgorithm: client.idTokenSignedResponseAlg,
@@ -454,6 +456,7 @@ export class TokenIssuanceService {
         const idToken = await this.idTokenService.generateIdToken({
             user: {id: user.id, email: user.email, name: user.name, verified: user.verified},
             tenantId: tenant.id,
+            tenantDomain: tenant.domain,
             clientId: idTokenClientId,
             // The client resolved from the request's client_id is the ID token's audience
             signingAlgorithm: client.idTokenSignedResponseAlg,

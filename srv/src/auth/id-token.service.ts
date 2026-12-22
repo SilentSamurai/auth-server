@@ -5,11 +5,14 @@ import {User} from "../entity/user.entity";
 import {createHash, randomUUID} from "crypto";
 import {ClaimsResolverService} from "./claims-resolver.service";
 import {idTokenAtHashAlgorithm, SigningAlgorithm} from "../core/signing-algorithms";
+import {tenantIssuer} from "../core/tenant-issuer";
 import {OAuthException} from "../exceptions/oauth-exception";
 
 export interface GenerateIdTokenParams {
     user: Pick<User, "id" | "email" | "name" | "verified">;
     tenantId: string;
+    /** Domain of that tenant: the ID token's `iss` is this tenant's issuer */
+    tenantDomain: string;
     clientId: string;
     /** The audience client's id_token_signed_response_alg (OIDC Registration 1.0 §2) */
     signingAlgorithm: SigningAlgorithm;
@@ -51,7 +54,7 @@ export class IdTokenService {
     }
 
     async generateIdToken(params: GenerateIdTokenParams): Promise<string | undefined> {
-        const {user, tenantId, clientId, grantedScopes} = params;
+        const {user, tenantId, tenantDomain, clientId, grantedScopes} = params;
 
         // Return undefined if openid scope is not granted
         if (!grantedScopes.includes("openid")) {
@@ -98,7 +101,7 @@ export class IdTokenService {
 
         try {
             return await this.tokenSigningService.signIdTokenForTenant(tenantId, params.signingAlgorithm, claims, {
-                issuer: this.configService.get("ISSUER"),
+                issuer: tenantIssuer(this.configService.get("ISSUER"), tenantDomain),
                 expiresIn: expirationSeconds,
             });
         } catch (error) {

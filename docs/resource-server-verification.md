@@ -5,12 +5,12 @@ environment.
 
 ## Overview
 
-The Auth Server uses a **shared-issuer model** where all tenants share a single `iss` (issuer) claim value. Tenant
-isolation is enforced through:
+Every tenant is its own issuer: the `iss` claim is `{ISSUER}/{tenantDomain}`. Tenant isolation is enforced through:
 
-1. **Per-tenant RSA key pairs** — Each tenant has its own signing keys with unique `kid` values
-2. **`tenant_id` claim** — Every token contains the UUID of the issuing tenant
-3. **Tenant-scoped JWKS endpoint** — Each tenant's keys are published at a dedicated endpoint
+1. **`iss` claim** — Names the tenant that issued the token
+2. **Per-tenant RSA key pairs** — Each tenant has its own signing keys with unique `kid` values
+3. **`tenant_id` claim** — Every token contains the UUID of the issuing tenant
+4. **Tenant-scoped JWKS endpoint** — Each tenant's keys are published at a dedicated endpoint
 
 Resource servers must verify both the cryptographic signature AND the tenant context to prevent cross-tenant token
 reuse.
@@ -147,7 +147,7 @@ Verify the standard JWT claims:
 |-------|-------------------------------------------------------------|
 | `exp` | Token must not be expired                                   |
 | `nbf` | Token must be valid at current time                         |
-| `iss` | Must match the Auth Server issuer (e.g., `auth.server.com`) |
+| `iss` | Must equal the expected tenant's issuer (e.g., `https://auth.server.com/acme.example.com`) |
 | `aud` | Must include your resource server's audience                |
 
 ### 6. Confirm `tenant_id` Matches Expected Tenant
@@ -205,7 +205,7 @@ async function verifyToken(token, expectedTenantDomain, expectedTenantId) {
 
     const payload = jwt.verify(token, pem, {
         algorithms: ['RS256'],
-        issuer: 'auth.server.com',
+        issuer: `https://auth.server.com/${expectedTenantDomain}`,
     });
 
     // Step 5: Standard claims validated by jwt.verify above
@@ -271,7 +271,8 @@ with only ~1.2 KB: a user with many app-owned roles, a long tenant name or domai
 
 ## Why Tenant-Scoped Verification Matters
 
-In a shared-issuer model, the `iss` claim is identical for all tenants. Without checking `tenant_id`:
+All tenants share one server and, by default, one audience. If a resource server fetches keys for whatever tenant a token
+names, and checks neither `iss` nor `tenant_id` against the tenant it expects:
 
 1. An attacker obtains a valid token for Tenant A
 2. The attacker presents the token to a resource server for Tenant B
@@ -291,7 +292,7 @@ Access tokens are RS256-signed JWTs. The payload contains the following claims:
 
 | Claim | Description                                                                     | Example                                |
 |-------|---------------------------------------------------------------------------------|----------------------------------------|
-| `iss` | Issuer — always the Auth Server domain                                          | `auth.server.com`                      |
+| `iss` | Issuer of the tenant that issued the token, `{ISSUER}/{tenantDomain}`           | `https://auth.server.com/acme.example.com` |
 | `sub` | Subject — user ID (UUID) for user tokens; `oauth` for client_credentials tokens | `550e8400-e29b-41d4-a716-446655440000` |
 | `aud` | Audience — JSON array of intended recipients                                    | `["my-api", "auth.server.com"]`        |
 | `exp` | Expiration time (Unix timestamp)                                                | `1700000000`                           |

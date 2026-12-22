@@ -109,6 +109,13 @@ server {
         proxy_pass ${AUTH_SERVER};
     }
 
+    # Well-known addresses without a tenant do not exist: the backend answers 404.
+    # Without this block they get the SPA's index.html with status 200, which breaks
+    # clients that try such an address first and fall back on an error (RFC 8414 §5).
+    location ^~ /.well-known/ {
+        proxy_pass ${AUTH_SERVER};
+    }
+
     # ------------------------------------------------------------------------
     # Static File Serving (Angular SPA)
     # ------------------------------------------------------------------------

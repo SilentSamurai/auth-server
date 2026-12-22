@@ -40,6 +40,7 @@ import {
     TOKEN_VERIFICATION_SERVICE,
 } from "../core/token-abstraction";
 import {decodeJwtPayload} from "../core/jwt-decode";
+import {tenantIssuer} from "../core/tenant-issuer";
 import {SubscriptionService} from "../services/subscription.service";
 import {ClientService} from "../services/client.service";
 import {Client} from "../entity/client.entity";
@@ -322,7 +323,7 @@ export class AuthService {
         const accessToken = await this.tokenSigningService.signForTenant(
             tenant.id,
             accessTokenPayload.asPlainObject(),
-            {issuer: this.configService.get("ISSUER")},
+            {issuer: tenantIssuer(this.configService.get("ISSUER"), tenant.domain)},
         );
 
         // Return full scopes (including offline_access) for Token_Response scope field
@@ -376,7 +377,7 @@ export class AuthService {
         const accessToken = await this.tokenSigningService.signForTenant(
             issuingTenant.id,
             accessTokenPayload.asPlainObject(),
-            {issuer: this.configService.get("ISSUER")},
+            {issuer: tenantIssuer(this.configService.get("ISSUER"), issuingTenant.domain)},
         );
 
         // Return full scopes (including offline_access) for Token_Response scope field
