@@ -1,4 +1,4 @@
-import {Injectable, InternalServerErrorException, Logger} from '@nestjs/common';
+import {Injectable, Logger} from '@nestjs/common';
 import {InjectRepository} from '@nestjs/typeorm';
 import {Repository} from 'typeorm';
 import {Subscription, SubscriptionStatus} from '../entity/subscription.entity';
@@ -8,6 +8,7 @@ import {User} from "../entity/user.entity";
 import {TenantService} from "./tenant.service";
 import {AppSubscriptionService} from './app-subscription.service';
 import {Permission} from "../auth/auth.decorator";
+import {OAuthException} from "../exceptions/oauth-exception";
 
 const logger = new Logger("SubscriptionService");
 
@@ -90,43 +91,42 @@ export class SubscriptionService {
     /**
      * Resolves subscription tenant ambiguity for a user and a target tenant (app owner).
      * Returns { resolvedTenant } if unambiguous, or { ambiguousTenants: [...] } if ambiguous.
+     * Throws invalid_request if the hint is not one of the user's own subscribed tenants.
      */
     async resolveSubscriptionTenantAmbiguity(permission: Permission, user: User, appOwnerTenant: Tenant, subscriberTenantHint: string | null): Promise<{
         resolvedTenant?: Tenant,
         ambiguousTenants?: Tenant[]
     }> {
-        // Find all userTenants that are subscribed to any of the ownedApps
+        // Find all tenants the user is a member of that are subscribed to any of the ownedApps
+        const userTenants = await this.tenantService.findByMembership(permission, user);
+        const validTenants: Tenant[] = [];
+        for (const t of userTenants) {
+            if (t.id == appOwnerTenant.id) continue;
+            if (await this.canLoginToTenant(t, appOwnerTenant)) {
+                validTenants.push(t)
+            }
+        }
+
         if (subscriberTenantHint) {
-            const resolvedTenant = await this.tenantService.findByDomain(permission, subscriberTenantHint);
-            if (await this.canLoginToTenant(resolvedTenant, appOwnerTenant)) {
-                return {resolvedTenant}
+            // The hint comes from the request, so it may only select one of the user's own tenants.
+            const resolvedTenant = validTenants.find(
+                t => t.domain === subscriberTenantHint || t.id === subscriberTenantHint,
+            );
+            if (!resolvedTenant) {
+                throw OAuthException.invalidRequest('Invalid subscriber_tenant_hint');
             }
-            throw new InternalServerErrorException("subscribedTenant hint did not work");
+            return {resolvedTenant};
+        }
+
+        if (validTenants.length == 0) {
+            // no subscription: provider login, logs into its own tenant
+            return {}
+        } else if (validTenants.length === 1) {
+            // exactly 1 subscription
+            return {resolvedTenant: validTenants[0]};
         } else {
-            // Find all tenants the user is a member of
-            const userTenants = await this.tenantService.findByMembership(permission, user);
-            const validTenants = [];
-            for (const t of userTenants) {
-                if (t.id == appOwnerTenant.id) continue;
-                if (await this.canLoginToTenant(t, appOwnerTenant)) {
-                    validTenants.push(t)
-                }
-            }
-            if (validTenants.length == 0) {
-                // no subscription
-                if (userTenants.length == 0) {
-                    // user do not belong to any tenant
-                    return {}
-                }
-                // provider login, logs into its own tenant
-                return {}
-            } else if (validTenants.length === 1) {
-                // exactly 1 subscription
-                return {resolvedTenant: validTenants[0]};
-            } else {
-                // multiple subscription
-                return {ambiguousTenants: validTenants};
-            }
+            // multiple subscription
+            return {ambiguousTenants: validTenants};
         }
     }
 

@@ -124,7 +124,8 @@ export class TokenIssuanceService {
         // Requirements: 3.1, 3.2, 3.3, 3.4
         const client = await this.resolveClient(tenant, options?.oauthClientId);
 
-        if (isSubscribed) {
+        // A hint always goes through the subscription check, so an invalid one is rejected, not ignored.
+        if (isSubscribed || options?.subscriberTenantHint) {
             return this.issueSubscribedToken(permission, user, tenant, client, options);
         }
 

@@ -1,0 +1,303 @@
+/**
+ * subscriber_tenant_hint on the authorize request.
+ *
+ * A user in several subscriber tenants of an app picks one at login. The pick travels as
+ * subscriber_tenant_hint: authorize → consent → authorize → authorization code → token.
+ * It is a URL parameter, so the user can change it: every step that acts on it must reject
+ * a tenant the user is not a member of, or that is not subscribed.
+ */
+import {createHash} from 'crypto';
+import {v4 as uuid} from 'uuid';
+import {SharedTestFixture} from '../shared-test.fixture';
+import {AuthorizeParams, TokenFixture} from '../token.fixture';
+import {HelperFixture} from '../helper.fixture';
+import {AppClient} from '../api-client/app-client';
+import {AdminTenantClient} from '../api-client/admin-tenant-client';
+import {TenantClient} from '../api-client/tenant-client';
+import {UsersClient} from '../api-client/user-client';
+import {generateAlias} from '../api-client/client';
+
+describe('subscriber_tenant_hint on the authorize request', () => {
+    const PASSWORD = 'TestPassword123!';
+    const CODE_VERIFIER = `tenant-hint-verifier-${uuid()}-${uuid()}`;
+    const CODE_CHALLENGE = createHash('sha256').update(CODE_VERIFIER).digest('base64url');
+
+    let fixture: SharedTestFixture;
+    let tokenFixture: TokenFixture;
+    let adminTenantClient: AdminTenantClient;
+    let usersClient: UsersClient;
+    let redirectUri: string;
+
+    let owner: any;             // owns the app
+    let gondor: any;            // subscribed
+    let rohan: any;             // subscribed
+    let mordor: any;            // subscribed, but no test user is a member
+    let siblingOnly: any;       // subscribed to another app of the same owner only
+    let app: any;
+
+    beforeAll(async () => {
+        fixture = new SharedTestFixture();
+        tokenFixture = new TokenFixture(fixture);
+        redirectUri = `http://localhost:${fixture.webhook.boundPort}`;
+
+        const {accessToken} = await tokenFixture.fetchAccessTokenFlow(
+            'admin@auth.server.com', 'admin9000', 'auth.server.com',
+        );
+        const tenantClient = new TenantClient(fixture, accessToken);
+        const appClient = new AppClient(fixture, accessToken);
+        adminTenantClient = new AdminTenantClient(fixture, accessToken);
+        usersClient = new UsersClient(fixture, accessToken);
+
+        const createTenant = (name: string) => tenantClient.createTenant(name, `${name}-${uuid().slice(0, 8)}.test`);
+        owner = await createTenant('hint-owner');
+        gondor = await createTenant('hint-gondor');
+        rohan = await createTenant('hint-rohan');
+        mordor = await createTenant('hint-mordor');
+        siblingOnly = await createTenant('hint-sibling');
+        await new HelperFixture(fixture, accessToken).enablePasswordGrant(owner.id, owner.domain);
+
+        const createApp = async (name: string) => {
+            const created = await appClient.createApp(owner.id, name, redirectUri, generateAlias(name));
+            await appClient.publishApp(created.id);
+            return created;
+        };
+        app = await createApp(`hint-app-${uuid()}`);
+        const siblingApp = await createApp(`hint-sibling-app-${uuid()}`);
+
+        for (const tenant of [gondor, rohan, mordor]) {
+            await adminTenantClient.subscribeToApp(tenant.id, app.id);
+        }
+        await adminTenantClient.subscribeToApp(siblingOnly.id, siblingApp.id);
+    });
+
+    afterAll(async () => {
+        await fixture.close();
+    });
+
+    async function createMemberOf(...tenants: any[]): Promise<string> {
+        const email = `hint-user-${uuid()}@test.com`;
+        await usersClient.createUser('Hint User', email, PASSWORD);
+        for (const tenant of tenants) {
+            await adminTenantClient.addMembers(tenant.id, [email]);
+        }
+        return email;
+    }
+
+    function authorizeParams(subscriberTenantHint?: string, clientId: string = app.clientId): AuthorizeParams {
+        return {
+            clientId,
+            redirectUri,
+            scope: 'openid profile email',
+            state: 'hint-state',
+            codeChallenge: CODE_CHALLENGE,
+            codeChallengeMethod: 'S256',
+            subscriberTenantHint,
+        };
+    }
+
+    /** Logs in the way the UI does when a tenant was picked. */
+    async function loginPicking(email: string, tenant: any) {
+        const csrf = await tokenFixture.initializeFlow(authorizeParams());
+        const sid = await tokenFixture.login(email, PASSWORD, app.clientId, csrf, tenant.domain);
+        return {sid, flowId: csrf.flowIdCookie};
+    }
+
+    /** Sends the authorize request, approves the consent screen if it comes up, and returns the final redirect. */
+    async function authorize(session: { sid: string; flowId: string }, params: AuthorizeParams): Promise<URL> {
+        const first = await tokenFixture.checkAuthorize(params, session.sid, session.flowId);
+        const url = new URL(first.location);
+        if (url.searchParams.get('view') !== 'consent') {
+            return url;
+        }
+        await tokenFixture.grantConsent(params, session.sid, first.flowIdCookie, url.searchParams.get('csrf_token')!);
+
+        // Continue with the hint the consent screen was given, as the UI does.
+        const second = await tokenFixture.checkAuthorize(
+            {...params, subscriberTenantHint: url.searchParams.get('subscriber_tenant_hint') ?? undefined},
+            session.sid,
+            first.flowIdCookie,
+        );
+        return new URL(second.location);
+    }
+
+    function exchange(code: string, extra: Record<string, string> = {}) {
+        return fixture.getHttpServer()
+            .post('/api/oauth/token')
+            .send({
+                grant_type: 'authorization_code',
+                code,
+                code_verifier: CODE_VERIFIER,
+                client_id: app.clientId,
+                redirect_uri: redirectUri,
+                ...extra,
+            })
+            .set('Accept', 'application/json');
+    }
+
+    function passwordGrant(email: string, hint: string) {
+        return fixture.getHttpServer()
+            .post('/api/oauth/token')
+            .send({
+                grant_type: 'password',
+                username: email,
+                password: PASSWORD,
+                client_id: owner.domain,
+                subscriber_tenant_hint: hint,
+            })
+            .set('Accept', 'application/json');
+    }
+
+    function decode(accessToken: string): any {
+        return fixture.jwtService().decode(accessToken, {json: true});
+    }
+
+    function expectRejectedByAuthorize(redirect: URL) {
+        expect(redirect.origin).toBe(redirectUri);
+        expect(redirect.searchParams.get('error')).toBe('invalid_request');
+        expect(redirect.searchParams.get('error_description')).toBe('Invalid subscriber_tenant_hint');
+        expect(redirect.searchParams.get('state')).toBe('hint-state');
+        expect(redirect.searchParams.has('code')).toBe(false);
+    }
+
+    describe('with the tenant the user picked', () => {
+        it('issues a token for that tenant, through the consent screen', async () => {
+            const email = await createMemberOf(gondor, rohan);
+
+            const csrf = await tokenFixture.initializeFlow(authorizeParams());
+            const login = await fixture.getHttpServer()
+                .post('/api/oauth/login')
+                .send({email, password: PASSWORD, client_id: app.clientId, csrf_token: csrf.csrfToken})
+                .set('Cookie', csrf.flowIdCookie);
+            expect(login.body.requires_tenant_selection).toBe(true);
+            expect(login.body.tenants.map((t: any) => t.domain).sort()).toEqual([gondor.domain, rohan.domain].sort());
+
+            const session = await loginPicking(email, rohan);
+            const consent = new URL((await tokenFixture.checkAuthorize(
+                authorizeParams(rohan.domain), session.sid, session.flowId,
+            )).location);
+            expect(consent.searchParams.get('view')).toBe('consent');
+            expect(consent.searchParams.get('subscriber_tenant_hint')).toBe(rohan.domain);
+
+            const redirect = await authorize(session, authorizeParams(rohan.domain));
+            expect(redirect.searchParams.get('error')).toBeNull();
+
+            const token = await exchange(redirect.searchParams.get('code')!);
+            expect(token.status).toBe(200);
+            const claims = decode(token.body.access_token);
+            expect(claims.tenant.domain).toBe(owner.domain);
+            expect(claims.userTenant.domain).toBe(rohan.domain);
+        });
+
+        it('does not let the token request switch to another tenant', async () => {
+            const email = await createMemberOf(gondor, rohan);
+            const redirect = await authorize(await loginPicking(email, gondor), authorizeParams(gondor.domain));
+
+            const token = await exchange(redirect.searchParams.get('code')!, {subscriber_tenant_hint: mordor.domain});
+
+            expect(token.status).toBe(200);
+            expect(decode(token.body.access_token).userTenant.domain).toBe(gondor.domain);
+        });
+    });
+
+    describe('with a tenant the user may not use', () => {
+        it('rejects a subscriber tenant the user is not a member of', async () => {
+            const email = await createMemberOf(gondor, rohan);
+            const session = await loginPicking(email, gondor);
+
+            expectRejectedByAuthorize(await authorize(session, authorizeParams(mordor.domain)));
+        });
+
+        it('gives the same error for a tenant that does not exist', async () => {
+            const email = await createMemberOf(gondor, rohan);
+            const session = await loginPicking(email, gondor);
+
+            expectRejectedByAuthorize(await authorize(session, authorizeParams('no-such-tenant.test')));
+        });
+
+        it('rejects a tenant of the user that is not subscribed to this app', async () => {
+            const email = await createMemberOf(gondor, siblingOnly);
+            const session = await loginPicking(email, gondor);
+
+            expectRejectedByAuthorize(await authorize(session, authorizeParams(siblingOnly.domain)));
+        });
+
+        it('rejects the code once the user has left the tenant', async () => {
+            const email = await createMemberOf(gondor, rohan);
+            const redirect = await authorize(await loginPicking(email, gondor), authorizeParams(gondor.domain));
+            await adminTenantClient.removeMembers(gondor.id, [email]);
+
+            const token = await exchange(redirect.searchParams.get('code')!);
+
+            expect(token.status).toBe(400);
+            expect(token.body.access_token).toBeUndefined();
+        });
+    });
+
+    // The default client has no App, so authorize cannot check the hint against one; the token endpoint does.
+    describe("with the tenant's default client", () => {
+        async function tokenViaDefaultClient(email: string, hint: string) {
+            const params = {...authorizeParams(hint, owner.domain), redirectUri: undefined};
+            const csrf = await tokenFixture.initializeFlow(params);
+            const sid = await tokenFixture.login(email, PASSWORD, owner.domain, csrf);
+            const {location} = await tokenFixture.checkAuthorize(params, sid, csrf.flowIdCookie);
+            const redirect = new URL(location);
+            return exchange(redirect.searchParams.get('code')!, {
+                client_id: owner.domain,
+                redirect_uri: redirect.origin + redirect.pathname,
+            });
+        }
+
+        it('issues a token for a tenant of the user', async () => {
+            const email = await createMemberOf(gondor, rohan);
+
+            const token = await tokenViaDefaultClient(email, rohan.domain);
+
+            expect(token.status).toBe(200);
+            expect(decode(token.body.access_token).userTenant.domain).toBe(rohan.domain);
+        });
+
+        it('rejects a tenant the user is not a member of', async () => {
+            const email = await createMemberOf(gondor, rohan);
+
+            const token = await tokenViaDefaultClient(email, mordor.domain);
+
+            expect(token.status).toBe(400);
+            expect(token.body.error).toBe('invalid_request');
+        });
+    });
+
+    describe('password grant', () => {
+        it('accepts a tenant of the user', async () => {
+            const email = await createMemberOf(gondor, rohan);
+
+            const token = await passwordGrant(email, rohan.domain);
+
+            expect(token.status).toBe(200);
+            expect(decode(token.body.access_token).userTenant.domain).toBe(rohan.domain);
+        });
+
+        it.each([
+            ['a subscriber tenant the user is not a member of', () => mordor.domain],
+            ['a tenant that does not exist', () => 'no-such-tenant.test'],
+        ])('rejects %s', async (_, hint) => {
+            const email = await createMemberOf(gondor, rohan);
+
+            const token = await passwordGrant(email, hint());
+
+            expect(token.status).toBe(400);
+            expect(token.body).toEqual({
+                error: 'invalid_request',
+                error_description: 'Invalid subscriber_tenant_hint',
+            });
+        });
+
+        it('rejects the hint of a user without any subscriber tenant', async () => {
+            const email = await createMemberOf(owner);
+
+            const token = await passwordGrant(email, mordor.domain);
+
+            expect(token.status).toBe(400);
+            expect(token.body.error).toBe('invalid_request');
+        });
+    });
+});

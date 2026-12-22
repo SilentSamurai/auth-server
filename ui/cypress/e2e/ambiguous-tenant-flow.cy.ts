@@ -3,8 +3,8 @@
  *
  * When a user belongs to multiple tenants and logs in via an external app's
  * /authorize endpoint, the server returns requires_tenant_selection=true.
- * The UI should redirect to /tenant-selection where the user picks a tenant,
- * then complete the OAuth flow with an authentication_code.
+ * The UI shows the tenant selection, where the user picks a tenant. The flow then
+ * completes: the app exchanges its authorization code for a token of that tenant.
  *
  * Setup: creates a test app on Mordor, subscribes Gondor and Rohan to it,
  * and adds the ambiguous user to both Gondor and Rohan.
@@ -117,6 +117,14 @@ describe('Ambiguous Tenant Flow', () => {
         cy.url().should('include', 'ambiguous-tenant-app.html');
         cy.url().should('include', 'code=');
         cy.url().should('include', 'state=');
+
+        // 9. The app exchanges the code and shows a token for the picked tenant. This also keeps
+        // the test from ending while the page is still loading, which makes Cypress skip the
+        // next test (the Gondor cleanup).
+        cy.get('#login-btn', {timeout: 10000}).should('have.text', 'Logged In');
+        cy.get('#decodedToken').should(($token) => {
+            expect(JSON.parse($token.text()).payload.userTenant.domain).to.equal(TENANTS.gondor.domain);
+        });
     });
 
     // Cleanup: unsubscribe Gondor from the test app

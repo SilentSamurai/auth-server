@@ -117,6 +117,23 @@ export class AuthorizeController {
                     userId: session.userId,
                     correlationId: '',
                 });
+
+                // Login checks the tenant the user picked, but the user can change it in this URL.
+                // Only App clients have subscribers of their own. For other clients the token
+                // endpoint checks the hint against all apps of the client's tenant.
+                if (validated.subscriberTenantHint) {
+                    const isValidHint = await this.tenantAmbiguityService.validateHint(
+                        session.userId, client.clientId, validated.subscriberTenantHint,
+                    );
+                    if (!isValidHint) {
+                        logger.warn(`Rejected subscriber_tenant_hint for user ${session.userId} and client ${client.clientId}`);
+                        return this.sessionHelper.redirectWithError(
+                            res, validated.redirectUri,
+                            'invalid_request', 'Invalid subscriber_tenant_hint',
+                            validated.state,
+                        );
+                    }
+                }
             }
 
             const resolvedScopes = this.scopeResolverService.resolveScopes(
