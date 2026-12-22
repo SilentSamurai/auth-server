@@ -2,8 +2,6 @@ import {Body, Controller, Get, HttpCode, Param, Post} from "@nestjs/common";
 import {InjectRepository} from "@nestjs/typeorm";
 import {IsNull, Repository} from "typeorm";
 import {LoginSession} from "../src/entity/login-session.entity";
-import {RefreshToken} from "../src/entity/refresh-token.entity";
-import {hashToken} from "../src/auth/refresh-token.service";
 import {AuthCode} from "../src/entity/auth_code.entity";
 import {User} from "../src/entity/user.entity";
 import {Tenant} from "../src/entity/tenant.entity";
@@ -20,8 +18,6 @@ import {Tenant} from "../src/entity/tenant.entity";
 export class TestUtilsController {
 
     constructor(
-        @InjectRepository(RefreshToken)
-        private readonly refreshTokenRepo: Repository<RefreshToken>,
         @InjectRepository(LoginSession)
         private readonly loginSessionRepo: Repository<LoginSession>,
         @InjectRepository(AuthCode)
@@ -206,20 +202,5 @@ export class TestUtilsController {
     @Get("auth-codes/:code")
     async getAuthCode(@Param("code") code: string): Promise<AuthCode | null> {
         return this.authCodeRepo.findOne({where: {code}});
-    }
-
-    /**
-     * Clear the subscriber tenant recorded on a refresh token, the way tokens
-     * issued before the subscriber_tenant_id column existed look.
-     * Returns the value it had.
-     */
-    @Post("refresh-tokens/clear-subscriber-tenant")
-    @HttpCode(200)
-    async clearRefreshTokenSubscriberTenant(
-        @Body() body: { refreshToken: string },
-    ): Promise<{ previous: string | null }> {
-        const record = await this.refreshTokenRepo.findOneByOrFail({tokenHash: hashToken(body.refreshToken)});
-        await this.refreshTokenRepo.update({id: record.id}, {subscriberTenantId: null});
-        return {previous: record.subscriberTenantId};
     }
 }
