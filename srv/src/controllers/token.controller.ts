@@ -276,7 +276,7 @@ export class TokenController {
 
         return this.tokenIssuanceService.refreshToken(
             body.refresh_token,
-            client.clientId,
+            client,
             body.scope,
             resource,
             body.client_id,
