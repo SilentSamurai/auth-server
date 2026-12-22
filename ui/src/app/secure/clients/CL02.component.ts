@@ -109,6 +109,9 @@ import {EditClientComponent} from './dialogs/edit-client.component';
                         <app-attribute label="Token Endpoint Auth Method">
                             {{ client.tokenEndpointAuthMethod }}
                         </app-attribute>
+                        <app-attribute label="ID Token Signing Algorithm">
+                            <span id="CLIENT_ID_TOKEN_ALGORITHM">{{ client.idTokenSignedResponseAlg }}</span>
+                        </app-attribute>
                         <app-attribute label="Require PKCE">
                             {{ client.requirePkce ? 'Yes' : 'No' }}
                         </app-attribute>

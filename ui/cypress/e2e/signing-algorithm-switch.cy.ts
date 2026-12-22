@@ -1,7 +1,7 @@
 /**
  * Switching a tenant's token signing algorithm — E2E
  *
- * For each algorithm a tenant can opt into (ES256, EdDSA, ML-DSA-44/65/87):
+ * For each algorithm a tenant can opt into (ES256, Ed25519, ML-DSA-44/65/87):
  *
  *   1. A tenant admin logs in through the login page. The tenant is new, so its
  *      access and ID tokens are RS256.
@@ -40,7 +40,7 @@ function toBase64Url(bytes: Uint8Array): string {
     return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-const ALGORITHMS = ['ES256', 'EdDSA', 'ML-DSA-44', 'ML-DSA-65', 'ML-DSA-87'];
+const ALGORITHMS = ['ES256', 'Ed25519', 'ML-DSA-44', 'ML-DSA-65', 'ML-DSA-87'];
 
 describe('Switching a tenant\'s token signing algorithm', () => {
 

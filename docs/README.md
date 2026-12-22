@@ -10,7 +10,7 @@ deployments. It handles user authentication, token issuance, and authorization f
 servers.
 
 **Post-quantum ready.** Tokens can be signed with the post-quantum ML-DSA algorithms (ML-DSA-44, ML-DSA-65 and
-ML-DSA-87; FIPS 204, JOSE names from RFC 9964) as well as the classical RS256, ES256 and EdDSA. See
+ML-DSA-87; FIPS 204, JOSE names from RFC 9964) as well as the classical RS256, ES256 and Ed25519. See
 [Token Signing Algorithms](#token-signing-algorithms).
 
 ## OAuth 2.0 Grant Types
@@ -52,7 +52,7 @@ resource servers keep working unchanged.
 |---------------------------------------|-----------------------------|-------------|-------------------|
 | `RS256`                               | RSA (default)               | `RSA`       | ~1.1 KB           |
 | `ES256`                               | ECDSA P-256                 | `EC`        | ~0.8 KB           |
-| `EdDSA`                               | Ed25519                     | `OKP`       | ~0.8 KB           |
+| `Ed25519`                             | Edwards curve               | `OKP`       | ~0.8 KB           |
 | `ML-DSA-44` / `ML-DSA-65` / `ML-DSA-87` | Post-quantum (FIPS 204, RFC 9964) | `AKP` | ~3.9 / ~5.1 / ~6.9 KB |
 
 - **Per tenant.** A super admin picks the algorithm when rotating a tenant's keys (admin UI or
@@ -70,7 +70,7 @@ Auth Server is built for multi-tenancy from the ground up. Each tenant is a full
 
 - **Domain-based isolation**: Every tenant has its own domain (e.g., `acme.example.com`). All OAuth/OIDC endpoints are
   scoped to the tenant domain, so tokens issued for one tenant cannot be used with another.
-- **Per-tenant signing keys**: Each tenant has its own signing keys (RS256, plus ES256, EdDSA or post-quantum ML-DSA
+- **Per-tenant signing keys**: Each tenant has its own signing keys (RS256, plus ES256, Ed25519 or post-quantum ML-DSA
   when the tenant opts in). The JWKS endpoint exposes only that tenant's public keys.
 - **Independent user base**: Users, credentials, and roles are managed per tenant. A user can be a member of multiple
   tenants with different roles in each.

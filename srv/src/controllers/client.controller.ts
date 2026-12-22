@@ -15,7 +15,7 @@ import {ClientService} from '../services/client.service';
 import {schemaPipe} from '../validation/validation.pipe';
 import {CurrentPermission, CurrentTenantId, Permission} from '../auth/auth.decorator';
 import * as yup from 'yup';
-import {SigningAlgorithm, SUPPORTED_SIGNING_ALGORITHMS} from '../core/signing-algorithms';
+import {SELECTABLE_SIGNING_ALGORITHMS, SigningAlgorithm, SUPPORTED_SIGNING_ALGORITHMS} from '../core/signing-algorithms';
 
 const aliasSchema = yup.string()
     .required('alias is required')
@@ -33,7 +33,7 @@ const aliasUpdateSchema = yup.string()
  */
 const idTokenSignedResponseAlgSchema = yup.string().strict(true).oneOf(
     [...SUPPORTED_SIGNING_ALGORITHMS],
-    `idTokenSignedResponseAlg must be one of: ${SUPPORTED_SIGNING_ALGORITHMS.join(', ')}`,
+    `idTokenSignedResponseAlg must be one of: ${SELECTABLE_SIGNING_ALGORITHMS.join(', ')}`,
 );
 
 const CreateClientSchema = yup.object().shape({

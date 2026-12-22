@@ -17,6 +17,8 @@ export const HS256_TOKEN_GENERATOR = Symbol("HS256_TOKEN_GENERATOR");
 export const ES256_TOKEN_GENERATOR = Symbol("ES256_TOKEN_GENERATOR");
 export const PS256_TOKEN_GENERATOR = Symbol("PS256_TOKEN_GENERATOR");
 /** node:crypto compact JWS (NodeCryptoJwsTokenGenerator), one instance per algorithm */
+export const ED25519_TOKEN_GENERATOR = Symbol("ED25519_TOKEN_GENERATOR");
+/** Same signature as Ed25519 under its deprecated JOSE name (RFC 9864 §4.1.2) */
 export const EDDSA_TOKEN_GENERATOR = Symbol("EDDSA_TOKEN_GENERATOR");
 export const ML_DSA_44_TOKEN_GENERATOR = Symbol("ML_DSA_44_TOKEN_GENERATOR");
 export const ML_DSA_65_TOKEN_GENERATOR = Symbol("ML_DSA_65_TOKEN_GENERATOR");

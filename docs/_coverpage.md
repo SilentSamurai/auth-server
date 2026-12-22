@@ -8,7 +8,7 @@
 
 - Simple and lightweight
 - Post-quantum ready: ML-DSA token signing (FIPS 204, RFC 9964)
-- RS256, ES256 and EdDSA signing, chosen per tenant
+- RS256, ES256 and Ed25519 signing, chosen per tenant
 - Tenant Based
 
 [Getting Started](/README.md)

@@ -307,10 +307,11 @@ It defaults to `RS256`, which every relying party supports and expects when it r
 - The client's ID tokens are signed with the tenant's current key of that algorithm, from the token endpoint for the
   `authorization_code` and `refresh_token` grants alike. The key is published in the tenant's JWKS.
 - `at_hash` uses the hash of the ID token's `alg` (OIDC Core 1.0 §3.1.3.6): SHA-256 for `RS256` and `ES256`, SHA-512
-  for `EdDSA` (Ed25519; JWA defines no hash for EdDSA, and RP libraries such as oauth4webapi use SHA-512). ML-DSA has no
+  for `Ed25519` (no specification names one; RP libraries such as oauth4webapi use SHA-512). ML-DSA has no
   defined hash, so ML-DSA ID tokens carry no `at_hash`; the claim is optional for ID tokens from the token endpoint.
 - An `id_token_hint` (authorize and logout) is accepted only if it is signed with `RS256` or the client's registered
   algorithm.
 - While a client uses the tenant's algorithm for its ID tokens, a key rotation that changes the tenant's algorithm is
   refused with `409`; set the client back to `RS256` first.
+- Both client screens (tenant and super-admin) show the algorithm and change it in the Create and Edit dialogs.
 - The tenant's discovery document lists these algorithms in `id_token_signing_alg_values_supported`.

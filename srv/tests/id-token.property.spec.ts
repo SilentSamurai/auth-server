@@ -71,6 +71,7 @@ beforeAll(() => {
     const tokenSigningService = new TokenSigningService(
         new RS256TokenGenerator(configService),
         new ES256TokenGenerator(configService),
+        new NodeCryptoJwsTokenGenerator(configService, 'Ed25519'),
         new NodeCryptoJwsTokenGenerator(configService, 'EdDSA'),
         new NodeCryptoJwsTokenGenerator(configService, 'ML-DSA-44'),
         new NodeCryptoJwsTokenGenerator(configService, 'ML-DSA-65'),

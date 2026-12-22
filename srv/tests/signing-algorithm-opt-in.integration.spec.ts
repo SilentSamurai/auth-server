@@ -8,7 +8,7 @@ import {AdminTenantClient} from "./api-client/admin-tenant-client";
 
 /**
  * Integration tests for opt-in access-token signing algorithms:
- * ES256 / EdDSA (classical, PR 3) and ML-DSA-44 / ML-DSA-65 / ML-DSA-87
+ * ES256 / Ed25519 (classical, PR 3) and ML-DSA-44 / ML-DSA-65 / ML-DSA-87
  * (post-quantum, FIPS 204 / RFC 9964, PR 4).
  *
  * A tenant opts in by rotating its keys with an `algorithm`
@@ -25,7 +25,7 @@ import {AdminTenantClient} from "./api-client/admin-tenant-client";
  *
  * Every tenant here is created by this suite, so nothing is shared with other suites.
  */
-describe('Opt-in ES256 / EdDSA / ML-DSA token signing', () => {
+describe('Opt-in ES256 / Ed25519 / ML-DSA token signing', () => {
     let app: SharedTestFixture;
     let tokenFixture: TokenFixture;
     let adminAccessToken: string;
@@ -37,7 +37,7 @@ describe('Opt-in ES256 / EdDSA / ML-DSA token signing', () => {
     const REDIRECT_URI = 'https://signing-opt-in.example.com/callback';
     const CODE_VERIFIER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq';
 
-    const ALL_ALGORITHMS = ['RS256', 'ES256', 'EdDSA', 'ML-DSA-44', 'ML-DSA-65', 'ML-DSA-87'];
+    const ALL_ALGORITHMS = ['RS256', 'ES256', 'Ed25519', 'EdDSA', 'ML-DSA-44', 'ML-DSA-65', 'ML-DSA-87'];
 
     /**
      * nginx / ingress-nginx `large_client_header_buffers` defaults to `4 8k`:
@@ -175,7 +175,7 @@ describe('Opt-in ES256 / EdDSA / ML-DSA token signing', () => {
                 return verifySignature('sha256', data, key, sig);
             case 'ES256':
                 return verifySignature('sha256', data, {key, dsaEncoding: 'ieee-p1363'}, sig);
-            case 'EdDSA':
+            case 'Ed25519':
             case 'ML-DSA-44':
             case 'ML-DSA-65':
             case 'ML-DSA-87':
@@ -197,7 +197,7 @@ describe('Opt-in ES256 / EdDSA / ML-DSA token signing', () => {
      */
     describe.each([
         {algorithm: 'ES256', jwk: {kty: 'EC', crv: 'P-256'}, maxTokenLength: 2 * 1024},
-        {algorithm: 'EdDSA', jwk: {kty: 'OKP', crv: 'Ed25519'}, maxTokenLength: 2 * 1024},
+        {algorithm: 'Ed25519', jwk: {kty: 'OKP', crv: 'Ed25519'}, maxTokenLength: 2 * 1024},
         // RFC 9964 AKP keys: raw public key in `pub` (FIPS 204 sizes), `alg` required
         {algorithm: 'ML-DSA-44', jwk: {kty: 'AKP'}, publicKeyBytes: 1312, maxTokenLength: 5 * 1024},
         {algorithm: 'ML-DSA-65', jwk: {kty: 'AKP'}, publicKeyBytes: 1952, maxTokenLength: 6 * 1024},
@@ -291,7 +291,7 @@ describe('Opt-in ES256 / EdDSA / ML-DSA token signing', () => {
     // ─── ID tokens stay RS256 for clients that register nothing ───
 
     describe.each([
-        {algorithm: 'EdDSA', suffix: 'ed'},
+        {algorithm: 'Ed25519', suffix: 'ed'},
         // ML-DSA-87: the largest signature, so also the worst case for the size budget
         {algorithm: 'ML-DSA-87', suffix: 'pq'},
     ])('ID tokens of a tenant opted into $algorithm', ({algorithm, suffix}) => {
@@ -450,19 +450,19 @@ describe('Opt-in ES256 / EdDSA / ML-DSA token signing', () => {
 
         it('does not deactivate keys inside the overlap window when an opted-in tenant rotates again', async () => {
             const tenant = await createTenantWithClient('again');
-            expect2xx(await rotateKeys(tenant.id, {algorithm: 'EdDSA'}));
+            expect2xx(await rotateKeys(tenant.id, {algorithm: 'Ed25519'}));
             const firstToken = await issueClientCredentialsToken(tenant);
             const previouslyCurrentKids = (await currentKeys(tenant.id)).map((key: any) => key.kid);
             expect(previouslyCurrentKids.length).toEqual(2);
 
-            // Each rotation of an opted-in tenant creates two keys (RS256 + EdDSA);
+            // Each rotation of an opted-in tenant creates two keys (RS256 + Ed25519);
             // the max-active-keys cap applies per algorithm, so nothing in the
             // overlap window is dropped.
-            expect2xx(await rotateKeys(tenant.id, {algorithm: 'EdDSA'}));
+            expect2xx(await rotateKeys(tenant.id, {algorithm: 'Ed25519'}));
             const secondToken = await issueClientCredentialsToken(tenant);
             expect(decodeJwtHeader(secondToken).kid).not.toEqual(decodeJwtHeader(firstToken).kid);
 
-            // Both superseded keys (RS256 for ID tokens, EdDSA for access tokens)
+            // Both superseded keys (RS256 for ID tokens, Ed25519 for access tokens)
             // are still published.
             const publishedKids = (await fetchJwks(tenant.domain)).keys.map((key: any) => key.kid);
             for (const kid of previouslyCurrentKids) {
@@ -476,7 +476,7 @@ describe('Opt-in ES256 / EdDSA / ML-DSA token signing', () => {
             const tenant = await createTenantWithClient('bad');
             const before = (await currentKeys(tenant.id)).map((key: any) => key.kid);
 
-            for (const algorithm of ['HS256', 'none', 'PS256', 'ml-dsa-65', 'ML-DSA-128', 'SLH-DSA-SHA2-128s', 'rs256', 256]) {
+            for (const algorithm of ['HS256', 'none', 'EdDSA', 'PS256', 'ml-dsa-65', 'ML-DSA-128', 'SLH-DSA-SHA2-128s', 'rs256', 256]) {
                 const res = await rotateKeys(tenant.id, {algorithm});
                 expect(res.status).toEqual(400);
             }

@@ -20,13 +20,15 @@ import {AdminTenantClient} from "./api-client/admin-tenant-client";
  *    §2 `id_token_signed_response_alg`): RS256 (the default) or its tenant's
  *    algorithm, the only ones the tenant has current keys for. Its ID tokens
  *    are signed with the tenant's current key of that algorithm, `at_hash` is
- *    hashed per the algorithm (SHA-256 for RS256/ES256, SHA-512 for EdDSA,
+ *    hashed per the algorithm (SHA-256 for RS256/ES256, SHA-512 for Ed25519,
  *    absent for ML-DSA, which has no defined hash), and `id_token_hint` is
  *    accepted only in the algorithms that client's ID tokens use.
  * 3. Discovery advertises the ID token algorithms a client of the tenant can
  *    get: ["RS256"] or ["RS256", <tenant algorithm>].
  * 4. A rotation to another algorithm is refused (409) while a client of the
  *    tenant registered the current one for its ID tokens.
+ * 5. "EdDSA" is the deprecated name of Ed25519 (RFC 9864). No tenant can switch
+ *    to it; a tenant already on it keeps working until it switches to Ed25519.
  */
 
 const PASSWORD = 'admin9000';
@@ -92,6 +94,7 @@ function verifiesOffline(token: string, jwk: Jwk): boolean {
             return verifySignature('sha256', data, key, sig);
         case 'ES256':
             return verifySignature('sha256', data, {key, dsaEncoding: 'ieee-p1363'}, sig);
+        case 'Ed25519':
         case 'EdDSA':
         case 'ML-DSA-44':
         case 'ML-DSA-65':
@@ -110,13 +113,13 @@ function atHash(accessToken: string, hash: 'sha256' | 'sha512'): string {
 
 /**
  * Each algorithm a client can register, with the hash its at_hash uses:
- * SHA-256 for ES256 (RFC 7518 §3.4), SHA-512 for EdDSA (Ed25519 hashes with
+ * SHA-256 for ES256 (RFC 7518 §3.4), SHA-512 for Ed25519 (it hashes with
  * SHA-512; what RP libraries such as oauth4webapi use), none for ML-DSA (no
  * specification defines one; at_hash is OPTIONAL from the token endpoint).
  */
 const CLIENT_ID_TOKEN_ALGORITHMS: Array<{ algorithm: string; atHash: 'sha256' | 'sha512' | null }> = [
     {algorithm: 'ES256', atHash: 'sha256'},
-    {algorithm: 'EdDSA', atHash: 'sha512'},
+    {algorithm: 'Ed25519', atHash: 'sha512'},
     {algorithm: 'ML-DSA-65', atHash: null},
 ];
 
@@ -351,11 +354,11 @@ describe('Tenant signing algorithm and client ID token algorithm', () => {
         });
 
         it('keeps the stored algorithm when a rotation is rejected', async () => {
-            expect2xx(await rotateKeys(tenant.id, {algorithm: 'EdDSA'}));
-            for (const algorithm of ['HS256', 'none', 'ml-dsa-65', '', null, 256]) {
+            expect2xx(await rotateKeys(tenant.id, {algorithm: 'Ed25519'}));
+            for (const algorithm of ['HS256', 'none', 'EdDSA', 'ml-dsa-65', '', null, 256]) {
                 expect((await rotateKeys(tenant.id, {algorithm})).status).toEqual(400);
             }
-            expect(await storedAlgorithm(tenant.id)).toEqual('EdDSA');
+            expect(await storedAlgorithm(tenant.id)).toEqual('Ed25519');
         });
 
         it('cannot be changed by a tenant update', async () => {
@@ -364,8 +367,8 @@ describe('Tenant signing algorithm and client ID token algorithm', () => {
                 .set('Authorization', `Bearer ${adminAccessToken}`)
                 .set('Accept', 'application/json')
                 .send({name: 'tsa-persist-2', signingAlgorithm: 'ML-DSA-87'}));
-            expect(await storedAlgorithm(tenant.id)).toEqual('EdDSA');
-            expect(sorted((await currentKeys(tenant.id)).map((key) => key.algorithm))).toEqual(['EdDSA', 'RS256']);
+            expect(await storedAlgorithm(tenant.id)).toEqual('Ed25519');
+            expect(sorted((await currentKeys(tenant.id)).map((key) => key.algorithm))).toEqual(['Ed25519', 'RS256']);
         });
     });
 
@@ -460,7 +463,7 @@ describe('Tenant signing algorithm and client ID token algorithm', () => {
             expect(await discoveredIdTokenAlgorithms(rs256Tenant.domain)).toEqual(['RS256']);
         });
 
-        it.each(['ES256', 'EdDSA', 'ML-DSA-65'])('rejects %s for a tenant without a current key of it', async (algorithm) => {
+        it.each(['ES256', 'Ed25519', 'ML-DSA-65'])('rejects %s for a tenant without a current key of it', async (algorithm) => {
             const res = await createClient(rs256Tenant, {idTokenSignedResponseAlg: algorithm});
             expect(res.status).toEqual(400);
             expect(res.body.message).toContain(algorithm);
@@ -486,7 +489,7 @@ describe('Tenant signing algorithm and client ID token algorithm', () => {
             expect2xx(await updateClient(clientId, {idTokenSignedResponseAlg: 'ES256'}));
             expect((await clientApi.getClient(clientId)).idTokenSignedResponseAlg).toEqual('ES256');
 
-            for (const algorithm of ['EdDSA', 'ML-DSA-44', 'none', 'HS256']) {
+            for (const algorithm of ['Ed25519', 'ML-DSA-44', 'none', 'HS256']) {
                 expect((await updateClient(clientId, {idTokenSignedResponseAlg: algorithm})).status).toEqual(400);
             }
             expect((await clientApi.getClient(clientId)).idTokenSignedResponseAlg).toEqual('ES256');
@@ -583,6 +586,83 @@ describe('Tenant signing algorithm and client ID token algorithm', () => {
                 .get(`/api/oauth/logout?client_id=${rp.clientId}&id_token_hint=${encodeURIComponent(tokens.access_token)}`)
                 .redirects(0);
             expect(res.status).toEqual(400);
+        });
+    });
+
+    // ─── 5. Tenants already on the deprecated EdDSA name ───
+
+    describe('tenant already on the deprecated EdDSA name', () => {
+        let tenant: TestTenant;
+        let rp: TestRp;
+        let eddsaAccessToken: string;
+
+        async function protectedStatus(accessToken: string): Promise<number> {
+            return (await app.getHttpServer()
+                .get('/api/tenant/my/info')
+                .set('Authorization', `Bearer ${accessToken}`)
+                .set('Accept', 'application/json')).status;
+        }
+
+        beforeAll(async () => {
+            tenant = await createTenant('legacy');
+            expect2xx(await app.getHttpServer()
+                .post(`/api/test-utils/tenants/${tenant.id}/signing-algorithm`)
+                .send({algorithm: 'EdDSA'}));
+            expect2xx(await rotateKeys(tenant.id));
+            rp = await addRp(tenant, 'EdDSA');
+        });
+
+        it('keeps signing and publishing with EdDSA', async () => {
+            const key = await currentKey(tenant.id, 'EdDSA');
+            const jwk = await jwkFor(tenant.domain, key.kid);
+            expect(jwk).toMatchObject({kty: 'OKP', crv: 'Ed25519', alg: 'EdDSA'});
+            expect(await discoveredIdTokenAlgorithms(tenant.domain)).toEqual(['RS256', 'EdDSA']);
+
+            const tokens = await codeFlowTokens(rp);
+            eddsaAccessToken = tokens.access_token;
+            for (const token of [tokens.access_token, tokens.id_token!]) {
+                expect(decodeHeader(token)).toMatchObject({alg: 'EdDSA', kid: key.kid});
+                expect(verifiesOffline(token, jwk)).toBe(true);
+            }
+            expect(decodePayload(tokens.id_token!).at_hash).toEqual(atHash(tokens.access_token, 'sha512'));
+            expect(await protectedStatus(eddsaAccessToken)).toEqual(200);
+        });
+
+        it.each([
+            ['without an algorithm', undefined],
+            ['naming EdDSA', {algorithm: 'EdDSA'}],
+        ])('stays on EdDSA after a rotation %s', async (_label, body) => {
+            expect2xx(await rotateKeys(tenant.id, body));
+            expect(await storedAlgorithm(tenant.id)).toEqual('EdDSA');
+            expect(sorted((await currentKeys(tenant.id)).map((key) => key.algorithm))).toEqual(['EdDSA', 'RS256']);
+        });
+
+        it('switches to Ed25519 once no client uses EdDSA; EdDSA tokens keep verifying', async () => {
+            expect((await rotateKeys(tenant.id, {algorithm: 'Ed25519'})).status).toEqual(409);
+            expect2xx(await updateClient(rp.clientId, {idTokenSignedResponseAlg: 'RS256'}));
+            expect2xx(await rotateKeys(tenant.id, {algorithm: 'Ed25519'}));
+            expect2xx(await updateClient(rp.clientId, {idTokenSignedResponseAlg: 'Ed25519'}));
+
+            const key = await currentKey(tenant.id, 'Ed25519');
+            const jwk = await jwkFor(tenant.domain, key.kid);
+            expect(jwk).toMatchObject({kty: 'OKP', crv: 'Ed25519', alg: 'Ed25519'});
+            const tokens = await codeFlowTokens(rp);
+            for (const token of [tokens.access_token, tokens.id_token!]) {
+                expect(decodeHeader(token)).toMatchObject({alg: 'Ed25519', kid: key.kid});
+                expect(verifiesOffline(token, jwk)).toBe(true);
+            }
+
+            // The superseded key keeps its own name, so its tokens stay valid
+            expect(await protectedStatus(eddsaAccessToken)).toEqual(200);
+            expect(await protectedStatus(tokens.access_token)).toEqual(200);
+        });
+
+        it('cannot go back to EdDSA', async () => {
+            const res = await rotateKeys(tenant.id, {algorithm: 'EdDSA'});
+            expect(res.status).toEqual(400);
+            expect(res.body.message).toContain('Ed25519');
+            expect(await storedAlgorithm(tenant.id)).toEqual('Ed25519');
+            expect((await updateClient(rp.clientId, {idTokenSignedResponseAlg: 'EdDSA'})).status).toEqual(400);
         });
     });
 });

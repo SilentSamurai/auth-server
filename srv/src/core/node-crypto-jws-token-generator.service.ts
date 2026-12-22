@@ -6,8 +6,9 @@ import {Environment} from "../config/environment.service";
 import {TokenService} from "./token-abstraction";
 import {NODE_CRYPTO_JWS_KEY_TYPES, NodeCryptoJwsAlgorithm} from "./signing-algorithms";
 
-/** Key names used in error messages (the JOSE name for EdDSA is not the curve's). */
+/** Key names used in error messages (the deprecated JOSE name EdDSA is not the curve's). */
 const KEY_LABELS: Readonly<Record<NodeCryptoJwsAlgorithm, string>> = {
+    "Ed25519": "Ed25519",
     "EdDSA": "Ed25519",
     "ML-DSA-44": "ML-DSA-44",
     "ML-DSA-65": "ML-DSA-65",
@@ -39,7 +40,7 @@ function timespan(time: string | number, timestamp: number): number | undefined 
 /**
  * Compact JWS signer/verifier on node:crypto for the JOSE algorithms that
  * jsonwebtoken (used by the RS256/ES256 generators) does not implement:
- * - EdDSA with Ed25519 (RFC 8037)
+ * - Ed25519 (RFC 9864), also under its deprecated name EdDSA (RFC 8037)
  * - ML-DSA-44 / ML-DSA-65 / ML-DSA-87 (FIPS 204, RFC 9964)
  *
  * One instance serves exactly one `alg`. The signature is over the ASCII
@@ -53,7 +54,7 @@ function timespan(time: string | number, timestamp: number): number | undefined 
  * ignoreNotBefore / clockTolerance.
  *
  * Not a Nest injectable: CoreModule provides one instance per algorithm
- * (EDDSA_TOKEN_GENERATOR, ML_DSA_44/65/87_TOKEN_GENERATOR).
+ * (ED25519_TOKEN_GENERATOR, EDDSA_TOKEN_GENERATOR, ML_DSA_44/65/87_TOKEN_GENERATOR).
  */
 export class NodeCryptoJwsTokenGenerator implements TokenService {
     private readonly keyType: string;

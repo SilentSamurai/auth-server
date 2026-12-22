@@ -49,6 +49,7 @@ describe('TokenVerificationService', () => {
             signingKeyProvider,
             rs256,
             new ES256TokenGenerator(config),
+            new NodeCryptoJwsTokenGenerator(config, 'Ed25519'),
             new NodeCryptoJwsTokenGenerator(config, 'EdDSA'),
             new NodeCryptoJwsTokenGenerator(config, 'ML-DSA-44'),
             new NodeCryptoJwsTokenGenerator(config, 'ML-DSA-65'),

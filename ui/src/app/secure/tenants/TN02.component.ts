@@ -823,7 +823,7 @@ export class TN02Component implements OnInit {
             client: any;
             clientSecret: string | null
         }>(CreateClientComponent, {
-            initData: {tenantId: this.tenant_id}
+            initData: {tenantId: this.tenant_id, tenantSigningAlgorithm: this.tenant.signingAlgorithm}
         });
         if (result.is_ok()) {
             const data = result.data;

@@ -13,6 +13,7 @@ import {AmbiguousClientIdException} from '../exceptions/ambiguous-client-id.exce
 import {OAuthException} from '../exceptions/oauth-exception';
 import {
     DEFAULT_ID_TOKEN_SIGNING_ALGORITHM,
+    DEPRECATED_SIGNING_ALGORITHMS,
     idTokenSigningAlgorithmsForTenant,
     SigningAlgorithm,
 } from '../core/signing-algorithms';
@@ -377,7 +378,7 @@ export class ClientService {
             throw new BadRequestException(
                 `idTokenSignedResponseAlg ${algorithm} is not available for tenant ${tenant.domain}: ` +
                 `it has signing keys for ${available.join(' and ')}. ` +
-                `Rotate the tenant's keys to ${algorithm} first.`,
+                `Rotate the tenant's keys to ${DEPRECATED_SIGNING_ALGORITHMS[algorithm] ?? algorithm} first.`,
             );
         }
     }

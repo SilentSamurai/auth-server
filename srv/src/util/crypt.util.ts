@@ -62,6 +62,7 @@ export class CryptUtil {
                     algorithm,
                 };
             }
+            case "Ed25519":
             case "EdDSA": {
                 const pair = generateKeyPairSync("ed25519", {
                     publicKeyEncoding: SPKI_PEM,

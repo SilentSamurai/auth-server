@@ -44,7 +44,7 @@ const kid = header.kid;
 const alg = header.alg; // "RS256" by default; must equal the matching JWK's alg
 ```
 
-> Access tokens are `RS256` unless the tenant opted into `ES256`, `EdDSA` or post-quantum `ML-DSA-44` / `ML-DSA-65` /
+> Access tokens are `RS256` unless the tenant opted into `ES256`, `Ed25519` or post-quantum `ML-DSA-44` / `ML-DSA-65` /
 > `ML-DSA-87`. The examples below use `RS256`; for an opted-in tenant, verify with the JWK's `alg` (see
 > [Opted-in algorithms](#opted-in-algorithms-es256-eddsa-ml-dsa)) and reject the token if its header `alg` differs from
 > the JWK's `alg`. ML-DSA tokens are several KB — see [Token Size](#token-size).
@@ -103,9 +103,9 @@ const pem = keyObject.export({type: 'spki', format: 'pem'});
 const payload = jwt.verify(token, pem, {algorithms: ['RS256']});
 ```
 
-#### Opted-in algorithms (ES256, EdDSA, ML-DSA)
+#### Opted-in algorithms (ES256, Ed25519, ML-DSA)
 
-`jsonwebtoken` verifies `RS256` and `ES256`, but neither `EdDSA` (RFC 8037) nor ML-DSA (RFC 9964). Use a JOSE library
+`jsonwebtoken` verifies `RS256` and `ES256`, but neither `Ed25519` (RFC 9864) nor ML-DSA (RFC 9964). Use a JOSE library
 that implements them, or `node:crypto` on Node.js 24 with OpenSSL 3.5 (the version in this repo's `.nvmrc`).
 
 ML-DSA public keys are published as `AKP` JWKs (`{"kty": "AKP", "alg": "ML-DSA-65", "pub": "…"}`). Keep `alg` when
@@ -136,7 +136,8 @@ const payload = JSON.parse(Buffer.from(encodedPayload, 'base64url').toString());
 // Then validate exp / nbf / iss / aud (step 5) and tenant_id (step 6) yourself.
 ```
 
-`EdDSA` works the same way with `{kty: 'OKP', crv: 'Ed25519', x: jwk.x}`.
+`Ed25519` works the same way with `{kty: 'OKP', crv: 'Ed25519', x: jwk.x}`. Tenants that opted in before `Ed25519`
+replaced the deprecated name `EdDSA` (RFC 9864) may still use `"alg": "EdDSA"`: same key and signature, other name.
 
 ### 5. Validate Standard Claims
 
@@ -228,7 +229,7 @@ credentials and authorization code tokens with one role and one audience):
 | Access token `alg` | Signature (base64url chars) | Access token | Left in one 8 KB header line |
 |--------------------|-----------------------------|--------------|------------------------------|
 | `RS256`            | 342                         | ~1.1 KB      | ~7 KB                        |
-| `ES256` / `EdDSA`  | 86                          | ~0.8 KB      | ~7.3 KB                      |
+| `ES256` / `Ed25519`  | 86                          | ~0.8 KB      | ~7.3 KB                      |
 | `ML-DSA-44`        | 3227                        | ~3.9 KB      | ~4.2 KB                      |
 | `ML-DSA-65`        | 4412                        | ~5.1 KB      | ~3 KB                        |
 | `ML-DSA-87`        | 6170                        | ~6.9 KB      | ~1.2 KB                      |

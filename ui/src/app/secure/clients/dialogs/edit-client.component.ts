@@ -21,6 +21,15 @@ import {Client, ClientService, UpdateClientRequest} from '../../../_services/cli
                                   name="redirectUris"
                                   rows="3" placeholder="Comma-separated URIs"></textarea>
                     </div>
+                    <div class="mb-3">
+                        <label for="idTokenSignedResponseAlg" class="form-label">ID Token Signing Algorithm</label>
+                        <select class="form-select" id="idTokenSignedResponseAlg"
+                                [(ngModel)]="form.idTokenSignedResponseAlg" name="idTokenSignedResponseAlg">
+                            <option *ngFor="let algorithm of idTokenAlgorithms" [value]="algorithm">{{ algorithm }}</option>
+                        </select>
+                        <small class="form-text text-muted">RS256 works with every client library. A tenant that signs
+                            with another algorithm also offers that one.</small>
+                    </div>
                     <div class="mb-3 form-check">
                         <input type="checkbox" class="form-check-input" id="requirePkce" [(ngModel)]="form.requirePkce"
                                name="requirePkce">
@@ -55,6 +64,7 @@ export class EditClientComponent implements OnInit {
         requirePkce: false,
         allowPasswordGrant: false,
         allowRefreshToken: true,
+        idTokenSignedResponseAlg: 'RS256',
     };
     errorMessage = '';
 
@@ -71,7 +81,14 @@ export class EditClientComponent implements OnInit {
             requirePkce: this.client.requirePkce,
             allowPasswordGrant: this.client.allowPasswordGrant,
             allowRefreshToken: this.client.allowRefreshToken,
+            idTokenSignedResponseAlg: this.client.idTokenSignedResponseAlg,
         };
+    }
+
+    /** Algorithms the tenant has signing keys for: RS256 and its own signing algorithm */
+    get idTokenAlgorithms(): string[] {
+        const tenantAlgorithm = this.client.tenant?.signingAlgorithm ?? 'RS256';
+        return tenantAlgorithm === 'RS256' ? ['RS256'] : ['RS256', tenantAlgorithm];
     }
 
     async onSubmit() {
@@ -90,6 +107,7 @@ export class EditClientComponent implements OnInit {
             if (this.form.requirePkce !== this.client.requirePkce) body.requirePkce = this.form.requirePkce;
             if (this.form.allowPasswordGrant !== this.client.allowPasswordGrant) body.allowPasswordGrant = this.form.allowPasswordGrant;
             if (this.form.allowRefreshToken !== this.client.allowRefreshToken) body.allowRefreshToken = this.form.allowRefreshToken;
+            if (this.form.idTokenSignedResponseAlg !== this.client.idTokenSignedResponseAlg) body.idTokenSignedResponseAlg = this.form.idTokenSignedResponseAlg;
 
             if (Object.keys(body).length === 0) {
                 this.activeModal.close(this.client);

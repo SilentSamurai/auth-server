@@ -177,6 +177,20 @@ export class TestUtilsController {
     }
 
     /**
+     * Set a tenant's stored signing algorithm directly. The API refuses to
+     * switch a tenant to a deprecated name (EdDSA), so this is how a test gets a
+     * tenant that was already on it; a plain rotation then creates its keys.
+     */
+    @Post("tenants/:id/signing-algorithm")
+    @HttpCode(204)
+    async setSigningAlgorithm(
+        @Param("id") id: string,
+        @Body() body: { algorithm: SigningAlgorithm },
+    ): Promise<void> {
+        await this.tenantRepo.update(id, {signingAlgorithm: body.algorithm});
+    }
+
+    /**
      * Set the skip_session_confirm flag on a tenant.
      */
     @Post("tenants/:id/skip-session-confirm")

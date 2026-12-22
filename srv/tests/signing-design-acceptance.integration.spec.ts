@@ -13,7 +13,7 @@ import {AdminTenantClient} from "./api-client/admin-tenant-client";
  * external relying party or resource server would. They encode the agreed
  * design (specs/post-quantum-signing.md, "Decisions"):
  *
- * 1. Signing algorithms are RS256, ES256, EdDSA, ML-DSA-44, ML-DSA-65 and
+ * 1. Signing algorithms are RS256, ES256, Ed25519, ML-DSA-44, ML-DSA-65 and
  *    ML-DSA-87 (JOSE names; ML-DSA per RFC 9964). A super admin opts a tenant
  *    into one with PUT /api/admin/tenant/:tenantId/keys {"algorithm": X};
  *    anything else is a 400 and leaves the keys untouched. The tenant stores
@@ -44,7 +44,7 @@ import {AdminTenantClient} from "./api-client/admin-tenant-client";
 
 const ID_TOKEN_ALGORITHM = 'RS256';
 
-const ALL_ALGORITHMS = ['RS256', 'ES256', 'EdDSA', 'ML-DSA-44', 'ML-DSA-65', 'ML-DSA-87'];
+const ALL_ALGORITHMS = ['RS256', 'ES256', 'Ed25519', 'EdDSA', 'ML-DSA-44', 'ML-DSA-65', 'ML-DSA-87'];
 
 interface OptInAlgorithm {
     algorithm: string;
@@ -56,7 +56,7 @@ interface OptInAlgorithm {
 
 const OPT_IN_ALGORITHMS: OptInAlgorithm[] = [
     {algorithm: 'ES256', jwk: {kty: 'EC', crv: 'P-256'}, publicMembers: {x: 32, y: 32}},
-    {algorithm: 'EdDSA', jwk: {kty: 'OKP', crv: 'Ed25519'}, publicMembers: {x: 32}},
+    {algorithm: 'Ed25519', jwk: {kty: 'OKP', crv: 'Ed25519'}, publicMembers: {x: 32}},
     // FIPS 204 Table 2: public key sizes 1312 / 1952 / 2592 bytes
     {algorithm: 'ML-DSA-44', jwk: {kty: 'AKP'}, publicMembers: {pub: 1312}},
     {algorithm: 'ML-DSA-65', jwk: {kty: 'AKP'}, publicMembers: {pub: 1952}},
@@ -66,7 +66,7 @@ const OPT_IN_ALGORITHMS: OptInAlgorithm[] = [
 const KTY_BY_ALGORITHM: Record<string, string> = {
     'RS256': 'RSA',
     'ES256': 'EC',
-    'EdDSA': 'OKP',
+    'Ed25519': 'OKP',
     'ML-DSA-44': 'AKP',
     'ML-DSA-65': 'AKP',
     'ML-DSA-87': 'AKP',
@@ -215,7 +215,7 @@ function verifiesOffline(token: string, jwk: Jwk): boolean {
             return verifySignature('sha256', data, key, sig);
         case 'ES256':
             return verifySignature('sha256', data, {key, dsaEncoding: 'ieee-p1363'}, sig);
-        case 'EdDSA':
+        case 'Ed25519':
         case 'ML-DSA-44':
         case 'ML-DSA-65':
         case 'ML-DSA-87':
@@ -701,7 +701,7 @@ describe('Algorithm-agile token signing (design acceptance)', () => {
 
     describe.each([
         {first: 'ML-DSA-65', second: 'ES256'},
-        {first: 'ES256', second: 'EdDSA'},
+        {first: 'ES256', second: 'Ed25519'},
     ])('rotation RS256 → $first → $second → RS256', ({first, second}) => {
         let tenant: TestTenant;
         let service: ServiceClient;
@@ -795,7 +795,7 @@ describe('Algorithm-agile token signing (design acceptance)', () => {
 
     // ─── 5. Per-algorithm key cap ───
 
-    describe.each(['EdDSA', 'ML-DSA-44'])('key cap with repeated %s rotations', (algorithm) => {
+    describe.each(['Ed25519', 'ML-DSA-44'])('key cap with repeated %s rotations', (algorithm) => {
         let tenant: TestTenant;
         let service: ServiceClient;
 

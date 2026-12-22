@@ -1,5 +1,6 @@
 import {Test, TestingModule} from '@nestjs/testing';
 import {
+    ED25519_TOKEN_GENERATOR,
     EDDSA_TOKEN_GENERATOR,
     ES256_TOKEN_GENERATOR,
     ML_DSA_44_TOKEN_GENERATOR,
@@ -48,6 +49,11 @@ describe('Token Abstraction DI Wiring', () => {
                 {
                     provide: ES256_TOKEN_GENERATOR,
                     useClass: ES256TokenGenerator,
+                },
+                {
+                    provide: ED25519_TOKEN_GENERATOR,
+                    useFactory: (config: Environment) => new NodeCryptoJwsTokenGenerator(config, 'Ed25519'),
+                    inject: [Environment],
                 },
                 {
                     provide: EDDSA_TOKEN_GENERATOR,
@@ -110,6 +116,7 @@ describe('Token Abstraction DI Wiring', () => {
     });
 
     it.each([
+        {token: ED25519_TOKEN_GENERATOR, algorithm: 'Ed25519'},
         {token: EDDSA_TOKEN_GENERATOR, algorithm: 'EdDSA'},
         {token: ML_DSA_44_TOKEN_GENERATOR, algorithm: 'ML-DSA-44'},
         {token: ML_DSA_65_TOKEN_GENERATOR, algorithm: 'ML-DSA-65'},
