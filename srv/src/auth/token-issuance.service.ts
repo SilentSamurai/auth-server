@@ -267,17 +267,20 @@ export class TokenIssuanceService {
      * Orchestrates the refresh_token grant:
      * consume + rotate → resolve user/tenant → check locked → check access → re-fetch roles → issue access token → format response.
      * A token from a subscriber tenant login is issued for that same subscriber tenant again.
+     *
+     * @param client the authenticated client. The refresh token must be bound to it (RFC 6749 §6),
+     *   so it is also the client the new tokens are issued to.
      */
     async refreshToken(
         plaintextToken: string,
-        clientId: string,
+        client: Client,
         requestedScope?: string,
         resource?: string,
         oauthClientId?: string,
     ): Promise<TokenResponse> {
         const {plaintext: newRefreshToken, record} = await this.refreshTokenService.consumeAndRotate({
             plaintextToken,
-            clientId,
+            clientId: client.clientId,
             requestedScope,
         });
 
@@ -292,10 +295,6 @@ export class TokenIssuanceService {
 
         const subscriberTenant = await this.verifyRefreshAccess(permission, user, tenant, record);
 
-        // Resolve the Client entity from the tenant's domain alias for ID token audience.
-        // Requirements: 3.2, 3.3, 3.6
-        const client = await this.resolveClient(tenant);
-
         const roleNames = await this.claimsService.fetchAndFormatRoles(permission, (subscriberTenant ?? tenant).id, user);
 
         const grantedScopes = ScopeNormalizer.parse(record.scope);
@@ -303,24 +302,20 @@ export class TokenIssuanceService {
         // Construct audience with resource indicator if present
         const audience = this.claimsService.buildAudience(resource, this.configService.get("SUPER_TENANT_DOMAIN"));
 
-        // As at login, client_id of a subscriber token is the client the refresh token is bound to.
         const {accessToken, scopes} = subscriberTenant
             ? await this.authService.createSubscribedUserAccessToken(
-                user, tenant, subscriberTenant, grantedScopes, roleNames, GRANT_TYPES.REFRESH_TOKEN, audience, record.clientId,
+                user, tenant, subscriberTenant, grantedScopes, roleNames, GRANT_TYPES.REFRESH_TOKEN, audience, client.clientId,
             )
             : await this.authService.createUserAccessToken(user, tenant, grantedScopes, roleNames, GRANT_TYPES.REFRESH_TOKEN, audience, client.clientId);
 
         const {authTime, sessionId} = await this.claimsService.resolveRefreshSession(record.sid);
 
-        // The ID token's audience is the requesting client (the one the refresh
-        // token is bound to); its registration decides the ID token algorithm.
-        const idTokenClient = await this.resolveClient(tenant, oauthClientId);
-
         const idToken = await this.idTokenService.generateIdToken({
             user: {id: user.id, email: user.email, name: user.name, verified: user.verified},
             tenantId: tenant.id,
             clientId: oauthClientId ?? client.clientId,
-            signingAlgorithm: idTokenClient.idTokenSignedResponseAlg,
+            // The client is the ID token's audience; its registration decides the algorithm
+            signingAlgorithm: client.idTokenSignedResponseAlg,
             grantedScopes: scopes,
             accessToken,
             authTime,

@@ -22,6 +22,7 @@ The JWT token model separates OAuth scopes from internal roles. These are indepe
 | `roles` (JWT)          | Role enums and namespaced app-owned roles (`{clientAlias}:{roleName}`) | CASL ability factory, UI | User authorization                 |
 | `scope` (HTTP response)| Space-delimited OIDC scopes                                | OAuth client libraries   | RFC 6749 §3.3 compliance           |
 | `tenant` (JWT)         | `{ id, name, domain }`                                     | All consumers            | Tenant context for this token      |
+| `client_id` (JWT)      | UUID of the client that requested the token; the same after a refresh | All consumers | Client identifier per RFC 9068 §2.2 |
 | `email` (JWT)          | User email string                                          | Resource servers         | User identity                      |
 | `grant_type` (JWT)     | `authorization_code`, `password`, `client_credentials`, `refresh_token` | Resource servers | How the token was obtained        |
 | `iat` (JWT)            | Issued-at Unix timestamp                                   | All consumers            | RFC 7519                           |
