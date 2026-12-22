@@ -30,9 +30,26 @@ Every successful refresh request:
 
 - Marks the presented token as **used** (sets `used_at` timestamp).
 - Issues a new token in the same family with a new `parent_id` linking back to the consumed token.
-- Preserves `user_id`, `client_id`, `tenant_id`, and `absolute_expires_at` from the original family.
+- Preserves `user_id`, `client_id`, `tenant_id`, `subscriber_tenant_id`, and `absolute_expires_at` from the original
+  family.
 
 The new token is the only valid refresh token for that session going forward.
+
+## Tenant and Access Check
+
+A user can log in to an app as a direct member of the tenant that owns it, or through a tenant that subscribes to it. The
+refresh token records which: `subscriber_tenant_id` holds the subscriber tenant and is `NULL` for a direct member. A
+refreshed access token keeps the same `userTenant` claim and carries the user's current roles in that same tenant.
+
+Every refresh checks that the access behind the login still exists:
+
+- **Subscriber tenant login** — the user is still a member of the recorded tenant, and that tenant is still subscribed.
+- **Direct member** — the user is still a member of the tenant that owns the app.
+
+If not, the server revokes the token family and returns `invalid_grant`. It never falls back to another tenant of the user.
+
+Refresh tokens issued before `subscriber_tenant_id` existed have no recorded tenant. They keep working for direct members.
+For everyone else they return `invalid_grant`, and the user logs in again.
 
 ## Replay Detection
 
@@ -100,6 +117,7 @@ All errors follow RFC 6749 Section 5.2 format.
 | Token not found, revoked, or expired | `invalid_grant` | The refresh token is invalid or has expired   |
 | Replay detected (reused token)       | `invalid_grant` | The refresh token is invalid (family revoked) |
 | Client ID mismatch                   | `invalid_grant` | The refresh token is invalid                  |
+| Membership or subscription removed   | `invalid_grant` | The refresh token is invalid or has expired   |
 | Scope escalation                     | `invalid_scope` | The requested scope exceeds the granted scope |
 
 Error messages are intentionally generic to prevent information leakage. The server does not reveal whether a token

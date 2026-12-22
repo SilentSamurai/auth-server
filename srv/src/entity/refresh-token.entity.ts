@@ -30,6 +30,10 @@ export class RefreshToken {
     @Column({name: "tenant_id", type: "uuid", nullable: false})
     tenantId: string;
 
+    /** The tenant the user logged in through, if it is a subscriber of tenantId's app. Null for direct members. */
+    @Column({name: "subscriber_tenant_id", type: "varchar", length: 36, nullable: true})
+    subscriberTenantId: string | null;
+
     @Column({nullable: false})
     scope: string;
 

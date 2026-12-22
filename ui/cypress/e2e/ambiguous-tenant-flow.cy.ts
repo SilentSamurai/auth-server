@@ -3,8 +3,12 @@
  *
  * When a user belongs to multiple tenants and logs in via an external app's
  * /authorize endpoint, the server returns requires_tenant_selection=true.
- * The UI should redirect to /tenant-selection where the user picks a tenant,
- * then complete the OAuth flow with an authentication_code.
+ * The UI shows the tenant selection, where the user picks a tenant. The flow then
+ * completes: the app exchanges its authorization code for a token of that tenant.
+ *
+ * A flow counts as complete only when the app's page shows "Logged In" and a token for the
+ * right tenant. The redirect back to the app alone proves nothing: the app may still fail to
+ * exchange its code.
  *
  * Setup: creates a test app on Mordor, subscribes Gondor and Rohan to it,
  * and adds the ambiguous user to both Gondor and Rohan.
@@ -14,6 +18,11 @@ describe('Ambiguous Tenant Flow', () => {
     const AMBIGUOUS_USER = {
         email: "gandalf@mail.com",
         password: "gandalf9000"
+    };
+    // Member of Gondor only
+    const SINGLE_TENANT_USER = {
+        email: "admin@gondor.local",
+        password: "admin9000"
     };
     const TENANTS = {
         mordor: {
@@ -35,6 +44,45 @@ describe('Ambiguous Tenant Flow', () => {
         url: "http://localhost:3000/ambiguous-tenant-app.html",
         description: "Test application for ambiguous tenant flow"
     };
+
+    /** Opens the app like a user would and signs in on the auth server's login page. */
+    function loginFromApp(user: { email: string; password: string }) {
+        cy.visit("/login");
+        cy.visit(TEST_APP.url);
+
+        // The app starts the OAuth flow with PKCE via OIDC discovery
+        cy.get('#login-btn').contains('Login').click();
+
+        cy.get('app-authorize[data-view="login"]').should('exist');
+        cy.get('#username').type(user.email);
+        cy.get('#password').type(user.password);
+        cy.get('#login-btn').click();
+    }
+
+    function pickTenant(domain: string) {
+        cy.get('app-authorize[data-view="tenant-selection"]').should('exist');
+        cy.get('button').contains(domain).click();
+    }
+
+    function approveConsent() {
+        cy.get('app-authorize[data-view="consent"]').should('exist');
+        cy.get('button').contains('Approve').click();
+    }
+
+    /**
+     * The app exchanged its code and shows a token for the given tenant. End every flow with
+     * this, not with a check of the URL: when a test ends while the app's page is still loading,
+     * Cypress 14.3.2 sometimes runs the next test as an empty one that passes in ~20 ms.
+     */
+    function expectLoggedInToApp(tenantDomain: string) {
+        cy.get('#login-btn', {timeout: 10000}).should('have.text', 'Logged In');
+        cy.url().should('include', 'ambiguous-tenant-app.html');
+        cy.get('#decodedToken').should(($token) => {
+            const {payload} = JSON.parse($token.text());
+            expect(payload.tenant.domain, 'tenant').to.equal(TENANTS.mordor.domain);
+            expect(payload.userTenant.domain, 'userTenant').to.equal(tenantDomain);
+        });
+    }
 
     // Setup: log in to Mordor, create a test app, and publish it
     it('should setup Mordor tenant', () => {
@@ -63,45 +111,23 @@ describe('Ambiguous Tenant Flow', () => {
         cy.logout();
     });
 
-    // Core test: navigate to the external app, click Login to trigger OAuth flow,
-    // verify tenant selection page appears, pick Gondor, and confirm the flow completes
-    it('should handle ambiguous tenant selection flow', () => {
-        // Navigate to the external app page (simulates a real user opening the app)
-        cy.visit("/login");
-        cy.visit(TEST_APP.url);
-
-        // 1. Click Login — the app initiates the OAuth flow with PKCE via OIDC discovery
-        cy.get('#login-btn').contains('Login').click();
-
-        // The authorize endpoint detects no session and redirects to /authorize (login UI)
-        cy.url().should('include', '/authorize');
-
-        // 2. Login with ambiguous user — /login returns requires_tenant_selection
+    // First login to the app: tenant selection, then consent
+    it('should log in to the tenant the user picks', () => {
         cy.intercept('POST', '**/api/oauth/login*').as('login');
+        loginFromApp(AMBIGUOUS_USER);
 
-        cy.get('#username').type(AMBIGUOUS_USER.email);
-        cy.get('#password').type(AMBIGUOUS_USER.password);
-
-        cy.get('#login-btn').click();
-
+        // The server does not sign the user in yet, it asks for the tenant
         cy.wait('@login').should(({response}) => {
             expect(response, 'response').to.exist;
             expect(response!.statusCode).to.be.oneOf([201, 200]);
             expect(response!.body.requires_tenant_selection).to.be.true;
-            expect(response!.body.tenants).to.be.an('array');
-            expect(response!.body.tenants.length).to.equal(2);
+            expect(response!.body.tenants.map((tenant: { domain: string }) => tenant.domain))
+                .to.have.members([TENANTS.gondor.domain, TENANTS.rohan.domain]);
         });
 
-        // 3. Verify tenant selection page
-        cy.get('app-authorize[data-view="tenant-selection"]').should('exist');
-
-        // 4. Intercept the second /login call (with hint) when user picks a tenant
         cy.intercept('POST', '**/api/oauth/login*').as('loginWithHint');
+        pickTenant(TENANTS.gondor.domain);
 
-        // 5. Select Gondor tenant
-        cy.get('button').contains(TENANTS.gondor.domain).click();
-
-        // 6. Verify the login-with-hint call returns success (session created)
         cy.wait('@loginWithHint').should(({request, response}) => {
             expect(response, 'response').to.exist;
             expect(response!.statusCode).to.be.oneOf([201, 200]);
@@ -109,22 +135,27 @@ describe('Ambiguous Tenant Flow', () => {
             expect(request.body).to.have.property('subscriber_tenant_hint', TENANTS.gondor.domain);
         });
 
-        // 7. Consent — user must grant access
-        cy.get('app-authorize[data-view="consent"]').should('exist');
-        cy.get('button').contains('Approve').click();
+        approveConsent();
+        expectLoggedInToApp(TENANTS.gondor.domain);
+    });
 
-        // 8. Verify successful completion — redirected back to the app with auth code
-        cy.url().should('include', 'ambiguous-tenant-app.html');
-        cy.url().should('include', 'code=');
-        cy.url().should('include', 'state=');
+    // Later login with the other tenant. The user approved the app in the test above, so the
+    // flow goes from the tenant selection straight back to the app, without the consent screen.
+    it('should log in to the other tenant on a later login without consent', () => {
+        loginFromApp(AMBIGUOUS_USER);
+        pickTenant(TENANTS.rohan.domain);
+        expectLoggedInToApp(TENANTS.rohan.domain);
+    });
 
-        // 9. Let the app's page finish before the test ends. Its URL changes as soon as the
-        // redirect arrives; ending the test while the page is still loading makes Cypress
-        // (14.3.2) run the next test as an empty one that passes in ~20 ms. That was the Gondor
-        // cleanup: Gondor stayed subscribed, deleting the app failed, and the leftover app
-        // broke the retry of this spec as well. The page fills #decodedToken when it is done,
-        // with the token or with an error.
-        cy.get('#decodedToken', {timeout: 10000}).should('not.be.empty');
+    // The consent screen follows the login directly: nothing to select
+    it('should not ask a user of a single subscriber tenant', () => {
+        cy.intercept('POST', '**/api/oauth/login*').as('login');
+        loginFromApp(SINGLE_TENANT_USER);
+
+        cy.wait('@login').its('response.body').should('deep.equal', {success: true});
+
+        approveConsent();
+        expectLoggedInToApp(TENANTS.gondor.domain);
     });
 
     // Cleanup: unsubscribe Gondor from the test app

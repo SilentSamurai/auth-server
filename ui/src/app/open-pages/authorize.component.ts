@@ -534,7 +534,8 @@ export class AuthorizeComponent implements OnInit, OnDestroy {
      * the selected tenant's domain. Reuses the SAME `csrfToken` (P6, Req 3.6).
      *
      * On success: clears `pendingCredentials` and `pendingTenants` before
-     * redirecting (Req 3.7).
+     * redirecting (Req 3.7) to `GET /api/oauth/authorize` with the picked
+     * tenant as `subscriber_tenant_hint`.
      *
      * On backend error: keeps the tenant-selection view active and renders
      * the error message inline (Req 8.5). `csrfToken` is never modified (P6).
@@ -587,8 +588,14 @@ export class AuthorizeComponent implements OnInit, OnDestroy {
                 this.pendingCredentials = null;
                 this._pendingTenants = [];
 
+                // The backend stores the picked tenant on the authorization code, so it has to
+                // be on the authorize request. From there the backend and the consent view pass
+                // it on like any other OAuth parameter.
                 // After login the session is fresh — skip session-confirm.
-                window.location.href = this.redirectBuilder.toAuthorizeEndpoint(this.oauthParams!, {session_confirmed: true});
+                window.location.href = this.redirectBuilder.toAuthorizeEndpoint(
+                    {...this.oauthParams!, subscriber_tenant_hint: tenant.domain},
+                    {session_confirmed: true},
+                );
             } else {
                 // Unexpected response shape — treat as an error.
                 this.inflight.tenantPick = false;
@@ -699,8 +706,10 @@ export class AuthorizeComponent implements OnInit, OnDestroy {
             // from_logout is the ONLY extras flag set here (P8, Req 7.5).
             // It is never stored in Component_State — only appended to the
             // redirect URL at the moment of navigation.
+            // The tenant hint belongs to the user who logged out: the backend would reject it
+            // for a next user who is not a member of that tenant.
             window.location.href = this.redirectBuilder.toAuthorizeEndpoint(
-                this.oauthParams,
+                {...this.oauthParams, subscriber_tenant_hint: undefined},
                 {from_logout: true},
             );
         } catch (err) {

@@ -177,7 +177,6 @@ import {AuthService} from '../_services/auth.service';
             box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
         }
     `],
-    providers: [MessageService]
 })
 export class SignUpComponent implements OnInit {
     signupForm!: FormGroup;
