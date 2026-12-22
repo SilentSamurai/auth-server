@@ -70,6 +70,7 @@ export class RefreshTokenService {
         userId: string;
         clientId: string;
         tenantId: string;
+        subscriberTenantId?: string;
         scope: string;
         sid?: string;
     }): Promise<{ plaintext: string; record: RefreshToken }> {
@@ -87,6 +88,7 @@ export class RefreshTokenService {
             userId: params.userId,
             clientId: params.clientId,
             tenantId: params.tenantId,
+            subscriberTenantId: params.subscriberTenantId ?? null,
             scope: params.scope,
             sid: params.sid || null,
             expiresAt,
@@ -178,6 +180,7 @@ export class RefreshTokenService {
             userId: existing.userId,
             clientId: existing.clientId,
             tenantId: existing.tenantId,
+            subscriberTenantId: existing.subscriberTenantId,
             scope: grantedScope,
             sid: existing.sid || null,
             expiresAt: newExpiresAt,

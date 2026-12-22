@@ -25,6 +25,7 @@ import {createTenantAppServer, TenantAppServer} from './apps-and-subscription/te
 import {TestUtilsController} from './test-utils.controller';
 import {TypeOrmModule} from '@nestjs/typeorm';
 import {LoginSession} from '../src/entity/login-session.entity';
+import {RefreshToken} from '../src/entity/refresh-token.entity';
 import {AuthCode} from '../src/entity/auth_code.entity';
 import {User} from '../src/entity/user.entity';
 import {Tenant} from '../src/entity/tenant.entity';
@@ -113,7 +114,7 @@ export default async function globalSetup(): Promise<void> {
         // 4. Compile and start the NestJS app on configured port
         //    Register TestUtilsController for test-only endpoints (session expiry, auth code lookup)
         const moduleRef = await Test.createTestingModule({
-            imports: [AppModule, TypeOrmModule.forFeature([LoginSession, AuthCode, User, Tenant])],
+            imports: [AppModule, TypeOrmModule.forFeature([RefreshToken, LoginSession, AuthCode, User, Tenant])],
             controllers: [TestUtilsController],
         }).compile();
 
