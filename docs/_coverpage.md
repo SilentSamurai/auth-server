@@ -7,7 +7,8 @@
 > OAuth 2.0 / OpenID Connect Authorization Server.
 
 - Simple and lightweight
-- Protected with RSA
+- Post-quantum ready: ML-DSA token signing (FIPS 204, RFC 9964)
+- RS256, ES256 and EdDSA signing, chosen per tenant
 - Tenant Based
 
 [Getting Started](/README.md)

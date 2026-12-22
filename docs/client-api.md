@@ -27,6 +27,7 @@ A client object returned by the API has the following shape:
     "allowPasswordGrant": false,
     "allowRefreshToken": true,
     "allowedResources": ["string"] | null,
+    "idTokenSignedResponseAlg": "RS256",
     "tenantId": "uuid",
     "createdAt": "ISO 8601 timestamp"
 }
@@ -65,6 +66,7 @@ Creates a new OAuth client for a tenant. The caller must have permission to crea
 | `allowPasswordGrant`      | No       | `false`                 | If `true`, the resource owner password grant is enabled                       |
 | `allowRefreshToken`       | No       | `true`                  | If `false`, refresh tokens will not be issued                                 |
 | `allowedResources`        | No       | `null`                  | Array of absolute URIs for resource indicators (RFC 8707)                     |
+| `idTokenSignedResponseAlg` | No      | `"RS256"`               | Algorithm of this client's ID tokens: `RS256` or the tenant's signing algorithm (see [ID token signing algorithm](#id-token-signing-algorithm)) |
 
 **Response** `201 Created`
 
@@ -85,6 +87,7 @@ Creates a new OAuth client for a tenant. The caller must have permission to crea
         "allowPasswordGrant": false,
         "allowRefreshToken": true,
         "allowedResources": null,
+        "idTokenSignedResponseAlg": "RS256",
         "tenantId": "1a2b3c4d-5e6f-7890-abcd-ef1234567890",
         "createdAt": "2024-01-15T10:30:00.000Z"
     },
@@ -126,6 +129,7 @@ Returns all clients belonging to the tenant associated with the authenticated us
         "allowPasswordGrant": false,
         "allowRefreshToken": true,
         "allowedResources": null,
+        "idTokenSignedResponseAlg": "RS256",
         "tenantId": "1a2b3c4d-5e6f-7890-abcd-ef1234567890",
         "createdAt": "2024-01-15T10:30:00.000Z"
     }
@@ -169,6 +173,7 @@ is set.
     "allowPasswordGrant": false,
     "allowRefreshToken": true,
     "allowedResources": null,
+    "idTokenSignedResponseAlg": "RS256",
     "tenantId": "1a2b3c4d-5e6f-7890-abcd-ef1234567890",
     "createdAt": "2024-01-15T10:30:00.000Z"
 }
@@ -214,6 +219,7 @@ rotation, after which only the new secret is accepted.
         "allowPasswordGrant": false,
         "allowRefreshToken": true,
         "allowedResources": null,
+        "idTokenSignedResponseAlg": "RS256",
         "tenantId": "1a2b3c4d-5e6f-7890-abcd-ef1234567890",
         "createdAt": "2024-01-15T10:30:00.000Z"
     },
@@ -253,6 +259,7 @@ the fields listed below can be updated — other fields (such as `grantTypes`, `
 | `requirePkce`        | `boolean`  | Enable or disable PKCE requirement                     |
 | `allowPasswordGrant` | `boolean`  | Enable or disable the resource owner password grant    |
 | `allowRefreshToken`  | `boolean`  | Enable or disable refresh token issuance               |
+| `idTokenSignedResponseAlg` | `string` | `RS256` or the tenant's signing algorithm (see below) |
 
 **Response** `200 OK`
 
@@ -284,3 +291,26 @@ irreversible.
     "status": "success"
 }
 ```
+
+---
+
+## ID token signing algorithm
+
+`idTokenSignedResponseAlg` is the client's `id_token_signed_response_alg`
+([OIDC Dynamic Client Registration 1.0 §2](https://openid.net/specs/openid-connect-registration-1_0.html#ClientMetadata)).
+It defaults to `RS256`, which every relying party supports and expects when it registered nothing else
+(OIDC Core 1.0 §3.1.3.7).
+
+- Allowed values are `RS256` and the tenant's signing algorithm (`signingAlgorithm` in the
+  [admin tenant API](admin-tenant-api.md#tenant-keys)): the tenant always has current keys for exactly those two. Any other
+  value, `none` and `HS*` included, is a `400`.
+- The client's ID tokens are signed with the tenant's current key of that algorithm, from the token endpoint for the
+  `authorization_code` and `refresh_token` grants alike. The key is published in the tenant's JWKS.
+- `at_hash` uses the hash of the ID token's `alg` (OIDC Core 1.0 §3.1.3.6): SHA-256 for `RS256` and `ES256`, SHA-512
+  for `EdDSA` (Ed25519; JWA defines no hash for EdDSA, and RP libraries such as oauth4webapi use SHA-512). ML-DSA has no
+  defined hash, so ML-DSA ID tokens carry no `at_hash`; the claim is optional for ID tokens from the token endpoint.
+- An `id_token_hint` (authorize and logout) is accepted only if it is signed with `RS256` or the client's registered
+  algorithm.
+- While a client uses the tenant's algorithm for its ID tokens, a key rotation that changes the tenant's algorithm is
+  refused with `409`; set the client back to `RS256` first.
+- The tenant's discovery document lists these algorithms in `id_token_signing_alg_values_supported`.

@@ -18,6 +18,10 @@ export default defineConfig({
         shireTenantAdminClientId: 'shire.local',
         adminTenantUserEmail: 'legolas@mail.com',
         adminTenantUserPassword: 'legolas9000',
+        // Only for super-admin-user-lock-unlock.cy.ts, which locks this user: no other spec may log in with it
+        lockTestEmail: 'admin@lothlorien.local',
+        lockTestPassword: 'admin9000',
+        lockTestClientId: 'lothlorien.local',
         appOwnedRolesTestEmail: 'admin@app-roles-test.local',
         appOwnedRolesTestPassword: 'admin9000',
         appOwnedRolesTestClientId: 'app-roles-test.local',

@@ -1,5 +1,6 @@
 import {
     BadRequestException,
+    ConflictException,
     ForbiddenException,
     Injectable,
     NotFoundException,
@@ -8,7 +9,7 @@ import {
 import {Environment} from "../config/environment.service";
 import {UsersService} from "./users.service";
 import {InjectRepository} from "@nestjs/typeorm";
-import {Repository} from "typeorm";
+import {In, Not, Repository} from "typeorm";
 import {Tenant} from "../entity/tenant.entity";
 import {User} from "../entity/user.entity";
 import {Role} from "../entity/role.entity";
@@ -18,7 +19,11 @@ import {TenantMember} from "../entity/tenant.members.entity";
 import {Permission} from "../auth/auth.decorator";
 import {Action} from "../casl/actions.enum";
 import {SubjectEnum} from "../entity/subjectEnum";
-import {SigningAlgorithm} from "../core/signing-algorithms";
+import {
+    idTokenSigningAlgorithmsForTenant,
+    resolveConfiguredSigningAlgorithm,
+    SigningAlgorithm,
+} from "../core/signing-algorithms";
 import {KeyManagementService} from "./key-management.service";
 import {Client} from "../entity/client.entity";
 import {UserRole} from "../entity/user.roles.entity";
@@ -69,6 +74,8 @@ export class TenantService implements OnModuleInit {
             domain: domain,
             members: [],
             roles: [],
+            // New tenants start on the configured default; rotations keep it until one names another.
+            signingAlgorithm: resolveConfiguredSigningAlgorithm(),
         });
 
         tenant = await this.tenantRepository.save(tenant);
@@ -77,8 +84,8 @@ export class TenantService implements OnModuleInit {
         // Requirements: 1.1, 1.2, 1.3, 1.4, 1.5
         await this.createDefaultClient(tenant.id, domain);
 
-        // RS256 key (ID tokens) plus, when TOKEN_SIGNING_ALGORITHM opts in, the access-token key.
-        await this.keyManagementService.createInitialKeys(tenant.id);
+        // RS256 key (default ID token algorithm) plus, for a non-RS256 algorithm, the access-token key.
+        await this.keyManagementService.createInitialKeys(tenant.id, tenant.signingAlgorithm);
 
         await this.addMember(permission, tenant.id, owner);
 
@@ -114,9 +121,18 @@ export class TenantService implements OnModuleInit {
     /**
      * Rotate a tenant's signing keys.
      *
+     * The new key set is for `algorithm` when given, otherwise for the tenant's
+     * stored signing algorithm, so a plain rotation never changes the
+     * algorithm. A named algorithm becomes the tenant's stored algorithm.
+     *
+     * Changing the algorithm is refused (409) while a client of the tenant
+     * registered the current one for its ID tokens: the rotation would leave
+     * the tenant without a current key of that algorithm, and those clients'
+     * ID tokens could no longer be signed. Such clients move back to RS256
+     * first.
+     *
      * @param algorithm optional access-token algorithm for the new key set
-     *                  (already validated against the registry); defaults to
-     *                  TOKEN_SIGNING_ALGORITHM. ID tokens stay RS256.
+     *                  (already validated against the registry)
      */
     async updateKeys(permission: Permission, id: string, algorithm?: SigningAlgorithm): Promise<Tenant> {
         permission.isAuthorized(
@@ -130,9 +146,41 @@ export class TenantService implements OnModuleInit {
             throw new NotFoundException("tenant id not found");
         }
 
-        await this.keyManagementService.rotateKey(tenant.id, algorithm);
+        const targetAlgorithm: SigningAlgorithm = algorithm ?? tenant.signingAlgorithm;
+        await this.assertNoClientLosesItsIdTokenKey(tenant, targetAlgorithm);
+
+        await this.keyManagementService.rotateKey(tenant.id, targetAlgorithm);
+
+        if (targetAlgorithm !== tenant.signingAlgorithm) {
+            await this.tenantRepository.update(tenant.id, {signingAlgorithm: targetAlgorithm});
+            tenant.signingAlgorithm = targetAlgorithm;
+        }
 
         return tenant;
+    }
+
+    /**
+     * Refuse a rotation to `targetAlgorithm` if a client of the tenant signs its
+     * ID tokens with an algorithm the new key set would not have.
+     */
+    private async assertNoClientLosesItsIdTokenKey(tenant: Tenant, targetAlgorithm: SigningAlgorithm): Promise<void> {
+        const keptAlgorithms = idTokenSigningAlgorithmsForTenant(targetAlgorithm);
+        const affectedClients = await this.clientRepository.find({
+            where: {tenantId: tenant.id, idTokenSignedResponseAlg: Not(In(keptAlgorithms))},
+            select: ['id', 'alias', 'idTokenSignedResponseAlg'],
+            order: {alias: 'ASC'},
+        });
+        if (affectedClients.length === 0) {
+            return;
+        }
+        const clients = affectedClients
+            .map((client) => `${client.alias} (${client.idTokenSignedResponseAlg})`)
+            .join(", ");
+        throw new ConflictException(
+            `Cannot switch tenant ${tenant.domain} to ${targetAlgorithm}: these clients sign their ID tokens ` +
+            `with an algorithm the new keys would not include: ${clients}. ` +
+            `Set their id_token_signed_response_alg to RS256 first.`,
+        );
     }
 
     async existByDomain(

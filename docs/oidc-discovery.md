@@ -152,10 +152,16 @@ parameter.
 
 ### Signing Algorithm
 
-ID tokens are always signed with `RS256` (RSA Signature with SHA-256), so `id_token_signing_alg_values_supported` is
-`["RS256"]`. Access tokens are `RS256` by default; a tenant that opts into `ES256`, `EdDSA` or post-quantum `ML-DSA-44` /
-`ML-DSA-65` / `ML-DSA-87` signs its access tokens with that algorithm instead. Discovery has no field for access-token
-algorithms: resource servers take the `alg` of the key the token's `kid` names. Every key is published at the `jwks_uri` with its `alg`. See [JWKS Endpoint](jwks-endpoint.md) for details on key rotation and caching.
+`id_token_signing_alg_values_supported` lists the ID token algorithms a client of the tenant can get: `RS256`, which
+every client gets unless it registers otherwise (OIDC Core 1.0 §3.1.3.7) and which OIDC Discovery 1.0 §3 requires,
+plus the tenant's signing algorithm when it is not `RS256` — `["RS256"]` or, for example, `["RS256", "ES256"]`. A
+client registers the tenant's algorithm with `idTokenSignedResponseAlg` (see
+[Client API](client-api.md#id-token-signing-algorithm)).
+
+Access tokens are signed with the tenant's signing algorithm: `RS256` by default, or `ES256`, `EdDSA` or post-quantum
+`ML-DSA-44` / `ML-DSA-65` / `ML-DSA-87` for a tenant that opted in. Discovery has no field for access-token
+algorithms: resource servers take the `alg` of the key the token's `kid` names. Every key is published at the
+`jwks_uri` with its `alg`. See [JWKS Endpoint](jwks-endpoint.md) for details on key rotation and caching.
 
 ---
 

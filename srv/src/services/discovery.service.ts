@@ -1,7 +1,7 @@
 import {Injectable} from "@nestjs/common";
 import {Environment} from "../config/environment.service";
 import {createHash} from "crypto";
-import {ID_TOKEN_SIGNING_ALGORITHM, SigningAlgorithm} from "../core/signing-algorithms";
+import {idTokenSigningAlgorithmsForTenant, SigningAlgorithm} from "../core/signing-algorithms";
 
 /**
  * OIDC Discovery Document metadata as defined by OpenID Connect Discovery 1.0 §4.
@@ -42,25 +42,26 @@ export class DiscoveryService {
     private static readonly TOKEN_ENDPOINT_AUTH_METHODS_SUPPORTED = ["client_secret_basic", "client_secret_post"];
 
     /**
-     * ID token signing algorithms advertised in discovery.
-     *
-     * ID tokens are always RS256 (ID_TOKEN_SIGNING_ALGORITHM): OIDC Discovery
-     * 1.0 §3 requires RS256 here and OIDC Core 1.0 §15.1 requires OPs to sign
-     * ID tokens with it. Advertising other values would be untrue until clients
-     * can register id_token_signed_response_alg. Access tokens may use the
-     * tenant's opted-in algorithm; RPs and resource servers discover that from
-     * the JWT header `alg`/`kid` and the JWKS.
-     */
-    private static readonly ID_TOKEN_SIGNING_ALG_VALUES_SUPPORTED: SigningAlgorithm[] = [ID_TOKEN_SIGNING_ALGORITHM];
-
-    /**
      * Builds the OIDC Discovery document for a given base URL and tenant domain.
+     *
+     * id_token_signing_alg_values_supported lists the ID token algorithms a
+     * client of this tenant can actually get (idTokenSigningAlgorithmsForTenant):
+     * RS256, which OIDC Discovery 1.0 §3 requires and every client gets unless
+     * it registers otherwise, plus the tenant's signing algorithm, which a client
+     * can register as id_token_signed_response_alg. Access tokens may use the
+     * tenant's algorithm too; resource servers learn it from the JWT header
+     * `alg`/`kid` and the JWKS.
      *
      * @param baseUrl - The base URL derived from request headers (protocol + host)
      * @param tenantDomain - The tenant domain from the URL path parameter
+     * @param tenantSigningAlgorithm - The tenant's stored signing algorithm
      * @returns An object containing the JSON body and SHA-256 ETag
      */
-    buildDocument(baseUrl: string, tenantDomain: string): { body: string; etag: string } {
+    buildDocument(
+        baseUrl: string,
+        tenantDomain: string,
+        tenantSigningAlgorithm: SigningAlgorithm,
+    ): { body: string; etag: string } {
         const effectiveBase = Environment.get("ISSUER") || baseUrl;
         const document: DiscoveryDocument = {
             issuer: effectiveBase,
@@ -75,7 +76,7 @@ export class DiscoveryService {
             response_types_supported: DiscoveryService.RESPONSE_TYPES_SUPPORTED,
             grant_types_supported: DiscoveryService.GRANT_TYPES_SUPPORTED,
             subject_types_supported: DiscoveryService.SUBJECT_TYPES_SUPPORTED,
-            id_token_signing_alg_values_supported: DiscoveryService.ID_TOKEN_SIGNING_ALG_VALUES_SUPPORTED,
+            id_token_signing_alg_values_supported: idTokenSigningAlgorithmsForTenant(tenantSigningAlgorithm),
             token_endpoint_auth_methods_supported: DiscoveryService.TOKEN_ENDPOINT_AUTH_METHODS_SUPPORTED,
         };
 

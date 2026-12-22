@@ -20,6 +20,8 @@ import {ClientService} from "../services/client.service";
 import {IdTokenHintValidator} from "../auth/id-token-hint.validator";
 import {OAuthException} from "../exceptions/oauth-exception";
 import {decodeJwtComplete} from "../core/jwt-decode";
+import {idTokenHintAlgorithmsForClient} from "../core/signing-algorithms";
+import {Client} from "../entity/client.entity";
 
 @Controller("api/oauth")
 @UseFilters(OAuthExceptionFilter)
@@ -99,8 +101,18 @@ export class SessionController {
                 }
             }
 
-            // Validate the id_token_hint signature and audience
-            await this.idTokenHintValidator.validate(id_token_hint, resolvedClientId);
+            // Validate the id_token_hint signature, algorithm and audience
+            let hintClient: Client;
+            try {
+                hintClient = await this.clientService.findByClientId(resolvedClientId);
+            } catch {
+                throw OAuthException.invalidRequest('The id_token_hint was not issued for this client');
+            }
+            await this.idTokenHintValidator.validate(
+                id_token_hint,
+                resolvedClientId,
+                idTokenHintAlgorithmsForClient(hintClient.idTokenSignedResponseAlg),
+            );
         } else {
             resolvedClientId = client_id!;
         }

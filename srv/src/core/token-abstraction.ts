@@ -68,8 +68,8 @@ export interface TokenVerificationOptions {
     clockTolerance?: number;
     /**
      * Accept only keys of these algorithms, for tokens whose kind fixes the
-     * algorithm: ID tokens are always ID_TOKEN_SIGNING_ALGORITHM (RFC 8725
-     * §3.12, mutually exclusive validation rules per kind of JWT).
+     * algorithm: an id_token_hint must carry an algorithm the client's ID
+     * tokens are signed with (idTokenHintAlgorithmsForClient; RFC 8725 §3.12).
      * Omitted: any registered algorithm (access tokens).
      */
     algorithms?: readonly SigningAlgorithm[];
@@ -93,8 +93,17 @@ export interface TokenSigner {
     /** Access and technical tokens: signed with the tenant's primary key. */
     signForTenant(tenantId: string, payload: any, options?: TokenSigningOptions): Promise<string>;
 
-    /** ID tokens: always signed with the tenant's current RS256 key (ID_TOKEN_SIGNING_ALGORITHM). */
-    signIdTokenForTenant(tenantId: string, payload: any, options?: TokenSigningOptions): Promise<string>;
+    /**
+     * ID tokens: signed with the tenant's current key of `algorithm`, the
+     * client's id_token_signed_response_alg (RS256 by default). Throws
+     * NotFoundException when the tenant has no current key of that algorithm.
+     */
+    signIdTokenForTenant(
+        tenantId: string,
+        algorithm: SigningAlgorithm,
+        payload: any,
+        options?: TokenSigningOptions,
+    ): Promise<string>;
 }
 
 export const TOKEN_SIGNING_SERVICE = Symbol("TOKEN_SIGNING_SERVICE");

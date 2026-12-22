@@ -15,6 +15,7 @@ import {MailService} from '../mail/mail.service';
 import {AuthService} from '../auth/auth.service';
 import {Environment} from '../config/environment.service';
 import {OnboardCustomerDto, OnboardCustomerResponse} from '../dto/onboard-customer.dto';
+import {resolveConfiguredSigningAlgorithm} from "../core/signing-algorithms";
 import * as crypto from 'crypto';
 
 const logger = new Logger('OnboardingService');
@@ -415,6 +416,7 @@ export class OnboardingService {
             domain,
             members: [],
             roles: [],
+            signingAlgorithm: resolveConfiguredSigningAlgorithm(),
         });
         tenant = await this.tenantRepository.save(tenant);
 

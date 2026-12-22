@@ -71,8 +71,8 @@ describe('Ambiguous Tenant Flow', () => {
 
     /**
      * The app exchanged its code and shows a token for the given tenant. End every flow with
-     * this, not with a check of the URL: Cypress 14.3.2 can skip the next test when a test
-     * ends while the app's page is still loading.
+     * this, not with a check of the URL: when a test ends while the app's page is still loading,
+     * Cypress 14.3.2 sometimes runs the next test as an empty one that passes in ~20 ms.
      */
     function expectLoggedInToApp(tenantDomain: string) {
         cy.get('#login-btn', {timeout: 10000}).should('have.text', 'Logged In');
