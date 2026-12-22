@@ -93,7 +93,7 @@ export class SubscriptionService {
      * The user's tenants that are subscribed to what the client gives access to: the client's own App,
      * or any App of the client's tenant if the client has none (the tenant's default client).
      *
-     * Login, authorize and token must all use this rule. If they differ, a login ends with a code
+     * Login, authorize, token and refresh must all use this rule. If they differ, a login ends with a code
      * that the token endpoint rejects.
      */
     async findSubscriberTenants(permission: Permission, user: Pick<User, 'id'>, client: Client): Promise<Tenant[]> {
@@ -146,6 +146,20 @@ export class SubscriptionService {
             // multiple subscription
             return {ambiguousTenants: validTenants};
         }
+    }
+
+    /**
+     * Returns the given subscriber tenant if the user may use the client through it, by the rule of
+     * findSubscriberTenants. Returns null if that is not (or no longer) the case.
+     */
+    async findSubscribedTenantOfUser(
+        permission: Permission,
+        user: User,
+        client: Client,
+        subscriberTenantId: string,
+    ): Promise<Tenant | null> {
+        const subscriberTenants = await this.findSubscriberTenants(permission, user, client);
+        return subscriberTenants.find(t => t.id === subscriberTenantId) ?? null;
     }
 
     async canLoginToTenant(loggingTenant: Tenant, appOwnerTenant: Tenant): Promise<boolean> {

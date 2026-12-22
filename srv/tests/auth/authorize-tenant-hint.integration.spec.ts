@@ -33,6 +33,7 @@ describe('subscriber_tenant_hint on the authorize request', () => {
     let rohan: any;             // subscribed
     let mordor: any;            // subscribed, but no test user is a member
     let siblingOnly: any;       // subscribed to another app of the same owner only
+    let both: any;              // subscribed to both apps; one test unsubscribes it from this app
     let app: any;
 
     beforeAll(async () => {
@@ -54,6 +55,7 @@ describe('subscriber_tenant_hint on the authorize request', () => {
         rohan = await createTenant('hint-rohan');
         mordor = await createTenant('hint-mordor');
         siblingOnly = await createTenant('hint-sibling');
+        both = await createTenant('hint-both');
         await new HelperFixture(fixture, accessToken).enablePasswordGrant(owner.id, owner.domain);
 
         const createApp = async (name: string) => {
@@ -64,10 +66,12 @@ describe('subscriber_tenant_hint on the authorize request', () => {
         app = await createApp(`hint-app-${uuid()}`);
         const siblingApp = await createApp(`hint-sibling-app-${uuid()}`);
 
-        for (const tenant of [gondor, rohan, mordor]) {
+        for (const tenant of [gondor, rohan, mordor, both]) {
             await adminTenantClient.subscribeToApp(tenant.id, app.id);
         }
-        await adminTenantClient.subscribeToApp(siblingOnly.id, siblingApp.id);
+        for (const tenant of [siblingOnly, both]) {
+            await adminTenantClient.subscribeToApp(tenant.id, siblingApp.id);
+        }
     });
 
     afterAll(async () => {
@@ -387,6 +391,24 @@ describe('subscriber_tenant_hint on the authorize request', () => {
 
             expect(token.status).toBe(400);
             expect(token.body.access_token).toBeUndefined();
+        });
+
+        it('stops refreshing once the tenant is subscribed to the other app only', async () => {
+            const login = await loginWithoutHint(await createMemberOf(both));
+            const refresh = (refreshToken: string) => fixture.getHttpServer()
+                .post('/api/oauth/token')
+                .send({grant_type: 'refresh_token', refresh_token: refreshToken, client_id: app.clientId})
+                .set('Accept', 'application/json');
+
+            const first = await refresh(login.body.refresh_token);
+            expect(first.status).toBe(200);
+            expect(decode(first.body.access_token).userTenant.domain).toBe(both.domain);
+
+            await adminTenantClient.unsubscribeFromApp(both.id, app.id);
+
+            const second = await refresh(first.body.refresh_token);
+            expect(second.status).toBe(400);
+            expect(second.body.error).toBe('invalid_grant');
         });
 
         it('treats a member of the owner as such, not as a subscriber', async () => {

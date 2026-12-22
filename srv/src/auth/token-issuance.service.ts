@@ -1,4 +1,4 @@
-import {BadRequestException, Injectable, InternalServerErrorException} from "@nestjs/common";
+import {BadRequestException, Injectable, InternalServerErrorException, Logger} from "@nestjs/common";
 import {AuthService} from "./auth.service";
 import {TenantService} from "../services/tenant.service";
 import {SubscriptionService} from "../services/subscription.service";
@@ -17,7 +17,10 @@ import {UsersService} from "../services/users.service";
 import {OAuthException} from "../exceptions/oauth-exception";
 import {SecurityEventLogger} from "../security/security-event-logger.service";
 import {Client} from "../entity/client.entity";
+import {RefreshToken} from "../entity/refresh-token.entity";
 import {TokenClaimsService} from "./token-claims.service";
+
+const logger = new Logger("TokenIssuanceService");
 
 /**
  * Decision result for refresh token eligibility.
@@ -219,18 +222,22 @@ export class TokenIssuanceService {
 
     /**
      * Orchestrates the refresh_token grant:
-     * consume + rotate → resolve user/tenant → check locked → re-fetch roles → issue access token → format response.
+     * consume + rotate → resolve user/tenant → check locked → check access → re-fetch roles → issue access token → format response.
+     * A token from a subscriber tenant login is issued for that same subscriber tenant again.
+     *
+     * @param client the authenticated client. The refresh token must be bound to it (RFC 6749 §6),
+     *   so it is also the client the new tokens are issued to.
      */
     async refreshToken(
         plaintextToken: string,
-        clientId: string,
+        client: Client,
         requestedScope?: string,
         resource?: string,
         oauthClientId?: string,
     ): Promise<TokenResponse> {
         const {plaintext: newRefreshToken, record} = await this.refreshTokenService.consumeAndRotate({
             plaintextToken,
-            clientId,
+            clientId: client.clientId,
             requestedScope,
         });
 
@@ -243,31 +250,29 @@ export class TokenIssuanceService {
 
         const tenant = await this.tenantService.findById(permission, record.tenantId);
 
-        // Resolve the Client entity from the tenant's domain alias for ID token audience.
-        // Requirements: 3.2, 3.3, 3.6
-        const client = await this.resolveClient(tenant);
+        const subscriberTenant = await this.verifyRefreshAccess(permission, user, tenant, client, record);
 
-        const roleNames = await this.claimsService.fetchAndFormatRoles(permission, tenant.id, user);
+        const roleNames = await this.claimsService.fetchAndFormatRoles(permission, (subscriberTenant ?? tenant).id, user);
 
         const grantedScopes = ScopeNormalizer.parse(record.scope);
 
         // Construct audience with resource indicator if present
         const audience = this.claimsService.buildAudience(resource, this.configService.get("SUPER_TENANT_DOMAIN"));
 
-        const {accessToken, scopes} =
-            await this.authService.createUserAccessToken(user, tenant, grantedScopes, roleNames, GRANT_TYPES.REFRESH_TOKEN, audience, client.clientId);
+        const {accessToken, scopes} = subscriberTenant
+            ? await this.authService.createSubscribedUserAccessToken(
+                user, tenant, subscriberTenant, grantedScopes, roleNames, GRANT_TYPES.REFRESH_TOKEN, audience, client.clientId,
+            )
+            : await this.authService.createUserAccessToken(user, tenant, grantedScopes, roleNames, GRANT_TYPES.REFRESH_TOKEN, audience, client.clientId);
 
         const {authTime, sessionId} = await this.claimsService.resolveRefreshSession(record.sid);
-
-        // The ID token's audience is the requesting client (the one the refresh
-        // token is bound to); its registration decides the ID token algorithm.
-        const idTokenClient = await this.resolveClient(tenant, oauthClientId);
 
         const idToken = await this.idTokenService.generateIdToken({
             user: {id: user.id, email: user.email, name: user.name, verified: user.verified},
             tenantId: tenant.id,
             clientId: oauthClientId ?? client.clientId,
-            signingAlgorithm: idTokenClient.idTokenSignedResponseAlg,
+            // The client is the ID token's audience; its registration decides the algorithm
+            signingAlgorithm: client.idTokenSignedResponseAlg,
             grantedScopes: scopes,
             accessToken,
             authTime,
@@ -287,6 +292,40 @@ export class TokenIssuanceService {
         });
 
         return response;
+    }
+
+    /**
+     * Checks that the access a refresh token was granted on still exists: membership of the recorded
+     * subscriber tenant and its subscription, or direct membership of the app owner's tenant.
+     * Returns the subscriber tenant, or null for a direct member.
+     *
+     * If the access is gone, so is the grant: the token family is revoked and the client gets
+     * invalid_grant (RFC 6749 §5.2), which tells it to send the user to login again.
+     */
+    private async verifyRefreshAccess(
+        permission: Permission,
+        user: User,
+        tenant: Tenant,
+        client: Client,
+        record: RefreshToken,
+    ): Promise<Tenant | null> {
+        if (record.subscriberTenantId) {
+            const subscriberTenant = await this.subscriptionService.findSubscribedTenantOfUser(
+                permission, user, client, record.subscriberTenantId,
+            );
+            if (subscriberTenant) {
+                return subscriberTenant;
+            }
+        } else if (await this.tenantService.isMember(permission, tenant.id, user)) {
+            return null;
+        }
+
+        logger.warn(
+            `Refresh denied, access was removed: user ${user.id}, tenant ${tenant.id}, ` +
+            `subscriber tenant ${record.subscriberTenantId ?? 'none'}, client ${record.clientId}`,
+        );
+        await this.refreshTokenService.revokeFamily(record.familyId);
+        throw OAuthException.invalidGrant("The refresh token is invalid or has expired");
     }
 
     /**
@@ -402,6 +441,7 @@ export class TokenIssuanceService {
                 userId: user.id,
                 clientId: client.clientId,
                 tenantId: tenant.id,
+                subscriberTenantId: subscribingTenant.id,
                 scope: ScopeNormalizer.format(scopes),
                 sid: sessionId,
             });
