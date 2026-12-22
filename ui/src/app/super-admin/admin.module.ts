@@ -8,6 +8,7 @@ import {MenuModule} from 'primeng/menu';
 import {PanelMenuModule} from 'primeng/panelmenu';
 import {InputTextModule} from 'primeng/inputtext';
 import {MessagesModule} from 'primeng/messages';
+import {ToastModule} from 'primeng/toast';
 import {ConfirmDialogModule} from 'primeng/confirmdialog';
 import {SkeletonModule} from 'primeng/skeleton';
 import {NgbCollapseModule, NgbDropdownModule, NgbNavModule} from '@ng-bootstrap/ng-bootstrap';
@@ -145,10 +146,15 @@ import {KY01AComponent} from './keys/KY01A.component';
         PanelMenuModule,
         InputTextModule,
         MessagesModule,
+        ToastModule,
         ConfirmDialogModule,
         AbilityModule,
         SkeletonModule,
     ],
+    // This module is lazy-loaded, so these are instances of its own, apart from the root
+    // ones the user section and the app shell use. Admin toasts therefore need the admin
+    // layout's own <p-toast>; admin dialogs get this MessageService too, because
+    // ModalService opens them in the injector of the module that provides it.
     providers: [ConfirmationService, MessageService],
 })
 export class AdminModule {
