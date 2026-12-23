@@ -5,6 +5,7 @@ import {MessageService} from 'primeng/api';
 import {AuthDefaultService} from '../../_services/auth.default.service';
 import {CloseType, ValueHelpResult} from '../../component/value-help/value-help.component';
 import {StaticSource} from '../../component/model/StaticSource';
+import {ConfirmationService} from '../../component/dialogs/confirmation.service';
 
 @Component({
     selector: 'app-TNRL01A',
@@ -91,11 +92,10 @@ import {StaticSource} from '../../component/model/StaticSource';
                                 <td>{{ role.description }}</td>
                                 <td>
                                     <button
-                                        *ngIf="role.removable"
                                         (click)="onRemoveAssignment(role)"
                                         class="btn btn-sm"
                                         type="button"
-                                        aria-label="Remove role assignment"
+                                        [attr.aria-label]="'Remove role ' + role.name"
                                     >
                                         <i class="fa fa-solid fa-trash"></i>
                                     </button>
@@ -125,6 +125,7 @@ export class TNRL01AComponent implements OnInit {
         private router: Router,
         private messageService: MessageService,
         private authDefaultService: AuthDefaultService,
+        private confirmationService: ConfirmationService,
     ) {
     }
 
@@ -156,8 +157,8 @@ export class TNRL01AComponent implements OnInit {
     }
 
     async loadTable() {
-        const memberRoles: any = await this.adminTenantService.getMemberRoles(this.tenantId, this.userId);
-        this.roles = Array.isArray(memberRoles) ? memberRoles : [];
+        const response: any = await this.adminTenantService.getMemberRoles(this.tenantId, this.userId);
+        this.roles = response.roles;
         this.rolesDataModel.setData(this.roles);
     }
 
@@ -184,22 +185,28 @@ export class TNRL01AComponent implements OnInit {
     }
 
     async onRemoveAssignment(role: any) {
-        try {
-            // Remove the role by setting all roles minus this one
-            const remaining = this.roles.filter(r => r.id !== role.id).map(r => r.name);
-            await this.adminTenantService.setMemberRoles(this.tenantId, this.userId, remaining);
-            this.messageService.add({
-                severity: 'success',
-                summary: 'Removed',
-                detail: `${role.name} removed.`,
-            });
-            await this.loadTable();
-        } catch (err: any) {
-            this.messageService.add({
-                severity: 'error',
-                summary: 'Failed',
-                detail: err?.error?.message || 'Error removing role',
-            });
-        }
+        await this.confirmationService.confirm({
+            message: `Remove the role "${role.name}" from ${this.user.email} in ${this.tenant.name}?`,
+            accept: async () => {
+                try {
+                    // The API sets the member's whole list of roles: send the ones that stay
+                    const remaining = this.roles.filter(r => r.id !== role.id).map(r => r.name);
+                    await this.adminTenantService.setMemberRoles(this.tenantId, this.userId, remaining);
+                    this.messageService.add({
+                        severity: 'success',
+                        summary: 'Removed',
+                        detail: `${role.name} removed.`,
+                    });
+                    await this.loadTable();
+                } catch (err: any) {
+                    this.messageService.add({
+                        severity: 'error',
+                        summary: 'Failed',
+                        detail: err?.error?.message || 'Error removing role',
+                    });
+                }
+                return null;
+            },
+        });
     }
 }

@@ -1,8 +1,9 @@
-import {BehaviorSubject, Observable} from 'rxjs';
-
+/**
+ * The selected rows of a table, by key. Rows stay selected when they are not on screen:
+ * filtered out, not loaded yet, or given by the page before the table loaded anything.
+ */
 export class SelectionModel<T = any> {
-    private selectedKeys = new Set<string>();
-    private allSelected$ = new BehaviorSubject<boolean>(false);
+    private selected = new Map<string, T>();
 
     constructor(
         private keyFn: (row: T) => string,
@@ -10,53 +11,41 @@ export class SelectionModel<T = any> {
     ) {
     }
 
-    get isAllSelected$(): Observable<boolean> {
-        return this.allSelected$.asObservable();
-    }
-
-    get isAllSelected(): boolean {
-        return this.allSelected$.getValue();
-    }
-
     toggle(row: T): void {
-        if (!this.multi) {
-            this.selectedKeys.clear();
-        }
         const key = this.keyFn(row);
-        if (this.selectedKeys.has(key)) {
-            this.selectedKeys.delete(key);
+        const wasSelected = this.selected.has(key);
+        if (!this.multi) {
+            this.selected.clear();
+        }
+        if (this.multi && wasSelected) {
+            this.selected.delete(key);
         } else {
-            this.selectedKeys.add(key);
+            this.selected.set(key, row);
         }
     }
 
     isSelected(row: T): boolean {
-        return this.selectedKeys.has(this.keyFn(row));
+        return this.selected.has(this.keyFn(row));
     }
 
+    areAllSelected(rows: T[]): boolean {
+        return rows.length > 0 && rows.every(row => this.isSelected(row));
+    }
+
+    /** Selects the given rows, or deselects them when all of them are selected */
     toggleAll(rows: T[]): void {
-        if (this.allSelected$.getValue()) {
-            this.selectedKeys.clear();
-            this.allSelected$.next(false);
-        } else {
-            this.selectedKeys = new Set(rows.map(r => this.keyFn(r)));
-            this.allSelected$.next(true);
+        const deselect = this.areAllSelected(rows);
+        for (const row of rows) {
+            if (deselect) {
+                this.selected.delete(this.keyFn(row));
+            } else {
+                this.selected.set(this.keyFn(row), row);
+            }
         }
     }
 
-    updateAllSelectedState(rows: T[]): void {
-        const allSelected = rows.length > 0 &&
-            rows.every(r => this.selectedKeys.has(this.keyFn(r)));
-        this.allSelected$.next(allSelected);
-    }
-
-    getSelectedRows(rows: T[]): T[] {
-        return rows.filter(r => this.selectedKeys.has(this.keyFn(r)));
-    }
-
-    clear(): void {
-        this.selectedKeys.clear();
-        this.allSelected$.next(false);
+    getSelectedRows(): T[] {
+        return [...this.selected.values()];
     }
 
     setMulti(multi: boolean): void {

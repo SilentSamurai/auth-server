@@ -65,7 +65,7 @@ import {exportToCsv} from './csv-export';
                                class="form-check-input"
                                type="checkbox"
                                value=""
-                               [checked]="selectionModel.isAllSelected ? true : null"
+                               [checked]="state.kind === 'data' && selectionModel.areAllSelected(state.rows)"
                                (click)="onSelectAll()"/>
                     </th>
                     <ng-container *ngFor="let col of columns">
@@ -101,12 +101,12 @@ import {exportToCsv} from './csv-export';
                             <input *ngIf="multi"
                                    class="form-check-input"
                                    type="checkbox" value="" readonly
-                                   [checked]="selectionModel.isSelected(row) ? true : null"/>
+                                   [checked]="selectionModel.isSelected(row)"/>
                             <input *ngIf="!multi"
                                    class="form-check-input"
                                    name="table-selection"
                                    type="radio" value="" readonly
-                                   [checked]="selectionModel.isSelected(row) ? true : null"/>
+                                   [checked]="selectionModel.isSelected(row)"/>
                         </td>
                         <ng-container *ngIf="body">
                             <ng-container
@@ -305,9 +305,6 @@ export class AppTableComponent implements OnInit, OnDestroy {
 
     selectRow(row: any): void {
         this.selectionModel.toggle(row);
-        if (this.multi && this.state.kind === 'data') {
-            this.selectionModel.updateAllSelectedState(this.state.rows);
-        }
     }
 
     // --- Template event handlers ---
@@ -319,16 +316,14 @@ export class AppTableComponent implements OnInit, OnDestroy {
 
     onRowSelect(row: any): void {
         this.selectRow(row);
-        if (this.state.kind === 'data') {
-            this.selection = this.selectionModel.getSelectedRows(this.state.rows);
-            this.selectionChange.emit(this.selection);
-        }
+        this.selection = this.selectionModel.getSelectedRows();
+        this.selectionChange.emit(this.selection);
     }
 
     onSelectAll(): void {
         if (this.state.kind === 'data') {
             this.selectionModel.toggleAll(this.state.rows);
-            this.selection = this.selectionModel.getSelectedRows(this.state.rows);
+            this.selection = this.selectionModel.getSelectedRows();
             this.selectionChange.emit(this.selection);
         }
     }
