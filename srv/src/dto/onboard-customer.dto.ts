@@ -1,4 +1,5 @@
 import * as yup from 'yup';
+import {TenantDomainSchema} from './tenant.dto';
 
 /**
  * Request body for POST /api/apps/:appId/onboard-customer
@@ -21,7 +22,7 @@ export interface OnboardCustomerDto {
  */
 export const OnboardCustomerSchema = yup.object().shape({
     tenantName: yup.string().required('tenantName is required').max(128),
-    tenantDomain: yup.string().required('tenantDomain is required').max(128),
+    tenantDomain: TenantDomainSchema.required('tenantDomain is required').max(128),
     userEmail: yup.string().email('userEmail must be a valid email').max(128).optional(),
     userName: yup.string().max(128).when('userEmail', {
         is: (val: string | undefined) => !!val,

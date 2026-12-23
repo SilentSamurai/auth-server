@@ -85,6 +85,9 @@ new organizations onboarding to the Auth Server.
 | `orgName`  | Yes      | Display name for the new tenant/organization (max 128 chars)                      |
 | `domain`   | Yes      | Unique domain identifier for the tenant (max 128 chars, e.g., `acme.example.com`) |
 
+> **Note:** The `domain` becomes part of the tenant's issuer URL, so it must be a valid host name in lower case:
+> letters, digits and hyphens, in labels separated by dots.
+
 **Response**
 
 ```json

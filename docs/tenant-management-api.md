@@ -62,7 +62,8 @@ Requires `SUPER_ADMIN` role (authenticated against the super tenant domain).
 | `name`    | Yes      | Display name for the tenant (max 20 chars)              |
 | `domain`  | Yes      | Unique domain identifier for the tenant (max 100 chars) |
 
-> **Note:** The `domain` must be unique across all tenants. If the domain is already taken, the request will fail with a
+> **Note:** The `domain` becomes part of the tenant's issuer URL, so it must be a valid host name in lower case:
+> letters, digits and hyphens, in labels separated by dots. It must be unique across all tenants. If the domain is already taken, the request will fail with a
 `400` error.
 
 **Response**

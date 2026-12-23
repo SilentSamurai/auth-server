@@ -49,7 +49,7 @@ Content-Type: application/json
 | Parameter      | Type   | Required | Description                                                                 |
 |----------------|--------|----------|-----------------------------------------------------------------------------|
 | `tenantName`   | string | Yes      | Display name for the new tenant                                             |
-| `tenantDomain` | string | Yes      | Unique domain identifier for the tenant                                     |
+| `tenantDomain` | string | Yes      | Unique domain identifier for the tenant: a valid host name in lower case    |
 | `userEmail`    | string | No       | Email address for the initial admin user                                    |
 | `userName`     | string | No       | Full name for the initial admin user. Required when `userEmail` is provided |
 

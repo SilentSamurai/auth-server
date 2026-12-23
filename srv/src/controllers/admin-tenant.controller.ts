@@ -37,7 +37,7 @@ import {Repository} from "typeorm";
 import {SIGNING_KEY_PROVIDER, SigningKeyProvider} from "../core/token-abstraction";
 import {TenantKey} from "../entity/tenant-key.entity";
 import {Environment} from "../config/environment.service";
-import {MemberOperationSchema, RotateTenantKeysSchema, UpdateTenantSchema} from "../dto/tenant.dto";
+import {AddMembersSchema, MemberOperationSchema, RotateTenantKeysSchema, UpdateTenantSchema} from "../dto/tenant.dto";
 import {SigningAlgorithm} from "../core/signing-algorithms";
 
 /**
@@ -218,7 +218,7 @@ export class AdminTenantController {
     async addMembers(
         @CurrentPermission() permission: Permission,
         @Param("tenantId", ParseUUIDPipe) tenantId: string,
-        @Body(new ValidationPipe(MemberOperationSchema))
+        @Body(new ValidationPipe(AddMembersSchema))
         body: { emails: string[] },
     ): Promise<Tenant> {
         let tenant = await this.tenantService.findById(permission, tenantId);

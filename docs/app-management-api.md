@@ -380,7 +380,7 @@ for the full flow description.
 | Parameter      | Required | Type   | Description                                   |
 |----------------|----------|--------|-----------------------------------------------|
 | `tenantName`   | Yes      | string | Display name for the new tenant               |
-| `tenantDomain` | Yes      | string | Unique domain for the new tenant              |
+| `tenantDomain` | Yes      | string | Unique domain for the new tenant: a valid host name in lower case |
 | `userEmail`    | No       | string | Email for the initial admin user              |
 | `userName`     | No       | string | Display name for the initial admin user       |
 

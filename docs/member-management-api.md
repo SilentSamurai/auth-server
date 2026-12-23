@@ -136,7 +136,7 @@ Requires the `TENANT_ADMIN` role.
 
 | Parameter | Required | Description                                                     |
 |-----------|----------|-----------------------------------------------------------------|
-| `emails`  | Yes      | Array of email addresses to add as members (max 128 chars each) |
+| `emails`  | Yes      | Array of valid email addresses to add as members (at least one, max 128 chars each). If one is invalid, nobody is added. |
 
 **Response**
 

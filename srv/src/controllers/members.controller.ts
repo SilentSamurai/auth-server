@@ -29,7 +29,7 @@ import {InjectRepository} from "@nestjs/typeorm";
 import {Repository} from "typeorm";
 import {CurrentPermission, CurrentTenantId, Permission} from "../auth/auth.decorator";
 import {TenantToken} from "../casl/token-types";
-import {MemberOperationSchema} from "../dto/tenant.dto";
+import {AddMembersSchema, MemberOperationSchema} from "../dto/tenant.dto";
 
 @Controller("api/tenant")
 @UseInterceptors(ClassSerializerInterceptor)
@@ -60,7 +60,7 @@ export class MemberController {
     async addMyMember(
         @CurrentPermission() permission: Permission,
         @CurrentTenantId() tenantId: string,
-        @Body(new ValidationPipe(MemberOperationSchema))
+        @Body(new ValidationPipe(AddMembersSchema))
         body: { emails: string[] },
     ): Promise<Tenant> {
         return this._addMember(permission, tenantId, body);
