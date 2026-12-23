@@ -1,9 +1,14 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, ElementRef, OnInit, ViewChild} from '@angular/core';
 import {Router} from '@angular/router';
-import {AuthDefaultService} from '../_services/auth.default.service';
 import {AuthService} from '../_services/auth.service';
+import {SessionService} from '../_services/session.service';
+import {extractErrorMessage} from '../_helpers/extract-error-message';
+import {PASSWORD_PATTERN, PASSWORD_RULE} from './password-rule';
 import {FormBuilder, FormGroup, Validators} from '@angular/forms';
 import {MessageService} from 'primeng/api';
+
+const DOMAIN_TAKEN = 'This domain is registered already. Choose another one, '
+    + 'or ask the administrator of that organization to add you.';
 
 @Component({
     selector: 'app-register',
@@ -16,8 +21,9 @@ import {MessageService} from 'primeng/api';
                 </div>
             </div>
 
-            <!-- Show registration form if user has not registered successfully yet -->
-            <form (ngSubmit)="onSubmit()" *ngIf="!isSuccessful" [formGroup]="registerForm" class="mt-3" novalidate>
+            <h1 class="h4 text-center mt-3">Register your organization</h1>
+
+            <form (ngSubmit)="onSubmit()" [formGroup]="registerForm" class="mt-3" novalidate>
                 <!-- STEP 1: Company fields (currentStep=1) -->
                 <div>
                     <div class="form-group">
@@ -25,7 +31,8 @@ import {MessageService} from 'primeng/api';
                         <div class="input-group">
                             <input class="form-control" formControlName="orgName" id="orgName"
                                    [readonly]="currentStep != 1"
-                                   type="text" placeholder="Organization" aria-describedby="orgName-error"/>
+                                   type="text" autocomplete="organization" placeholder="Organization"
+                                   aria-describedby="orgName-error"/>
                         </div>
                         <div
                             *ngIf="registerForm.get('orgName')?.errors && (registerForm.get('orgName')?.touched || registerForm.get('orgName')?.dirty)"
@@ -36,29 +43,35 @@ import {MessageService} from 'primeng/api';
                     <div class="form-group mt-3">
                         <label for="domain">Domain</label>
                         <div class="input-group">
-                            <input class="form-control" formControlName="domain" id="domain"
+                            <input #domainInput class="form-control" formControlName="domain" id="domain"
                                    [readonly]="currentStep != 1"
-                                   type="text" placeholder="Domain" aria-describedby="domain-error"/>
+                                   type="text" autocomplete="off" placeholder="Domain"
+                                   aria-describedby="domain-error"/>
                         </div>
                         <div
                             *ngIf="registerForm.get('domain')?.errors && (registerForm.get('domain')?.touched || registerForm.get('domain')?.dirty)"
                             class="alert alert-danger mt-2" role="alert" id="domain-error">
-                            Domain is required
+                            <div *ngIf="registerForm.get('domain')?.errors?.['required']">Domain is required</div>
+                            {{ registerForm.get('domain')?.errors?.['refused'] }}
                         </div>
                     </div>
                     <div *ngIf="currentStep==1" class="d-grid gap-2 py-3">
-                        <button (click)="onNextClick()" class="btn btn-primary btn-block btn-lg" type="button">
+                        <button class="btn btn-primary btn-block btn-lg" type="submit">
                             Next
                         </button>
                     </div>
                 </div>
                 <!-- STEP 2: Username, Email, Password (currentStep=2) -->
                 <div *ngIf="currentStep === 2">
+                    <!-- Above the fields: a message that comes up below one of them must not move it away -->
+                    <button (click)="currentStep = 1" [disabled]="loading" class="btn btn-link px-0" type="button">
+                        Back
+                    </button>
                     <div class="form-group">
                         <label for="username">Username</label>
                         <div class="input-group">
-                            <input class="form-control" formControlName="username" id="username" type="text"
-                                   placeholder="Username" aria-describedby="username-error"/>
+                            <input #nameInput class="form-control" formControlName="username" id="username" type="text"
+                                   autocomplete="name" placeholder="Username" aria-describedby="username-error"/>
                         </div>
                         <div
                             *ngIf="registerForm.get('username')?.errors && (registerForm.get('username')?.touched || registerForm.get('username')?.dirty)"
@@ -76,7 +89,7 @@ import {MessageService} from 'primeng/api';
                         <label for="email">Email</label>
                         <div class="input-group">
                             <input class="form-control" formControlName="email" id="email" type="email"
-                                   placeholder="Email" aria-describedby="email-error"/>
+                                   autocomplete="username" placeholder="Email" aria-describedby="email-error"/>
                         </div>
                         <div
                             *ngIf="registerForm.get('email')?.errors && (registerForm.get('email')?.touched || registerForm.get('email')?.dirty)"
@@ -91,15 +104,17 @@ import {MessageService} from 'primeng/api';
                         <label for="password">Password</label>
                         <div class="input-group">
                             <input [type]="'password'" class="form-control" formControlName="password" id="password"
-                                   minlength="6" placeholder="Password" aria-describedby="password-error"/>
+                                   autocomplete="new-password" placeholder="Password"
+                                   aria-describedby="password-rule password-error"/>
                         </div>
+                        <div class="form-text" id="password-rule">{{ passwordRule }}</div>
                         <div
                             *ngIf="registerForm.get('password')?.errors && (registerForm.get('password')?.touched || registerForm.get('password')?.dirty)"
                             class="alert alert-danger mt-2" role="alert" id="password-error">
                             <div *ngIf="registerForm.get('password')?.errors?.['required']">Password is required
                             </div>
-                            <div *ngIf="registerForm.get('password')?.errors?.['minlength']">Password must be at
-                                least 6 characters
+                            <div *ngIf="registerForm.get('password')?.errors?.['pattern']">
+                                The password must have {{ passwordRule }}
                             </div>
                         </div>
                     </div>
@@ -110,16 +125,12 @@ import {MessageService} from 'primeng/api';
                     </div>
                 </div>
                 <!-- Show error if sign up failed -->
-                <div *ngIf="isSignUpFailed" class="alert alert-warning">
+                <div *ngIf="isSignUpFailed" class="alert alert-warning" role="alert">
                     Registration failed!<br/>
                     {{ errorMessage }}
                 </div>
             </form>
 
-            <!-- Show success message if registration succeeded -->
-            <div *ngIf="isSuccessful" class="alert alert-success">
-                Your registration is successful!
-            </div>
             <div class="d-flex justify-content-evenly">
                 <a class="mt-1" routerLink="/login">
                     Login
@@ -237,17 +248,20 @@ export class RegisterComponent implements OnInit {
     registerForm!: FormGroup;
 
     // Additional states
-    isSuccessful = false;
     isSignUpFailed = false;
     errorMessage = '';
     loading = false;
 
     // For multi-step flow
     currentStep = 1;
+    readonly passwordRule = PASSWORD_RULE;
+
+    @ViewChild('domainInput') private domainInput!: ElementRef<HTMLInputElement>;
+    @ViewChild('nameInput') private nameInput?: ElementRef<HTMLInputElement>;
 
     constructor(
         private authService: AuthService,
-        private authDefaultService: AuthDefaultService,
+        private sessionService: SessionService,
         private router: Router,
         private fb: FormBuilder,
         private messageService: MessageService
@@ -266,7 +280,7 @@ export class RegisterComponent implements OnInit {
                 ],
             ],
             email: ['', [Validators.required, Validators.email]],
-            password: ['', [Validators.required, Validators.minLength(6)]],
+            password: ['', [Validators.required, Validators.pattern(PASSWORD_PATTERN)]],
             orgName: ['', [Validators.required]],
             domain: ['', [Validators.required]],
         };
@@ -287,6 +301,7 @@ export class RegisterComponent implements OnInit {
             return; // remain on step 1 if invalid
         }
         this.currentStep = 2;
+        setTimeout(() => this.nameInput?.nativeElement.focus());
     }
 
     async onSubmit(): Promise<void> {
@@ -323,26 +338,50 @@ export class RegisterComponent implements OnInit {
                 detail: 'Registration successful! Please check your email for verification.'
             });
 
-            // Sign out or redirect after successful registration
-            await this.authDefaultService.signOut('/home');
-            this.isSuccessful = false;
+            // The login page keeps saying what to do next, and knows the new tenant's client:
+            // its ID is the domain
+            await this.endSession();
+            await this.router.navigate(['/login'], {
+                queryParams: {notice: 'registered', client_id: domain, redirect_uri: '/home'},
+            });
         } catch (e: any) {
             console.error(e);
+            const problem = extractErrorMessage(e, 'Registration failed. Please try again.');
+            if (e.status === 400 && /^domain/i.test(problem)) {
+                this.askForAnotherDomain(/already/i.test(problem) ? DOMAIN_TAKEN : problem);
+                return;
+            }
             this.isSignUpFailed = true;
-            this.errorMessage = e.error?.message || 'Registration failed';
+            // The message must not tell that an address has an account
+            this.errorMessage = e.status === 409
+                ? 'These details can’t be used to register. If you have an account already, log in with it or use another email address.'
+                : problem;
 
             // Show error toast
             this.messageService.add({
                 severity: 'error',
                 summary: 'Error',
-                detail: e.error?.message || 'Registration failed. Please try again.'
+                detail: this.errorMessage
             });
         } finally {
             this.loading = false;
         }
     }
 
-    async onLoginClick(): Promise<void> {
-        await this.authDefaultService.signOut('/home');
+    /** Back to step 1. What the user has typed so far stays, also in step 2. */
+    private askForAnotherDomain(reason: string): void {
+        this.currentStep = 1;
+        this.registerForm.get('domain')!.setErrors({refused: reason});
+        // The field is read-only until the view has been updated
+        setTimeout(() => this.domainInput.nativeElement.focus());
+    }
+
+    /** Whoever is signed in in this tab is not the new administrator. */
+    private async endSession(): Promise<void> {
+        const refreshToken = this.sessionService.getRefreshToken();
+        if (refreshToken) {
+            await this.authService.logout(refreshToken).catch((e) => console.error(e));
+        }
+        this.sessionService.clearSession();
     }
 }

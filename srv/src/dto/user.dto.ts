@@ -31,6 +31,8 @@ export const SignDownSchema = yup.object().shape({
 
 export const ForgotPasswordSchema = yup.object().shape({
     email: yup.string().email().required("Email is required").max(128),
+    // The client the user wants to log in to; the reset link carries it on
+    client_id: yup.string().optional(),
 });
 
 export const ResetPasswordSchema = yup.object().shape({

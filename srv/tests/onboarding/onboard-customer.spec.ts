@@ -148,9 +148,6 @@ describe('Onboard Customer Endpoint', () => {
 
         // 9. Publish the app
         await appClient.publishApp(appId);
-
-        // 10. Clear any emails from setup
-        await fixture.smtp.clearEmails();
     });
 
     afterAll(async () => {
@@ -181,8 +178,6 @@ describe('Onboard Customer Endpoint', () => {
         it('should onboard a new tenant with a new user (Req 4.2)', async () => {
             const tenantDomain = `new-tenant-${uuid()}.test`;
             const userEmail = `user-${uuid()}@onboard.test`;
-
-            await fixture.smtp.clearEmails();
 
             const response = await onboardRequest(appId, {
                 tenantName: 'New Customer Tenant',
@@ -438,9 +433,10 @@ describe('Onboard Customer Endpoint', () => {
     // ─── Email Notification ───
 
     describe('email notifications', () => {
-        it('should send email for newly created user (Req 9.1)', async () => {
-            await fixture.smtp.clearEmails();
+        // All suites share the mailbox, so these tests look at their own addresses and never clear it
+        const emailsTo = async (to: string) => (await fixture.smtp.listEmails({to, limit: 100})).emails.length;
 
+        it('should send email for newly created user (Req 9.1)', async () => {
             const userEmail = `email-test-${uuid()}@onboard.test`;
             const tenantDomain = `email-tenant-${uuid()}.test`;
 
@@ -461,11 +457,18 @@ describe('Onboard Customer Endpoint', () => {
             );
             expect(email).toBeDefined();
             expect(email.to).toBeDefined();
+
+            // The link names the client of the app, where the user goes on with the new password
+            const link = email.links.find(l => l.includes('/reset-password/'))!.replace(/[\])>]+$/, '');
+            const client = await fixture.getHttpServer()
+                .get('/api/oauth/client-info')
+                .query({client_id: new URL(link).searchParams.get('client_id')!});
+            expect(client.status).toBe(200);
+            expect(client.body.login_here).toBe(false);
         });
 
         it('should NOT send email when no user is provided (Req 9.4)', async () => {
-            await fixture.smtp.clearEmails();
-
+            const before = await emailsTo('@onboard.test');
             const tenantDomain = `no-email-tenant-${uuid()}.test`;
 
             const response = await onboardRequest(appId, {
@@ -476,10 +479,8 @@ describe('Onboard Customer Endpoint', () => {
             expect(response.status).toBeGreaterThanOrEqual(200);
             expect(response.status).toBeLessThan(300);
 
-            // Wait briefly and verify no email was sent
-            const emails = await fixture.smtp.listEmails({limit: 10});
-            // No emails should have been sent after clearing
-            expect(emails.emails.length).toBe(0);
+            // Every address of this suite is at onboard.test
+            expect(await emailsTo('@onboard.test')).toBe(before);
         });
 
         it('should NOT send email for existing user added to new tenant (Req 9.2)', async () => {
@@ -494,8 +495,7 @@ describe('Onboard Customer Endpoint', () => {
                 userName: 'Shared User',
             }, ownerTechnicalToken);
 
-            // Clear emails after first onboarding
-            await fixture.smtp.clearEmails();
+            expect(await emailsTo(sharedEmail)).toBe(1);
 
             // Now onboard the same user to a different tenant (existing subscribed tenant)
             // The user already exists, so no email should be sent
@@ -532,8 +532,7 @@ describe('Onboard Customer Endpoint', () => {
             expect(response.status).toBeLessThan(300);
 
             // Verify no email was sent (user already existed)
-            const emails = await fixture.smtp.listEmails({to: sharedEmail, limit: 10});
-            expect(emails.emails.length).toBe(0);
+            expect(await emailsTo(sharedEmail)).toBe(1);
         });
     });
 });

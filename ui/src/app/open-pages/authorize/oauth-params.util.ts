@@ -35,7 +35,7 @@ const VALID_VIEWS: ReadonlyArray<string> = ['login', 'consent', 'session-confirm
  * one-shot flags appended exclusively by `AuthorizeRedirectBuilder`
  * (Property 8, Requirements 7.7, 7.8).
  */
-const OAUTH_PARAMETER_KEYS: ReadonlyArray<keyof OAuthParameters> = [
+export const OAUTH_PARAMETER_KEYS: ReadonlyArray<keyof OAuthParameters> = [
     'client_id',
     'redirect_uri',
     'response_type',

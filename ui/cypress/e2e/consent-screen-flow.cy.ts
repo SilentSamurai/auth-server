@@ -101,7 +101,7 @@ describe('Consent Screen Flow', () => {
         it('shows the client name and user email on the consent screen', () => {
             startAuthorizeFlow(['openid', 'profile', 'email']);
 
-            cy.contains(`${clientId} is requesting access`).should('be.visible');
+            cy.contains(`${CLIENT_NAME} is requesting access`).should('be.visible');
             cy.contains(`Signed in as ${TEST_USER.email}`).should('be.visible');
         });
 
@@ -256,13 +256,13 @@ describe('Consent Screen Flow', () => {
             // 3. Second visit with prompt=consent — must show consent screen despite prior grant
             startAuthorizeFlowWithPrompt(['openid', 'profile', 'email']);
 
-            cy.contains(`${clientId} is requesting access`).should('be.visible');
+            cy.contains(`${CLIENT_NAME} is requesting access`).should('be.visible');
         });
 
         it('prompt=consent forces consent screen when no prior consent exists', () => {
             startAuthorizeFlowWithPrompt(['openid', 'profile', 'email']);
 
-            cy.contains(`${clientId} is requesting access`).should('be.visible');
+            cy.contains(`${CLIENT_NAME} is requesting access`).should('be.visible');
             cy.contains('Verify your identity').should('be.visible');
         });
 

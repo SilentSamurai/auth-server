@@ -42,7 +42,7 @@ Each session is stored in the `login_sessions` table:
 | `tenant_id`      | The tenant the session belongs to                                         |
 | `auth_time`      | Unix timestamp of when the user authenticated (used for `max_age` checks) |
 | `expires_at`     | Absolute expiry datetime — session is invalid after this point            |
-| `invalidated_at` | Set when the session is explicitly invalidated (logout or `prompt=login`) |
+| `invalidated_at` | Set when the session is explicitly invalidated (logout)                    |
 | `created_at`     | Record creation timestamp                                                 |
 
 A session is considered **valid** only when all of the following are true:
@@ -68,13 +68,8 @@ re-authenticate.
 
 ### Session Invalidation
 
-Sessions can be invalidated before their natural expiry in two ways:
-
-1. **Logout** — The logout endpoint sets `invalidated_at` on the session and revokes all refresh tokens linked to that
-   `sid`. See [Token Revocation](token-revocation.md) for details.
-
-2. **`prompt=login`** — When the authorization request includes `prompt=login`, all active sessions for the user+tenant
-   pair are invalidated and the user is forced to re-authenticate. A new session is created after successful login.
+A session ends before its natural expiry when the user logs out: the logout endpoint sets `invalidated_at` on the
+session and revokes all refresh tokens linked to that `sid`. See [Token Revocation](token-revocation.md) for details.
 
 Invalidation is idempotent — invalidating an already-invalidated session is a no-op.
 
@@ -120,11 +115,17 @@ Silent authentication — the server must complete the authorization flow withou
 
 #### `prompt=login`
 
-Forces re-authentication regardless of whether a valid session exists.
+Forces re-authentication regardless of whether a valid session exists (OpenID Connect Core 1.0 §3.1.2.1).
 
-- All active sessions for the user+tenant pair are invalidated.
-- The user is always shown the login UI.
-- After successful login, a new session is created and `auth_time` is recorded in the ID token.
+- The user is shown the login UI once. The login creates a new session, the flow goes on with it, and `auth_time` in the
+  ID token is the time of that login.
+- A session from before the request is not used for it. It stays valid for other requests.
+- The server remembers the request (client and `state`) in the signed `fresh_login` cookie until it has issued the code,
+  so the login is needed even if the browser sends the request again without `prompt=login`. The next request with
+  `prompt=login` needs its own login.
+
+The request passes through the user's browser before it reaches the server, so a client that depends on a recent login
+must still check `auth_time` in the ID token.
 
 Use this when you need a fresh proof of authentication — for example, before a sensitive operation.
 
@@ -149,7 +150,7 @@ the server proceeds with the existing session if one is valid.
 |------------------|---------------------|------------------|-----------------------------------------|
 | _(omitted)_      | Use session         | Show login UI    | Normal flow                             |
 | `none`           | Issue code          | `login_required` | Silent auth — no UI interaction allowed |
-| `login`          | Invalidate, re-auth | Show login UI    | Always force fresh authentication       |
+| `login`          | Show login UI       | Show login UI    | Always force fresh authentication       |
 | `consent`        | Show consent UI     | Show login UI    | Always show consent screen              |
 | `select_account` | Use session         | Show login UI    | Treated as default behavior             |
 
@@ -167,7 +168,7 @@ GET /api/oauth/authorize?...&max_age=3600
 - If a valid session exists and `(now - auth_time) <= max_age`, the session is considered fresh and the flow proceeds.
 - If the session is stale (`now - auth_time > max_age`), the server forces re-authentication (equivalent to
   `prompt=login`).
-- `max_age=0` always forces re-authentication, regardless of session age.
+- `max_age=0` always forces re-authentication, regardless of session age. It is handled like `prompt=login`.
 - When `max_age` is present, the `auth_time` claim is always included in the ID token.
 
 ---

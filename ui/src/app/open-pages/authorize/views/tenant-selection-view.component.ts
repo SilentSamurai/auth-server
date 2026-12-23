@@ -35,7 +35,7 @@ import {TenantInfo} from '../authorize.types';
             </div>
 
             <div class="card-header">
-                <h4 class="mb-0">Select Tenant</h4>
+                <h1 class="h4 mb-0">Select Tenant</h1>
             </div>
             <div class="card-body">
                 <p class="text-muted mb-4">
@@ -51,7 +51,7 @@ import {TenantInfo} from '../authorize.types';
                             (click)="onSelect(tenant)">
                         <div class="d-flex justify-content-between align-items-center">
                             <div>
-                                <h5 class="mb-1">{{ tenant.name }}</h5>
+                                <div class="h5 mb-1">{{ tenant.name }}</div>
                                 <small class="text-muted">{{ tenant.domain }}</small>
                             </div>
                             <span *ngIf="inflight"
@@ -81,17 +81,17 @@ import {TenantInfo} from '../authorize.types';
             opacity: 0.6;
         }
 
-        [data-bs-theme="dark"] .list-group-item {
+        :host-context([data-bs-theme="dark"]) .list-group-item {
             background-color: var(--bs-dark, #212529);
             border-color: var(--bs-border-color, #495057);
             color: var(--bs-body-color, #f8f9fa);
         }
 
-        [data-bs-theme="dark"] .list-group-item:hover:not(:disabled) {
+        :host-context([data-bs-theme="dark"]) .list-group-item:hover:not(:disabled) {
             background-color: var(--bs-gray-800, #343a40);
         }
 
-        [data-bs-theme="dark"] .text-muted {
+        :host-context([data-bs-theme="dark"]) .text-muted {
             color: var(--bs-secondary-text-emphasis, #adb5bd) !important;
         }
     `],

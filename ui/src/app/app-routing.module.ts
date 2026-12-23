@@ -15,16 +15,16 @@ import {LogoutComponent} from './open-pages/logout.component';
 import {AuthorizeComponent} from './open-pages/authorize.component';
 
 const routes: Routes = [
-    {path: 'welcome', component: WelcomeComponent},
-    {path: 'signup', component: SignUpComponent},
-    {path: 'authorize', component: AuthorizeComponent},
-    {path: 'oauth/callback', component: OAuthCallbackComponent},
-    {path: 'logout', component: LogoutComponent},
-    {path: 'login', component: LoginComponent},
-    {path: 'register', component: RegisterComponent},
-    {path: 'forgot-password', component: ForgotPasswordComponent},
-    {path: 'reset-password/:token', component: ResetPasswordComponent},
-    {path: 'error/:msg', component: HttpErrorComponent},
+    {path: 'welcome', component: WelcomeComponent, title: 'Welcome | My Identity'},
+    {path: 'signup', component: SignUpComponent, title: 'Sign up | My Identity'},
+    {path: 'authorize', component: AuthorizeComponent, title: 'Log in | My Identity'},
+    {path: 'oauth/callback', component: OAuthCallbackComponent, title: 'Signing in | My Identity'},
+    {path: 'logout', component: LogoutComponent, title: 'Log out | My Identity'},
+    {path: 'login', component: LoginComponent, title: 'Log in | My Identity'},
+    {path: 'register', component: RegisterComponent, title: 'Register your organization | My Identity'},
+    {path: 'forgot-password', component: ForgotPasswordComponent, title: 'Forgot password | My Identity'},
+    {path: 'reset-password/:token', component: ResetPasswordComponent, title: 'Reset password | My Identity'},
+    {path: 'error/:msg', component: HttpErrorComponent, title: 'Error | My Identity'},
     // Legacy route redirects — backwards-compat bookmarks (Req 10.5)
     {path: 'session-confirm', redirectTo: '/authorize?error=legacy_route', pathMatch: 'full'},
     {path: 'consent', redirectTo: '/authorize?error=legacy_route', pathMatch: 'full'},

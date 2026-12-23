@@ -1,8 +1,7 @@
 import {Injectable} from '@angular/core';
 import {ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree} from '@angular/router';
-import {Observable} from 'rxjs';
 import {SessionService} from '../_services/session.service';
-import {AuthDefaultService} from '../_services/auth.default.service';
+import {SessionRenewalService} from '../_helpers/session-renewal.service';
 
 @Injectable({
     providedIn: 'root',
@@ -10,26 +9,18 @@ import {AuthDefaultService} from '../_services/auth.default.service';
 export class AdminGuard {
     constructor(
         private sessionService: SessionService,
-        private authDefaultService: AuthDefaultService,
+        private sessionRenewal: SessionRenewalService,
         private router: Router,
     ) {
     }
 
-    canActivate(
+    async canActivate(
         route: ActivatedRouteSnapshot,
         state: RouterStateSnapshot,
-    ):
-        | Observable<boolean | UrlTree>
-        | Promise<boolean | UrlTree>
-        | boolean
-        | UrlTree {
-        if (!this.sessionService.isLoggedIn()) {
-            this.authDefaultService.signOut(state.url, false, null);
+    ): Promise<boolean | UrlTree> {
+        if (!await this.sessionRenewal.ready(state.url)) {
             return false;
         }
-        if (!this.sessionService.isSuperAdmin()) {
-            return this.router.createUrlTree(['/error', '403 unauthorized']);
-        }
-        return true;
+        return this.sessionService.isSuperAdmin() || this.router.createUrlTree(['/error', '403']);
     }
 }

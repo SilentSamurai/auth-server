@@ -3,7 +3,7 @@ import {Component, Input} from '@angular/core';
 @Component({
     selector: 'app-centered-card',
     template: `
-        <div class="container">
+        <main class="container">
             <div class="row align-items-center">
                 <div class="col-md-12 vh-80">
                     <div class="card card-container">
@@ -23,7 +23,7 @@ import {Component, Input} from '@angular/core';
                     </div>
                 </div>
             </div>
-        </div>
+        </main>
     `,
     styles: [`
         .vh-80 {
@@ -115,7 +115,7 @@ import {Component, Input} from '@angular/core';
                 transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
             }
 
-            a {
+            a:not(.btn) {
                 color: var(--bs-link-color, #0d6efd);
                 transition: color 0.3s ease;
 

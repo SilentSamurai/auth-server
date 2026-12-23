@@ -27,15 +27,25 @@ log in.
 2. The server creates the user account in an **unverified** state.
 3. The server sends a verification email to the provided address containing a link of the form:
    ```
-   {BASE_BACKEND_URL}/api/oauth/verify-email/{token}
+   {BASE_BACKEND_URL}/api/oauth/verify-email/{token}?client_id={alias of the client}
    ```
+   The client is the one the user signed up for. For a new organization it is the tenant's default client, whose alias
+   is the domain.
 4. The user clicks the link. The server validates the token and marks the account as verified.
 5. If a `BASE_URL` is configured, the user is redirected to:
    ```
-   {BASE_URL}/login?verified=true
+   {BASE_URL}/login?verified=true&client_id={alias of the client}
    ```
-   Otherwise, the endpoint returns `{ "status": true }`.
+   Otherwise, the endpoint returns `{ "status": true }`. Opening the link again gives the same result. The `client_id`
+   is left out if the server doesn't know the client.
 6. The user can now log in.
+
+A link that cannot be used redirects a browser (`Accept: text/html`) to `{BASE_URL}/login?verified=false`, with
+`reason=expired` if the token was genuine but is past its lifetime. Other callers get `401 Unauthorized`. A user whose link
+has expired can reset the password instead, which also verifies the address.
+
+Until then, `POST /api/oauth/login` answers the right password with `400` and the error `email_not_verified`. A wrong
+password gets `invalid_grant`, like for any other account.
 
 > **Important:** If the verification email cannot be sent (mail service error), the user account is automatically
 > deleted and the registration request returns `503 Service Unavailable`. This prevents orphaned unverified accounts.

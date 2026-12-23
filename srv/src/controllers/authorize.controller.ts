@@ -3,6 +3,8 @@ import {
     ClassSerializerInterceptor,
     Controller,
     Get,
+    Header,
+    HttpStatus,
     Logger,
     Post,
     Query,
@@ -77,7 +79,12 @@ export class AuthorizeController {
                 );
             }
 
-            if (query.from_logout === 'true' || validated.prompt === 'login') {
+            // OIDC Core 1.0 §3.1.2.1: max_age=0 is equivalent to prompt=login
+            const asksForLogin = validated.prompt === 'login' || Number(validated.maxAge) === 0;
+            const session = await this.sessionHelper.resolveSession(req, asksForLogin ? undefined : validated.maxAge);
+            const needsLogin = this.flowIdCookieService.needsFreshLogin(req, res, validated, asksForLogin, session);
+
+            if (query.from_logout === 'true') {
                 const flowId = this.flowIdCookieService.mintIfAbsent(req, res);
                 return this.sessionHelper.redirectToAuthorizeUI(res, query, validated, 'login', flowId);
             }
@@ -92,9 +99,7 @@ export class AuthorizeController {
                 );
             }
 
-            const session = await this.sessionHelper.resolveSession(req, validated.maxAge);
-
-            if (!session) {
+            if (!session || needsLogin) {
                 if (validated.prompt === 'none') {
                     return this.sessionHelper.redirectWithError(
                         res, validated.redirectUri, 'login_required', 'No valid session', validated.state,
@@ -196,6 +201,7 @@ export class AuthorizeController {
                     const flowId = this.flowIdCookieService.mintIfAbsent(req, res);
                     return this.sessionHelper.redirectToAuthorizeUI(res, query, validated, 'tenant-selection', flowId);
                 }
+                this.flowIdCookieService.freshLoginUsed(req, res, validated);
                 return this.sessionHelper.issueCodeAndRedirect(res, session, client, query, validated);
             }
             const flowId = this.flowIdCookieService.mintIfAbsent(req, res);
@@ -230,6 +236,38 @@ export class AuthorizeController {
         }
     }
 
+    /**
+     * What the login, consent and sign-up pages show about the app a client_id belongs to. They
+     * ask here because a name in the address could be anybody's. A name need not be unique, the
+     * alias is: it starts with the domain of the tenant that owns the client.
+     */
+    @Get("/client-info")
+    @Header('Cache-Control', 'no-store')
+    async clientInfo(
+        @Query('client_id') clientId?: string,
+    ): Promise<{ client_id: string; name: string; login_here: boolean; app_url?: string }> {
+        if (typeof clientId !== 'string' || !clientId) {
+            throw OAuthException.invalidRequest('client_id is required');
+        }
+        let client: Client;
+        try {
+            client = await this.clientService.findByClientIdOrAlias(clientId);
+        } catch {
+            throw OAuthException.invalidRequest('Unknown client_id');
+        }
+
+        const uiCallback = `${String(Environment.get('BASE_URL', '')).replace(/\/+$/, '')}/oauth/callback`;
+        const app = await this.appService.findByClientId(client.id);
+        return {
+            client_id: client.alias,
+            // Every tenant's default client has the same name
+            name: this.firstPartyResolver.isDefaultClient(client) ? client.tenant.name : client.name || client.alias,
+            // Whether this server's own UI can log in with the client, or only the app itself
+            login_here: (client.redirectUris || []).includes(uiCallback),
+            ...(/^https?:\/\//i.test(app?.appUrl ?? '') ? {app_url: app!.appUrl} : {}),
+        };
+    }
+
     private isHtmlNavigation(req: ExpressRequest): boolean {
         const accept = req.headers.accept ?? '';
         return accept.includes('text/html');
@@ -254,6 +292,10 @@ export class AuthorizeController {
         );
 
         const user: User = await this.authService.validate(body.email, body.password);
+        // Only after the password was right: this says that the account exists
+        if (!user.verified) {
+            throw new OAuthException('email_not_verified', 'The email address has not been verified yet', HttpStatus.BAD_REQUEST);
+        }
 
         let client: Client;
         try {

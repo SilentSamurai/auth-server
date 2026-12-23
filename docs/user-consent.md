@@ -144,7 +144,7 @@ GET /api/oauth/authorize?...&prompt=login%20consent
 
 When both are present:
 
-- `prompt=login` forces re-authentication first (all existing sessions are invalidated).
+- `prompt=login` forces re-authentication first.
 - `prompt=consent` forces the consent screen after the user logs in.
 - `auth_time` is included in the ID token.
 
