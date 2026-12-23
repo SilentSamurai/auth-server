@@ -59,7 +59,7 @@ docker run -d \
 
 | Variable                        | Purpose                                       | Default                 |
 |---------------------------------|-----------------------------------------------|-------------------------|
-| `ISSUER`                        | Token issuer URL (must match your public URL) | `http://localhost:9001` |
+| `ISSUER`                        | Your public URL; a tenant's token issuer is `{ISSUER}/{tenantDomain}` | `http://localhost:9001` |
 | `BASE_URL`                      | Public URL of the UI                          | `http://localhost:4200` |
 | `BASE_BACKEND_URL`              | Public URL of the backend                     | `http://localhost:9001` |
 | `SUPER_ADMIN_EMAIL`             | Initial super-admin email                     | `admin@auth.server.com` |

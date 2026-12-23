@@ -2,6 +2,7 @@ import {Injectable} from "@nestjs/common";
 import {Environment} from "../config/environment.service";
 import {createHash} from "crypto";
 import {idTokenSigningAlgorithmsForTenant, SigningAlgorithm} from "../core/signing-algorithms";
+import {tenantIssuer} from "../core/tenant-issuer";
 
 /**
  * OIDC Discovery Document metadata as defined by OpenID Connect Discovery 1.0 §4.
@@ -44,6 +45,8 @@ export class DiscoveryService {
     /**
      * Builds the OIDC Discovery document for a given base URL and tenant domain.
      *
+     * The issuer is the tenant's own (tenantIssuer); the endpoints are shared by all tenants.
+     *
      * id_token_signing_alg_values_supported lists the ID token algorithms a
      * client of this tenant can actually get (idTokenSigningAlgorithmsForTenant):
      * RS256, which OIDC Discovery 1.0 §3 requires and every client gets unless
@@ -63,12 +66,13 @@ export class DiscoveryService {
         tenantSigningAlgorithm: SigningAlgorithm,
     ): { body: string; etag: string } {
         const effectiveBase = Environment.get("ISSUER") || baseUrl;
+        const issuer = tenantIssuer(effectiveBase, tenantDomain);
         const document: DiscoveryDocument = {
-            issuer: effectiveBase,
+            issuer,
             authorization_endpoint: `${effectiveBase}/api/oauth/authorize`,
             token_endpoint: `${effectiveBase}/api/oauth/token`,
             userinfo_endpoint: `${effectiveBase}/api/oauth/userinfo`,
-            jwks_uri: `${effectiveBase}/${tenantDomain}/.well-known/jwks.json`,
+            jwks_uri: `${issuer}/.well-known/jwks.json`,
             introspection_endpoint: `${effectiveBase}/api/oauth/introspect`,
             revocation_endpoint: `${effectiveBase}/api/oauth/revoke`,
             end_session_endpoint: `${effectiveBase}/api/oauth/logout`,

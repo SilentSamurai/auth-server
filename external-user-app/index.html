@@ -96,10 +96,13 @@
      * Initialize the OIDC client by discovering server metadata
      */
     async function initOIDC() {
-        const discoveryUrl = new URL(`${BASE_URL}/${CLIENT_ID}/.well-known/openid-configuration`);
+        // The issuer of the tenant, not the address of its discovery document: openid-client
+        // appends /.well-known/openid-configuration itself and then requires the document to
+        // name this very issuer (OIDC Discovery 1.0 §4.3). Given the full address it skips that check.
+        const issuer = new URL(`${BASE_URL}/${CLIENT_ID}`);
 
         config = await client.discovery(
-            discoveryUrl,
+            issuer,
             CLIENT_ID,
             undefined, // No client secret for public clients
             undefined, // No client authentication

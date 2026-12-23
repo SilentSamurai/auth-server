@@ -4,6 +4,7 @@ import {TechnicalToken} from "../casl/token-types";
 import {ScopeNormalizer} from "../casl/scope-normalizer";
 import {Environment} from "../config/environment.service";
 import {TOKEN_SIGNING_SERVICE, TokenSigner} from "./token-abstraction";
+import {tenantIssuer} from "./tenant-issuer";
 import {Client} from "../entity/client.entity";
 
 const DEFAULT_TECHNICAL_SCOPES = ['openid', 'profile', 'email'];
@@ -60,7 +61,7 @@ export class TechnicalTokenService {
         const tenantId = client.tenantId;
 
         return this.tokenSigningService.signForTenant(tenantId, payload.asPlainObject(), {
-            issuer: this.configService.get("ISSUER"),
+            issuer: tenantIssuer(this.configService.get("ISSUER"), client.tenant.domain),
         });
     }
 

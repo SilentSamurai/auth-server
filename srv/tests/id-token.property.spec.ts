@@ -113,6 +113,7 @@ function paramsArb(scopeArb: fc.Arbitrary<string[]>): fc.Arbitrary<GenerateIdTok
             verified: fc.boolean(),
         }),
         tenantId: uuidArb,
+        tenantDomain: fc.domain(),
         clientId: uuidArb,
         grantedScopes: scopeArb,
         accessToken: accessTokenArb,
@@ -163,8 +164,8 @@ describe('Feature: id-token-generation, Property 1: Conditional ID token generat
  * Feature: id-token-generation, Property 2: Mandatory claims presence and correctness
  *
  * For any valid GenerateIdTokenParams where openid is in the granted scopes,
- * the decoded ID token payload SHALL contain: iss equal to the configured
- * issuer, sub equal to user.id, aud as an array containing clientId, azp
+ * the decoded ID token payload SHALL contain: iss equal to the tenant's
+ * issuer ({ISSUER}/{tenantDomain}), sub equal to user.id, aud as an array containing clientId, azp
  * equal to clientId, exp as a numeric timestamp greater than iat, and iat
  * as a numeric timestamp.
  *
@@ -180,8 +181,8 @@ describe('Feature: id-token-generation, Property 2: Mandatory claims presence an
                 const decoded = jwt.decode(token!) as Record<string, any>;
                 expect(decoded).toBeTruthy();
 
-                // iss matches configured issuer
-                expect(decoded.iss).toBe(TEST_ISSUER);
+                // iss is the tenant's issuer
+                expect(decoded.iss).toBe(`${TEST_ISSUER}/${params.tenantDomain}`);
                 // sub matches user.id
                 expect(decoded.sub).toBe(params.user.id);
                 // aud is an array containing clientId
@@ -391,7 +392,7 @@ describe('Feature: id-token-generation, Property 8: Sign-decode round-trip integ
                 const decoded = jwt.decode(token!) as Record<string, any>;
 
                 // Verify all expected claims are preserved
-                expect(decoded.iss).toBe(TEST_ISSUER);
+                expect(decoded.iss).toBe(`${TEST_ISSUER}/${params.tenantDomain}`);
                 expect(decoded.sub).toBe(params.user.id);
                 expect(decoded.aud).toEqual([params.clientId]);
                 expect(decoded.azp).toBe(params.clientId);

@@ -21,10 +21,10 @@ aud: [SUPER_TENANT_DOMAIN]
 `SUPER_TENANT_DOMAIN` is the environment variable that defines the Auth Server's domain (e.g. `auth.example.com`). It
 is the default audience value for all tokens.
 
-> **Note:** `SUPER_TENANT_DOMAIN` and `ISSUER` are separate environment variables. The `iss` claim is set from the
-> `ISSUER` variable (typically a full URL such as `https://auth.example.com`), while the default `aud` is set from
-> `SUPER_TENANT_DOMAIN` (the bare domain). In production deployments these values are typically configured to match,
-> but they are independent settings.
+> **Note:** `SUPER_TENANT_DOMAIN` and `ISSUER` are separate environment variables. The `iss` claim is the `ISSUER`
+> variable (a full URL such as `https://auth.example.com`) followed by the domain of the issuing tenant, for example
+> `https://auth.example.com/acme.example.com`, while the default `aud` is set from `SUPER_TENANT_DOMAIN` (the bare
+> domain). In production deployments the two variables typically name the same host, but they are independent settings.
 
 ### Resource Indicator Audience (RFC 8707)
 

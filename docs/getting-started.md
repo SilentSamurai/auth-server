@@ -320,7 +320,7 @@ console.log(idTokenPayload);
 //   "sub": "550e8400-e29b-41d4-a716-446655440000",
 //   "email": "alice@example.com",
 //   "name": "Alice Admin",
-//   "iss": "auth.server.com",
+//   "iss": "https://auth.server.com/acme.example.com",
 //   "aud": "acme.example.com",
 //   "exp": 1700003600,
 //   "iat": 1700000000,
@@ -434,7 +434,7 @@ async function verifyAccessToken(
 
     const verifyOptions: jwt.VerifyOptions = {
         algorithms: ['RS256'],
-        issuer: 'auth.server.com',
+        issuer: `https://auth.server.com/${expectedTenantDomain}`,
     };
     if (expectedAudience) {
         verifyOptions.audience = expectedAudience;
@@ -538,7 +538,7 @@ async function getJwks(tenantDomain: string): Promise<any[]> {
 | `scope`      | Space-delimited granted scopes          | `openid profile email`                 |
 | `roles`      | Array of role names (user tokens only)  | `["TENANT_ADMIN"]`                     |
 | `client_id`  | OAuth client that requested the token   | `acme.example.com`                     |
-| `iss`        | Issuer — always the Auth Server domain  | `auth.server.com`                      |
+| `iss`        | Issuer of the tenant                    | `https://auth.server.com/acme.example.com` |
 | `aud`        | Audience — intended recipients          | `["my-api"]`                           |
 | `exp`        | Expiration time (Unix timestamp)        | `1700003600`                           |
 | `iat`        | Issued at (Unix timestamp)              | `1700000000`                           |
@@ -663,7 +663,7 @@ async function verifyAccessToken(token: string, tenantDomain: string, tenantId: 
 
     const payload = jwt.verify(token, pem, {
         algorithms: ['RS256'],
-        issuer: AUTH_SERVER.replace('https://', ''),
+        issuer: `${AUTH_SERVER}/${tenantDomain}`,
     }) as any;
 
     if (payload.tenant_id !== tenantId) throw new Error('Tenant mismatch');

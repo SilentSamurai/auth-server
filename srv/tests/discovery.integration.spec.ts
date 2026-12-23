@@ -230,8 +230,11 @@ describe('OIDC Discovery endpoint', () => {
         expect(docA.jwks_uri).toContain(tenantA.domain);
         expect(docB.jwks_uri).toContain(tenantB.domain);
 
+        // Each tenant is its own issuer (OIDC Discovery 1.0 §4.3)
+        expect(docA.issuer).toMatch(new RegExp(`/${tenantA.domain}$`));
+        expect(docB.issuer).toMatch(new RegExp(`/${tenantB.domain}$`));
+
         // All other fields must be identical
-        expect(docA.issuer).toEqual(docB.issuer);
         expect(docA.authorization_endpoint).toEqual(docB.authorization_endpoint);
         expect(docA.token_endpoint).toEqual(docB.token_endpoint);
         expect(docA.userinfo_endpoint).toEqual(docB.userinfo_endpoint);
@@ -321,15 +324,15 @@ describe('OIDC Discovery endpoint', () => {
         expect(res.body.issuer).toBeDefined();
     });
 
-    // ─── Requirement 6.1: Issuer is prefix of all endpoint URLs ───
+    // ─── Requirement 6.1: All endpoints are on the issuer's origin ───
 
-    it('should have issuer as prefix of every endpoint URL', async () => {
+    it('should have every endpoint URL on the origin of the issuer', async () => {
         const res = await app.getHttpServer()
             .get(`/${tenantA.domain}/.well-known/openid-configuration`);
         expect(res.status).toEqual(200);
 
         const doc = res.body;
-        const issuer = doc.issuer;
+        const {origin} = new URL(doc.issuer);
 
         const endpointFields = [
             'authorization_endpoint',
@@ -342,7 +345,7 @@ describe('OIDC Discovery endpoint', () => {
         ];
 
         for (const field of endpointFields) {
-            expect(doc[field]).toMatch(new RegExp(`^${issuer.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
+            expect(new URL(doc[field]).origin).toEqual(origin);
         }
     });
 
@@ -356,7 +359,8 @@ describe('OIDC Discovery endpoint', () => {
         expect(res.headers['content-type']).toMatch(/application\/json/);
 
         const doc = res.body;
-        expect(doc.issuer).toBeDefined();
+        // The issuer is the owner tenant, not the app alias: clients configure the tenant's address
+        expect(doc.issuer).toMatch(new RegExp(`/${tenantA.domain}$`));
         // jwks_uri should contain the owner tenant domain, not the app alias
         expect(doc.jwks_uri).toContain(tenantA.domain);
         // Static fields must match OIDC spec

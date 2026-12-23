@@ -129,14 +129,21 @@ Each tenant has:
 - **Its own OAuth clients** — client registrations are scoped to a single tenant
 - **Its own roles and CASL policies** — role definitions and authorization rules are tenant-scoped
 
-### Shared-Issuer Model
+### Issuer per Tenant
 
-All tenants share a single `iss` (issuer) claim value in their tokens. Tenant isolation is enforced through:
+Every tenant is its own issuer: `{ISSUER}/{tenantDomain}`, for example `https://auth.server.com/acme.example.com`. Its
+discovery document is served from that address plus `/.well-known/openid-configuration`, so the `issuer` in the document
+matches the address it was fetched from, as OIDC Discovery 1.0 §4.3 and RFC 8414 §3.3 require. The OAuth endpoints
+themselves (`/api/oauth/*`) are shared by all tenants. Tenant isolation is enforced through:
 
-1. **Per-tenant RSA key pairs** — each tenant's tokens are signed with a unique key identified by a `kid` in the JWT
+1. **`iss` claim** — names the tenant that issued the token
+2. **Per-tenant RSA key pairs** — each tenant's tokens are signed with a unique key identified by a `kid` in the JWT
    header
-2. **`tenant_id` claim** — every token contains the UUID of the issuing tenant
-3. **Tenant-scoped JWKS endpoint** — `/{tenantDomain}/.well-known/jwks.json` returns only that tenant's public keys
+3. **`tenant_id` claim** — every token contains the UUID of the issuing tenant
+4. **Tenant-scoped JWKS endpoint** — `/{tenantDomain}/.well-known/jwks.json` returns only that tenant's public keys
+
+When a user logs in to an app through a subscriber tenant, the tokens are issued and signed by the tenant that owns the
+app, so `iss` is the app owner's issuer.
 
 Resource servers must verify both the cryptographic signature **and** the `tenant_id` claim to prevent cross-tenant
 token reuse. See [Resource Server Verification](resource-server-verification.md) for the full verification checklist.
@@ -181,7 +188,7 @@ Access tokens are short-lived JWTs signed with the issuing tenant's primary key.
 | `scope`      | Space-delimited granted OIDC scopes                                 | `openid profile email`                 |
 | `roles`      | Array of role names (user tokens only — absent in technical tokens) | `["TENANT_ADMIN"]`                     |
 | `client_id`  | OAuth client that requested the token                               | `acme.example.com`                     |
-| `iss`        | Issuer — always the Auth Server domain                              | `auth.server.com`                      |
+| `iss`        | Issuer: the issuing tenant's issuer, `{ISSUER}/{tenantDomain}`      | `https://auth.server.com/acme.example.com` |
 | `aud`        | Audience — array of intended recipients                             | `["auth.server.com"]`                  |
 | `exp`        | Expiration time (Unix timestamp)                                    | `1700003600`                           |
 | `iat`        | Issued at (Unix timestamp)                                          | `1700000000`                           |
@@ -199,7 +206,7 @@ Access tokens are short-lived JWTs signed with the issuing tenant's primary key.
     "scope": "openid profile email",
     "roles": ["TENANT_ADMIN"],
     "client_id": "acme.example.com",
-    "iss": "auth.server.com",
+    "iss": "https://auth.server.com/acme.example.com",
     "aud": ["auth.server.com"],
     "exp": 1700003600,
     "iat": 1700000000,
@@ -216,7 +223,7 @@ Access tokens are short-lived JWTs signed with the issuing tenant's primary key.
     "tenant_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
     "scope": "openid profile email",
     "client_id": "acme.example.com",
-    "iss": "auth.server.com",
+    "iss": "https://auth.server.com/acme.example.com",
     "aud": ["auth.server.com"],
     "exp": 1700003600,
     "iat": 1700000000,
@@ -263,7 +270,7 @@ client (relying party), not for resource servers.
 | `email` | User email (requires `email` scope)                    | `alice@example.com`                    |
 | `name`  | Display name (requires `profile` scope)                | `Alice Admin`                          |
 | `nonce` | Replay protection value from the authorization request | `n-0S6_WzA2Mj`                         |
-| `iss`   | Issuer                                                 | `auth.server.com`                      |
+| `iss`   | Issuer of the tenant, `{ISSUER}/{tenantDomain}`        | `https://auth.server.com/acme.example.com` |
 | `aud`   | Audience — always `[clientId]`                         | `["acme.example.com"]`                 |
 | `azp`   | Authorized party — always the requesting client ID     | `acme.example.com`                     |
 | `exp`   | Expiration time                                        | `1700003600`                           |

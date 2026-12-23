@@ -21,7 +21,7 @@ containers:
         privileged: false
         purge_on_upgrade: false
         # The old version is restored if this does not answer within 5 minutes. It needs the
-        # backend and the database; /.well-known/... without the tenant only returns the UI.
+        # backend and the database; /.well-known/... without the tenant answers 404.
         health_check: "https://idp.silent-samurai.org/idp.silent-samurai.org/.well-known/openid-configuration"
         health_timeout: 300
         environment:

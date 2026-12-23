@@ -176,7 +176,8 @@ describe('OIDC Compatibility (openid-client v5)', () => {
     describe('OIDC Discovery', () => {
         it('should discover server metadata with all required fields', () => {
             const meta = issuer.metadata;
-            expect(meta.issuer).toBeDefined();
+            // OIDC Discovery 1.0 §4.3 (openid-client 5 does not check it)
+            expect(meta.issuer).toBe(`${new URL(meta.token_endpoint!).origin}/${tenantDomain}`);
             expect(meta.token_endpoint).toBeDefined();
             expect(meta.jwks_uri).toBeDefined();
             expect(meta.authorization_endpoint).toBeDefined();
@@ -266,7 +267,7 @@ describe('OIDC Compatibility (openid-client v5)', () => {
             const claims = authCodeTokens.claims();
             expect(claims).toBeDefined();
             expect(claims.sub).toBeDefined();
-            expect(claims.iss).toBeDefined();
+            expect(claims.iss).toBe(issuer.metadata.issuer);
             expect(claims.iat).toBeDefined();
             expect(claims.exp).toBeDefined();
         });

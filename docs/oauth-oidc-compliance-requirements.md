@@ -59,11 +59,14 @@ It is **not fully OAuth 2.0 compliant** and **not OIDC compliant**.
 
 ### Decision 1 — Multi-Tenant Issuer Model
 
-**Chosen: Shared Issuer**
+**Chosen: One issuer per tenant** (December 2026; replaces the earlier shared issuer)
 
-- `iss = https://auth.server.com` for all tenants
-- Single discovery document, single JWKS endpoint
+- `iss = https://auth.server.com/{tenantDomain}`
+- Discovery document and JWKS endpoint per tenant, both under that issuer
 - `tenant_id` lives inside the token as a claim
+
+The shared issuer did not match the per-tenant discovery addresses, which OIDC Discovery 1.0 §4.3 and RFC 8414 §3.3
+forbid. A single root document would have needed one key set with the keys of every tenant.
 
 ### Decision 2 — Audience (`aud`) Strategy
 
@@ -407,7 +410,7 @@ APIs must validate user still belongs to `tenant_id`. Accept risk for short-live
 
 ```json
 {
-    "iss": "https://auth.server.com",
+    "iss": "https://auth.server.com/acme.example.com",
     "sub": "user-uuid",
     "aud": [
         "api"
@@ -427,7 +430,7 @@ APIs must validate user still belongs to `tenant_id`. Accept risk for short-live
 
 ```json
 {
-    "iss": "https://auth.server.com",
+    "iss": "https://auth.server.com/acme.example.com",
     "sub": "user-uuid",
     "aud": [
         "client-id"
