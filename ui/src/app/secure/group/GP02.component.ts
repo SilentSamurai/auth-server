@@ -10,12 +10,17 @@ import {ModalService} from '../../component/dialogs/modal.service';
 import {UpdateGroupComponent} from './dialogs/update-group.component';
 import {StaticSource} from '../../component/model/StaticSource';
 import {CloseType, ValueHelpResult} from '../../component/value-help/value-help.component';
+import {serverMessage} from '../server-message';
 
 @Component({
     selector: 'app-GP02',
     template: `
         <secure-nav-bar></secure-nav-bar>
-        <app-object-page [loading]="loading">
+        <div *ngIf="loadError" class="container mt-4">
+            <div class="alert alert-danger" role="alert">{{ loadError }}</div>
+            <a [routerLink]="['/TN02', tenantId]" fragment="GROUPS">Back to the groups</a>
+        </div>
+        <app-object-page *ngIf="!loadError" [loading]="loading">
             <app-op-title>{{ group.name }}</app-op-title>
             <app-op-subtitle>Group</app-op-subtitle>
             <app-op-actions>
@@ -59,6 +64,7 @@ import {CloseType, ValueHelpResult} from '../../component/value-help/value-help.
                                     classStyle="btn-primary btn-sm"
                                     [multi]="true"
                                     [dataSource]="membersDM"
+                                    [disabled]="!isTenantAdmin"
                                     [selection]="selectedUsers"
                                     (onClose)="onAddUsers($event)"
                                 >
@@ -104,6 +110,7 @@ import {CloseType, ValueHelpResult} from '../../component/value-help/value-help.
                                     classStyle="btn-primary btn-sm"
                                     [multi]="true"
                                     [dataSource]="tenantRolesDM"
+                                    [disabled]="!isTenantAdmin"
                                     [selection]="selectedRoles"
                                     (onClose)="onAddRoles($event)"
                                 >
@@ -145,6 +152,7 @@ import {CloseType, ValueHelpResult} from '../../component/value-help/value-help.
 })
 export class GP02Component implements OnInit {
     loading = true;
+    loadError = '';
     group: any = {};
     users: any[] = [];
     roles: any[] = [];
@@ -194,6 +202,12 @@ export class GP02Component implements OnInit {
             this.tenantRolesDM.setData(tenantRoles);
 
             this.authDefaultService.setTitle('Group: ' + this.group.name);
+        } catch (e: any) {
+            console.error('Error loading group:', e);
+            // The server answers 400 for a group that doesn't exist
+            this.loadError = e?.error?.message === 'group not found'
+                ? 'Group not found.'
+                : serverMessage(e, 'Could not load this group.');
         } finally {
             this.loading = false;
         }
@@ -210,7 +224,7 @@ export class GP02Component implements OnInit {
 
     async onDeleteGroup() {
         const deleted = await this.confirmationService.confirm({
-            message: `Are you sure you want to delete group <b>${this.group.name}</b>?`,
+            message: `Are you sure you want to delete the group ${this.group.name}?`,
             header: 'Confirmation',
             icon: 'pi pi-info-circle',
             accept: async () => {
@@ -219,7 +233,11 @@ export class GP02Component implements OnInit {
                     this.messageService.add({severity: 'success', summary: 'Success', detail: 'Group Deleted'});
                     return true;
                 } catch (e) {
-                    this.messageService.add({severity: 'error', summary: 'Error', detail: 'Group Deletion Failed'});
+                    this.messageService.add({
+                        severity: 'error',
+                        summary: 'Group Deletion Failed',
+                        detail: serverMessage(e, 'The group was not deleted.'),
+                    });
                 }
                 return null;
             },
@@ -229,42 +247,57 @@ export class GP02Component implements OnInit {
         }
     }
 
+    /** Runs a change to the group, says how it went and shows the group as it is now */
+    private async change(request: () => Promise<any>, done: string, failure: string) {
+        try {
+            await request();
+            this.messageService.add({severity: 'success', summary: 'Success', detail: done});
+        } catch (e) {
+            this.messageService.add({severity: 'error', summary: 'Failed', detail: serverMessage(e, failure)});
+        }
+        await this.ngOnInit();
+    }
+
     async onAddUsers(result: ValueHelpResult) {
         if (result.closeType === CloseType.Confirm && result.selection.length > 0) {
-            await this.groupService.addUser(this.groupId, result.selection.map((u) => u.email));
-            await this.ngOnInit();
+            await this.change(
+                () => this.groupService.addUser(this.groupId, result.selection.map((u) => u.email)),
+                'Users assigned', 'Could not assign the users.');
         }
     }
 
     async onRemoveUser(user: any) {
         await this.confirmationService.confirm({
-            message: `Remove <b>${user.email}</b> from this group?`,
+            message: `Remove ${user.email} from the group ${this.group.name}?`,
             header: 'Confirmation',
             icon: 'pi pi-info-circle',
             accept: async () => {
-                await this.groupService.removeUser(this.groupId, [user.email]);
-                this.messageService.add({severity: 'info', summary: 'Success', detail: 'User removed'});
-                await this.ngOnInit();
+                await this.change(
+                    () => this.groupService.removeUser(this.groupId, [user.email]),
+                    'User removed', 'Could not remove the user.');
+                return null;
             },
         });
     }
 
     async onAddRoles(result: ValueHelpResult) {
         if (result.closeType === CloseType.Confirm && result.selection.length > 0) {
-            await this.groupService.addRoles(this.groupId, result.selection.map((r) => r.name));
-            await this.ngOnInit();
+            await this.change(
+                () => this.groupService.addRoles(this.groupId, result.selection.map((r) => r.name)),
+                'Roles assigned', 'Could not assign the roles.');
         }
     }
 
     async onRemoveRole(role: any) {
         await this.confirmationService.confirm({
-            message: `Remove role <b>${role.name}</b> from this group?`,
+            message: `Remove the role ${role.name} from the group ${this.group.name}?`,
             header: 'Confirmation',
             icon: 'pi pi-info-circle',
             accept: async () => {
-                await this.groupService.removeRoles(this.groupId, [role.name]);
-                this.messageService.add({severity: 'info', summary: 'Success', detail: 'Role removed'});
-                await this.ngOnInit();
+                await this.change(
+                    () => this.groupService.removeRoles(this.groupId, [role.name]),
+                    'Role removed', 'Could not remove the role.');
+                return null;
             },
         });
     }

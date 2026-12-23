@@ -8,12 +8,17 @@ import {ConfirmationService} from '../../component/dialogs/confirmation.service'
 import {ModalService} from '../../component/dialogs/modal.service';
 import {SecretDisplayComponent} from './dialogs/secret-display.component';
 import {EditClientComponent} from './dialogs/edit-client.component';
+import {serverMessage} from '../server-message';
 
 @Component({
     selector: 'app-CL02',
     template: `
         <secure-nav-bar></secure-nav-bar>
-        <app-object-page [loading]="loading">
+        <div *ngIf="loadError" class="container mt-4">
+            <div class="alert alert-danger" role="alert">{{ loadError }}</div>
+            <a [routerLink]="['/TN02', tenantId]" fragment="CLIENTS">Back to the clients</a>
+        </div>
+        <app-object-page *ngIf="!loadError" [loading]="loading">
             <app-op-title>
                 {{ client?.name }}
             </app-op-title>
@@ -98,7 +103,7 @@ import {EditClientComponent} from './dialogs/edit-client.component';
                             </div>
                             <div *ngIf="showDiscoveryDoc" class="mt-1">
                                 <div *ngIf="discoveryLoading" class="text-muted small">Loading...</div>
-                                <pre *ngIf="discoveryDocument" class="bg-light p-2 rounded small"
+                                <pre *ngIf="discoveryDocument" class="bg-body-secondary p-2 rounded small"
                                      style="max-height: 400px; overflow-y: auto; white-space: pre-wrap;">{{ discoveryDocument | json }}</pre>
                                 <div *ngIf="discoveryError" class="text-danger small">{{ discoveryError }}</div>
                             </div>
@@ -130,6 +135,7 @@ import {EditClientComponent} from './dialogs/edit-client.component';
 })
 export class CL02Component implements OnInit {
     loading: boolean = false;
+    loadError = '';
     client: Client | null = null;
     tenantId: string = '';
     isTenantAdmin = false;
@@ -158,12 +164,10 @@ export class CL02Component implements OnInit {
             const clientId = this.actRoute.snapshot.params['clientId'];
             this.client = await this.clientService.getClient(clientId);
             this.authDefaultService.setTitle('CL02: ' + this.client.name);
-        } catch (e) {
-            this.messageService.add({
-                severity: 'error',
-                summary: 'Error',
-                detail: 'Failed to load client details',
-            });
+        } catch (e: any) {
+            this.loadError = e?.status === 404
+                ? 'Client not found.'
+                : serverMessage(e, 'Could not load this client.');
         } finally {
             this.loading = false;
         }
@@ -182,7 +186,7 @@ export class CL02Component implements OnInit {
     async onRotateSecret() {
         if (!this.client) return;
         const rotated = await this.confirmationService.confirm({
-            message: `Are you sure you want to rotate the secret for <b>${this.client.name}</b>?`,
+            message: `Are you sure you want to rotate the secret for ${this.client.name}?`,
             header: 'Confirmation',
             icon: 'pi pi-info-circle',
             accept: async () => {
@@ -192,8 +196,8 @@ export class CL02Component implements OnInit {
                 } catch (e) {
                     this.messageService.add({
                         severity: 'error',
-                        summary: 'Error',
-                        detail: 'Failed to rotate client secret',
+                        summary: 'Failed to rotate client secret',
+                        detail: serverMessage(e, 'The secret is unchanged.'),
                     });
                 }
                 return null;
@@ -201,10 +205,12 @@ export class CL02Component implements OnInit {
         });
         if (rotated) {
             this.client = rotated.client;
+            // Escape doesn't close it: the secret can't be shown again
             await this.modalService.open(SecretDisplayComponent, {
                 initData: {
                     clientSecret: rotated.clientSecret,
-                }
+                },
+                keyboard: false,
             });
         }
     }
@@ -212,7 +218,7 @@ export class CL02Component implements OnInit {
     async onDeleteClient() {
         if (!this.client) return;
         const deleted = await this.confirmationService.confirm({
-            message: `Are you sure you want to delete <b>${this.client.name}</b>?`,
+            message: `Are you sure you want to delete the client ${this.client.name}?`,
             header: 'Confirmation',
             icon: 'pi pi-info-circle',
             accept: async () => {
@@ -227,8 +233,8 @@ export class CL02Component implements OnInit {
                 } catch (e) {
                     this.messageService.add({
                         severity: 'error',
-                        summary: 'Error',
-                        detail: 'Client Deletion Failed',
+                        summary: 'Client Deletion Failed',
+                        detail: serverMessage(e, 'The client was not deleted.'),
                     });
                 }
                 return null;
