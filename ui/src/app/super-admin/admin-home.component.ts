@@ -15,24 +15,24 @@ export class AdminHomeComponent implements OnInit {
             name: 'Tenants',
             tiles: [
                 {
-                    title: 'TN01',
-                    subtitle: 'Manage All Tenants',
+                    title: 'Manage All Tenants',
+                    subtitle: 'TN01',
                     icon: 'fa-bars',
                     link: ['/admin/TN01'],
                     canActivate: (ps: PermissionService) =>
                         ps.isAuthorized(Actions.Manage, Subjects.TENANT, 'all'),
                 },
                 {
-                    title: 'TN02',
-                    subtitle: 'Display Tenant',
+                    title: 'Display Tenant',
+                    subtitle: 'TN02',
                     icon: 'fa-bars',
                     link: ['/admin/TN02'],
                     canActivate: (ps: PermissionService) =>
                         ps.isAuthorized(Actions.Manage, Subjects.TENANT),
                 },
                 {
-                    title: 'TNRL01',
-                    subtitle: 'Manage Role Assignments',
+                    title: 'Manage Role Assignments',
+                    subtitle: 'TNRL01',
                     icon: 'fa-magic',
                     link: ['/admin/TNRL01'],
                     canActivate: (ps: PermissionService) =>
@@ -44,16 +44,16 @@ export class AdminHomeComponent implements OnInit {
             name: 'Users',
             tiles: [
                 {
-                    title: 'UR01',
-                    subtitle: 'Manage Users',
+                    title: 'Manage Users',
+                    subtitle: 'UR01',
                     icon: 'fa-users',
                     link: ['/admin/UR01'],
                     canActivate: (ps: PermissionService) =>
                         ps.isAuthorized(Actions.Manage, Subjects.USER, 'all'),
                 },
                 {
-                    title: 'UR02',
-                    subtitle: 'Display User',
+                    title: 'Display User',
+                    subtitle: 'UR02',
                     icon: 'fa-users',
                     link: ['/admin/UR02'],
                     canActivate: (ps: PermissionService) =>
@@ -65,16 +65,16 @@ export class AdminHomeComponent implements OnInit {
             name: 'Roles',
             tiles: [
                 {
-                    title: 'RL01',
-                    subtitle: 'Manage Roles',
+                    title: 'Manage Roles',
+                    subtitle: 'RL01',
                     icon: 'fa-shield',
                     link: ['/admin/RL01'],
                     canActivate: (ps: PermissionService) =>
                         ps.isAuthorized(Actions.Manage, Subjects.ROLE, 'all'),
                 },
                 {
-                    title: 'RL02',
-                    subtitle: 'Display Role',
+                    title: 'Display Role',
+                    subtitle: 'RL02',
                     icon: 'fa-id-badge',
                     link: ['/admin/RL02'],
                     canActivate: (ps: PermissionService) =>
@@ -86,8 +86,8 @@ export class AdminHomeComponent implements OnInit {
             name: 'Apps',
             tiles: [
                 {
-                    title: 'AP01',
-                    subtitle: 'Manage Apps',
+                    title: 'Manage Apps',
+                    subtitle: 'AP01',
                     icon: 'fa-th-large',
                     link: ['/admin/AP01'],
                     canActivate: (ps: PermissionService) =>
@@ -99,16 +99,16 @@ export class AdminHomeComponent implements OnInit {
             name: 'Clients',
             tiles: [
                 {
-                    title: 'CL01',
-                    subtitle: 'Manage Clients',
+                    title: 'Manage Clients',
+                    subtitle: 'CL01',
                     icon: 'fa-key',
                     link: ['/admin/CL01'],
                     canActivate: (ps: PermissionService) =>
                         ps.isAuthorized(Actions.Manage, Subjects.TENANT, 'all'),
                 },
                 {
-                    title: 'CL02',
-                    subtitle: 'Display Client',
+                    title: 'Display Client',
+                    subtitle: 'CL02',
                     icon: 'fa-key',
                     link: ['/admin/CL02'],
                     canActivate: (ps: PermissionService) =>
@@ -120,8 +120,8 @@ export class AdminHomeComponent implements OnInit {
             name: 'Keys',
             tiles: [
                 {
-                    title: 'KY01',
-                    subtitle: 'Manage Signing Keys',
+                    title: 'Manage Signing Keys',
+                    subtitle: 'KY01',
                     icon: 'fa-key',
                     link: ['/admin/KY01'],
                     canActivate: (ps: PermissionService) =>
@@ -133,16 +133,16 @@ export class AdminHomeComponent implements OnInit {
             name: 'Groups',
             tiles: [
                 {
-                    title: 'GP01',
-                    subtitle: 'Manage Groups',
+                    title: 'Manage Groups',
+                    subtitle: 'GP01',
                     icon: 'fa-group',
                     link: ['/admin/GP01'],
                     canActivate: (ps: PermissionService) =>
                         ps.isAuthorized(Actions.Manage, Subjects.GROUP, 'all'),
                 },
                 {
-                    title: 'GP02',
-                    subtitle: 'Display Group',
+                    title: 'Display Group',
+                    subtitle: 'GP02',
                     icon: 'fa-group',
                     link: ['/admin/GP02'],
                     canActivate: (ps: PermissionService) =>
