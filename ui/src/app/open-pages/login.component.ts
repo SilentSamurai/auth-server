@@ -18,7 +18,8 @@ const CLIENT_ID_KEY = 'oauth-client-id';
  * This page is a thin OAuth 2.0 client bootstrapper — it does NOT collect
  * credentials. Its job is:
  *   1. Obtain a `client_id` (from ?client_id=, the last login in this tab, or a single-field
- *      form). It goes on by itself only with ?client_id= and nothing to tell the user.
+ *      form). It goes on by itself only with ?client_id= and nothing to tell the user. A client
+ *      that this UI can't log in with belongs to an app, so the user is sent there.
  *   2. Generate OAuth state + OIDC nonce + PKCE (S256) code_verifier/challenge.
  *   3. Persist them in sessionStorage so /oauth/callback can validate.
  *   4. Full-page-navigate to /api/oauth/authorize.
@@ -58,6 +59,11 @@ const CLIENT_ID_KEY = 'oauth-client-id';
                      [attr.role]="notice.tone === 'success' ? 'status' : 'alert'" data-notice>
                     <strong>{{ notice.title }}</strong>
                     <div>{{ notice.text }}</div>
+                </div>
+
+                <div *ngIf="unknownClientId" class="alert alert-warning mt-3" role="alert" data-notice>
+                    <strong>Client ID not found</strong>
+                    <div>There is no app with the client ID “{{ unknownClientId }}”. Check it for typing errors.</div>
                 </div>
 
                 <div *ngIf="client && !enterClientId" class="mt-3">
@@ -213,6 +219,7 @@ export class LoginComponent implements OnInit {
     /** The app to log in to, once the server has confirmed it */
     client: ClientInfo | null = null;
     enterClientId = false;
+    unknownClientId: string | null = null;
 
     private readonly CODE_CHALLENGE_METHOD = 'S256';
 
@@ -243,18 +250,21 @@ export class LoginComponent implements OnInit {
             window.sessionStorage.setItem(RETURN_PATH_KEY, returnPath);
         }
 
+        // Without a client in the address, after sign-out for example, the one of the last login
+        // is likely, but the user may want another: suggest it and let them decide
         const clientId = params.get('client_id');
+        const likelyClient = clientId || this.sessionService.getLoginClient();
+        this.client = likelyClient ? await this.clientInfoService.find(likelyClient) : null;
+
         this.loginForm.patchValue({client_id: clientId});
-        if (clientId && !this.notice) {
+        if (clientId && !this.client) {
+            this.unknownClientId = clientId;
+        }
+        if (clientId && this.client?.login_here && !this.notice) {
             // Nothing to ask and nothing to tell: go straight to the authorization endpoint
             await this.startAuthorize(clientId);
             return;
         }
-
-        // After sign-out, for example, the client of the last login is the likely one, but the
-        // user may want another: let them decide
-        const likelyClient = clientId || this.sessionService.getLoginClient();
-        this.client = likelyClient ? await this.clientInfoService.find(likelyClient) : null;
         this.loading = false;
     }
 

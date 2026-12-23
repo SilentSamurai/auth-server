@@ -15,8 +15,8 @@ import {Component, EventEmitter, HostBinding, Input, Output} from '@angular/core
  *                     the error table in the design document (Requirement 13.2).
  *   - `recoverable` — when `true`, show the "Start Over" button; when `false`
  *                     (e.g. missing `client_id`/`redirect_uri` — Requirement 9.5,
- *                     9.6), suppress the recovery affordance entirely because
- *                     there is no valid authorize URL to rebuild.
+ *                     9.6), there is no valid authorize URL to rebuild, so the
+ *                     way on is this UI's own login page.
  *
  * Outputs:
  *   - `startOver`   — emitted when the user clicks "Start Over". The parent
@@ -34,7 +34,7 @@ import {Component, EventEmitter, HostBinding, Input, Output} from '@angular/core
                 <i class="fa fa-exclamation-triangle"></i>
             </div>
 
-            <h4 class="mb-3">{{ title }}</h4>
+            <h1 class="h4 mb-3">{{ title }}</h1>
 
             <p class="text-muted mb-4" data-error-message>{{ message }}</p>
 
@@ -45,6 +45,9 @@ import {Component, EventEmitter, HostBinding, Input, Output} from '@angular/core
                         (click)="onStartOver()">
                     Start Over
                 </button>
+            </div>
+            <div *ngIf="!recoverable" class="d-grid gap-2">
+                <a class="btn btn-primary btn-lg" data-to-login routerLink="/login">Go to the login page</a>
             </div>
         </div>
     `,
@@ -58,7 +61,7 @@ import {Component, EventEmitter, HostBinding, Input, Output} from '@angular/core
             color: var(--bs-danger, #dc3545);
         }
 
-        h4 {
+        h1 {
             font-weight: 600;
         }
 

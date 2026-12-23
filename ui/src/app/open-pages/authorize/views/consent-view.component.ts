@@ -1,15 +1,17 @@
 import {Component, EventEmitter, Input, Output} from '@angular/core';
 
+import {ClientInfo} from '../../client-info.service';
+
 /**
  * Consent view sub-component of `UnifiedAuthorizeComponent`.
  *
- * Purely presentational: renders the "<client_id> is requesting access"
+ * Purely presentational: renders the "<name of the app> is requesting access"
  * screen with the requested scopes and two actions (grant / deny). All state,
  * OAuth parameter handling, and HTTP calls live in the parent component —
  * this child only receives inputs and emits user intent.
  *
  * Design anchors:
- *   - Requirements 6.1, 6.2: show `client_id` and requested `scope`; the user
+ *   - Requirements 6.1, 6.2: show the client and requested `scope`; the user
  *     email is fetched by the parent from `/api/oauth/session-info` and passed
  *     in as `userEmail`.
  *   - Requirement 11.7 / Property 9 (submit-button mutual exclusion): while a
@@ -37,7 +39,11 @@ import {Component, EventEmitter, Input, Output} from '@angular/core';
     template: `
         <div [attr.data-view]="'consent'">
             <div class="card-header mb-3">
-                <h4 class="mb-0">{{ clientId }} is requesting access</h4>
+                <h1 class="h4 mb-0">{{ client?.name }} is requesting access</h1>
+                <!-- Any tenant can use any name, the ID starts with its own domain -->
+                <small *ngIf="client && client.client_id !== client.name" class="text-muted" data-client-id>
+                    {{ client.client_id }}
+                </small>
             </div>
 
             <p class="text-muted mb-3">
@@ -61,7 +67,7 @@ import {Component, EventEmitter, Input, Output} from '@angular/core';
                     <div class="d-flex align-items-center">
                         <i class="fa fa-check-circle text-success me-3"></i>
                         <div>
-                            <h6 class="mb-0">{{ describeScope(s) }}</h6>
+                            <h2 class="h6 mb-0">{{ describeScope(s) }}</h2>
                             <small class="text-muted">{{ s }}</small>
                         </div>
                     </div>
@@ -130,7 +136,7 @@ import {Component, EventEmitter, Input, Output} from '@angular/core';
             color: #198754;
         }
 
-        h6 {
+        h2 {
             font-weight: 600;
             font-size: 14px;
         }
@@ -148,18 +154,14 @@ import {Component, EventEmitter, Input, Output} from '@angular/core';
             color: var(--bs-secondary-text-emphasis, #adb5bd);
         }
 
-        [data-bs-theme="dark"] h6 {
+        [data-bs-theme="dark"] h2 {
             color: var(--bs-body-color, #f8f9fa);
         }
     `],
 })
 export class ConsentViewComponent {
-    /**
-     * The OAuth `client_id` the user is being asked to grant access to.
-     * Displayed verbatim in the header (Req 6.2). Passed from the parent
-     * component's `Component_State.oauthParams.client_id`.
-     */
-    @Input() clientId = '';
+    /** The app the user is being asked to grant access to (Req 6.2). */
+    @Input() client: ClientInfo | null = null;
 
     /**
      * Space-delimited OAuth `scope` the client is requesting, or `null` when

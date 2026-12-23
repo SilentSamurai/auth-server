@@ -19,8 +19,8 @@
  */
 
 import {HttpErrorResponse} from '@angular/common/http';
-import {Component, OnDestroy, OnInit} from '@angular/core';
-import {ActivatedRoute} from '@angular/router';
+import {Component, HostListener, OnDestroy, OnInit} from '@angular/core';
+import {ActivatedRoute, Params} from '@angular/router';
 import {from, Subject, takeUntil} from 'rxjs';
 
 import {AuthorizeRedirectBuilder} from './authorize/authorize-redirect.builder';
@@ -29,6 +29,8 @@ import {parseOAuthParametersFromUrl} from './authorize/oauth-params.util';
 import {OAuthParameters, TenantInfo, ViewKind} from './authorize/authorize.types';
 import {NonceService} from '../_services/nonce.service';
 import {extractErrorMessage} from '../_helpers/extract-error-message';
+import {carriedParams} from './app-request';
+import {ClientInfo, ClientInfoService} from './client-info.service';
 
 /**
  * Maps an `OAuthParseError` discriminant to the human-readable message shown
@@ -77,6 +79,16 @@ function isTimedOut(err: unknown): boolean {
     return err instanceof HttpErrorResponse && err.status === 403;
 }
 
+/** Whether the password was right but the address is not confirmed yet. */
+function isEmailUnverified(err: unknown): boolean {
+    return err instanceof HttpErrorResponse && err.error?.error === 'email_not_verified';
+}
+
+const EMAIL_NOT_VERIFIED =
+    'Your email address is not confirmed yet. Open the link in the email we sent you when you signed up. ' +
+    'If you can’t find it or it has expired, choose “Forgot Password” below: ' +
+    'setting a new password also confirms your address.';
+
 @Component({
     selector: 'app-authorize',
     template: `
@@ -88,7 +100,8 @@ function isTimedOut(err: unknown): boolean {
 
                 <app-login-view
                     *ngSwitchCase="'login'"
-                    [clientId]="clientId"
+                    [client]="client"
+                    [linkParams]="linkParams"
                     [inflight]="inflight.login"
                     [errorMessage]="errorMessage"
                     (loginSubmit)="onLoginSubmit($event)"
@@ -96,7 +109,7 @@ function isTimedOut(err: unknown): boolean {
 
                 <app-consent-view
                     *ngSwitchCase="'consent'"
-                    [clientId]="clientId"
+                    [client]="client"
                     [scope]="scope"
                     [userEmail]="userEmail"
                     [inflightGrant]="inflight.consentGrant"
@@ -173,6 +186,13 @@ export class AuthorizeComponent implements OnInit, OnDestroy {
      * sub-views render a placeholder and keep their buttons disabled (Req 11.8).
      */
     userEmail: string | null = null;
+    /**
+     * The app of `client_id`. Its name comes from the server and not from the
+     * address, where it could be anybody's. Until then the ID stands for it.
+     */
+    client: ClientInfo | null = null;
+    /** Query params for the links to sign-up and forgot password. */
+    linkParams: Params = {};
 
     // -----------------------------------------------------------------------
     // Template-visible state
@@ -242,6 +262,7 @@ export class AuthorizeComponent implements OnInit, OnDestroy {
         private readonly api: AuthorizeApi,
         private readonly redirectBuilder: AuthorizeRedirectBuilder,
         private readonly nonceService: NonceService,
+        private readonly clientInfoService: ClientInfoService,
     ) {
     }
 
@@ -343,6 +364,12 @@ export class AuthorizeComponent implements OnInit, OnDestroy {
             this.nonceService.store(this.oauthParams.nonce);
         }
 
+        this.linkParams = carriedParams(queryMap);
+        this.client = {client_id: this.clientId, name: this.clientId, login_here: true};
+        from(this.clientInfoService.find(this.clientId))
+            .pipe(takeUntil(this.destroy$))
+            .subscribe((client) => this.client = client ?? this.client);
+
         const view = result.view as ViewKind;
         if (view === 'tenant-selection') {
             this._pickForSession = true;
@@ -396,6 +423,24 @@ export class AuthorizeComponent implements OnInit, OnDestroy {
 
         // Reset view to loading (neutral state)
         this.viewKind = 'loading';
+    }
+
+    /**
+     * Browser Back can bring this page back as it was left, with a request in
+     * flight. That request is over, so the buttons work again.
+     */
+    @HostListener('window:pageshow', ['$event'])
+    onPageShow(event: PageTransitionEvent): void {
+        if (event.persisted) {
+            this.inflight = {
+                login: false,
+                tenantPick: false,
+                consentGrant: false,
+                consentDeny: false,
+                logout: false,
+                continue: false,
+            };
+        }
     }
 
     // -----------------------------------------------------------------------
@@ -521,7 +566,9 @@ export class AuthorizeComponent implements OnInit, OnDestroy {
                 // Req 8.5: backend 4xx/5xx — keep csrfToken unchanged (P6),
                 // render the error message on the current login view rather
                 // than switching to the error view.
-                this.errorMessage = extractErrorMessage(err, 'Login failed. Please try again.');
+                this.errorMessage = isEmailUnverified(err)
+                    ? EMAIL_NOT_VERIFIED
+                    : extractErrorMessage(err, 'Login failed. Please try again.');
                 // viewKind stays as 'login' so the error renders inline.
             }
         }
@@ -748,17 +795,16 @@ export class AuthorizeComponent implements OnInit, OnDestroy {
                 );
             } else {
                 // 403 CSRF failure or other 4xx/5xx (Req 13.2, 13.3)
-                const httpErr = err as { status?: number; error?: { message?: string } };
-                if (httpErr?.status === 403) {
+                if (isTimedOut(err)) {
                     this.showError(
                         'Your session has expired or been tampered with. Start over to continue.',
                         /* recoverable */ true,
                     );
                 } else {
-                    const message =
-                        httpErr?.error?.message ??
-                        'An unexpected error occurred. Please try again.';
-                    this.showError(message, /* recoverable */ true);
+                    this.showError(
+                        extractErrorMessage(err, 'An unexpected error occurred. Please try again.'),
+                        /* recoverable */ true,
+                    );
                 }
             }
         }
@@ -920,9 +966,10 @@ export class AuthorizeComponent implements OnInit, OnDestroy {
                         return;
                     }
 
-                    if (err instanceof HttpErrorResponse && err.status === 403) {
-                        // Backend rejected the CSRF token — show the full
-                        // error view with "Start Over" (Req 13.3).
+                    if (err instanceof HttpErrorResponse && (err.status === 403 || err.status === 401)) {
+                        // Backend rejected the CSRF token, or the login session
+                        // has ended — show the full error view with "Start Over"
+                        // (Req 13.3).
                         this.showError(
                             'Your session has expired or been tampered with. Start over to continue.',
                             /* recoverable */ true,
@@ -939,14 +986,8 @@ export class AuthorizeComponent implements OnInit, OnDestroy {
                     }
 
                     // Any other HTTP error — show inline error on the consent
-                    // view (Req 6.6, 13.2). Extract the backend message when
-                    // available, otherwise fall back to a generic string.
-                    if (err instanceof HttpErrorResponse && err.error?.message) {
-                        this.errorMessage = err.error.message;
-                    } else {
-                        this.errorMessage =
-                            'Something went wrong. Please try again or start over.';
-                    }
+                    // view (Req 6.6, 13.2).
+                    this.errorMessage = extractErrorMessage(err, 'Something went wrong. Please try again.');
                 },
             });
     }

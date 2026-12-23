@@ -8,13 +8,21 @@ import {ClientInfo} from './client-info.service';
 @Component({
     selector: 'app-client-name',
     template: `
-        <div class="text-center" data-client-name>
-            <div class="h5 mb-0">{{ client.name }}</div>
-            <small *ngIf="client.name !== client.client_id" class="text-body-secondary" data-client-id>
+        <div class="h5 text-center mb-0" data-client-name>
+            {{ client.name }}
+            <small *ngIf="client.name !== client.client_id" class="client-id text-body-secondary" data-client-id>
                 {{ client.client_id }}
             </small>
         </div>
     `,
+    styles: [`
+        .client-id {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: normal;
+            overflow-wrap: anywhere;
+        }
+    `],
 })
 export class ClientNameComponent {
     @Input() client!: ClientInfo;

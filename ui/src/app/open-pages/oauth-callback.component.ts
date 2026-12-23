@@ -37,7 +37,7 @@ const CLIENT_ID_KEY = 'oauth-client-id';
             </div>
 
             <div *ngIf="!loading && error" class="alert alert-danger mt-3" role="alert">
-                <strong>Sign-in failed.</strong>
+                <h1 class="h5">Sign-in failed</h1>
                 <div class="mt-2 small">{{ error }}</div>
                 <div class="mt-3">
                     <a class="btn btn-outline-primary btn-sm" routerLink="/login"

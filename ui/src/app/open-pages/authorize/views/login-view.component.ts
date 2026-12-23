@@ -1,10 +1,13 @@
 import {Component, ElementRef, EventEmitter, Input, OnChanges, Output, SimpleChanges, ViewChild} from '@angular/core';
 import {FormBuilder, FormGroup, Validators} from '@angular/forms';
+import {Params} from '@angular/router';
+
+import {ClientInfo} from '../../client-info.service';
 
 /**
  * Presentation-only login view for the Unified Authorization flow.
  *
- * Responsibility: render the email + password form, show the `clientId`
+ * Responsibility: render the email + password form, name the app
  * being authorized, and emit a `loginSubmit` event when the user submits
  * valid credentials. It does NOT:
  *   - make HTTP calls
@@ -29,12 +32,8 @@ import {FormBuilder, FormGroup, Validators} from '@angular/forms';
     template: `
         <div [attr.data-view]="'login'" class="login-view">
 
-            <div class="d-flex justify-content-center mt-2">
-                <div class="py-1 px-2 mb-0">Authorizing</div>
-            </div>
-            <div class="d-flex justify-content-center">
-                <div class="h5 py-1 px-2 mb-0" data-client-id>{{ clientId }}</div>
-            </div>
+            <h1 class="h4 text-center mt-3">Log in</h1>
+            <app-client-name *ngIf="client" [client]="client"></app-client-name>
 
             <form
                 (ngSubmit)="onFormSubmit()"
@@ -43,7 +42,7 @@ import {FormBuilder, FormGroup, Validators} from '@angular/forms';
                 novalidate
             >
                 <div class="form-group">
-                    <label for="username">Username</label>
+                    <label for="username">Email</label>
                     <div class="input-group">
                         <span class="input-group-text">&#64;</span>
                         <input
@@ -51,19 +50,22 @@ import {FormBuilder, FormGroup, Validators} from '@angular/forms';
                             type="text"
                             class="form-control"
                             formControlName="email"
-                            placeholder="Enter Username / Email"
+                            placeholder="Enter your email"
                             autocomplete="username"
                             [attr.disabled]="inflight ? true : null"
                             aria-describedby="username-error"
                         />
                     </div>
                     <div
-                        *ngIf="form.get('email')?.errors && (form.get('email')?.touched || form.get('email')?.dirty)"
+                        *ngIf="form.get('email')?.errors && form.get('email')?.touched && form.get('email')?.dirty"
                         class="alert alert-danger mt-2"
                         role="alert"
                         id="username-error"
                     >
-                        Username is required
+                        <div *ngIf="form.get('email')?.errors?.['required']">Email is required</div>
+                        <div *ngIf="form.get('email')?.errors?.['email']">
+                            Enter a complete email address, for example name&#64;example.com
+                        </div>
                     </div>
                 </div>
 
@@ -78,7 +80,6 @@ import {FormBuilder, FormGroup, Validators} from '@angular/forms';
                             formControlName="password"
                             placeholder="Password"
                             autocomplete="current-password"
-                            minlength="6"
                             [attr.disabled]="inflight ? true : null"
                             aria-describedby="password-error"
                         />
@@ -93,17 +94,12 @@ import {FormBuilder, FormGroup, Validators} from '@angular/forms';
                         </button>
                     </div>
                     <div
-                        *ngIf="form.get('password')?.errors && (form.get('password')?.touched || form.get('password')?.dirty)"
+                        *ngIf="form.get('password')?.errors && form.get('password')?.touched && form.get('password')?.dirty"
                         class="alert alert-danger mt-2"
                         role="alert"
                         id="password-error"
                     >
-                        <div *ngIf="form.get('password')?.errors?.['required']">
-                            Password is required
-                        </div>
-                        <div *ngIf="form.get('password')?.errors?.['minlength']">
-                            Password must be at least 6 characters
-                        </div>
+                        Password is required
                     </div>
                 </div>
 
@@ -131,17 +127,25 @@ import {FormBuilder, FormGroup, Validators} from '@angular/forms';
                 </div>
             </form>
 
-            <div class="d-flex justify-content-evenly">
-                <a class="mt-1" href="https://silentsamurai.github.io/auth-server">
-                    Api Docs
+            <div class="d-flex justify-content-between">
+                <a
+                    id="forgot-password-link"
+                    class="mt-1"
+                    [routerLink]="['/forgot-password']"
+                    [queryParams]="linkParams"
+                >
+                    Forgot Password
                 </a>
                 <a
                     id="signup-link"
                     class="mt-1"
                     [routerLink]="['/signup']"
-                    [queryParamsHandling]="'merge'"
+                    [queryParams]="linkParams"
                 >
                     Sign Up
+                </a>
+                <a class="mt-1" href="https://silentsamurai.github.io/auth-server">
+                    Api Docs
                 </a>
             </div>
         </div>
@@ -197,10 +201,13 @@ import {FormBuilder, FormGroup, Validators} from '@angular/forms';
 })
 export class LoginViewComponent implements OnChanges {
     /**
-     * The OAuth `client_id` being authorized, displayed to the user so they
-     * know which application they are signing in to (Requirement 8.2).
+     * The app being authorized, displayed to the user so they know which
+     * application they are signing in to (Requirement 8.2).
      */
-    @Input() clientId: string = '';
+    @Input() client: ClientInfo | null = null;
+
+    /** Query params for the links to sign-up and forgot password, which lead back here. */
+    @Input() linkParams: Params = {};
 
     /**
      * True while the parent has a login POST in flight. Disables the submit
@@ -237,7 +244,7 @@ export class LoginViewComponent implements OnChanges {
     constructor(fb: FormBuilder) {
         this.form = fb.group({
             email: ['', [Validators.required, Validators.email]],
-            password: ['', [Validators.required, Validators.minLength(6)]],
+            password: ['', Validators.required],
         });
     }
 

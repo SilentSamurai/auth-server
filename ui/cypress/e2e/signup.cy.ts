@@ -11,10 +11,10 @@ describe('Sign Up', () => {
         return `testuser_${Date.now()}@mail.com`;
     }
 
-    // Visits /signup without a client_id and verifies an error alert is shown
-    it('Should show an error when client_id is missing', () => {
+    // Visits /signup without a client_id and verifies that the page says how to get one
+    it('Should say how to sign up when client_id is missing', () => {
         cy.visit('/signup');
-        cy.contains('.alert.alert-danger', 'client_id').should('be.visible');
+        cy.contains('Open the app you want to use').should('be.visible');
         cy.get('form').should('not.exist');
     });
 

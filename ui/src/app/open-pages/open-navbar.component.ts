@@ -1,4 +1,6 @@
-import {Component} from '@angular/core';
+import {Component, OnInit} from '@angular/core';
+import {ActivatedRoute, Params} from '@angular/router';
+import {carriedParams, loginUrl} from './app-request';
 
 @Component({
     selector: 'app-open-navbar',
@@ -11,9 +13,9 @@ import {Component} from '@angular/core';
                 </a>
 
                 <div class="d-flex ms-auto gap-2">
-                    <a class="btn btn-outline-primary" routerLink="/login" [queryParamsHandling]="'merge'">Login</a>
+                    <a class="btn btn-outline-primary" [href]="loginUrl">Login</a>
                     <a class="btn btn-outline-secondary" routerLink="/register">Register Domain</a>
-                    <a class="btn btn-primary" routerLink="/signup" [queryParamsHandling]="'merge'">Sign Up</a>
+                    <a class="btn btn-primary" routerLink="/signup" [queryParams]="linkParams">Sign Up</a>
                 </div>
             </div>
         </nav>
@@ -85,5 +87,16 @@ import {Component} from '@angular/core';
         }
     `]
 })
-export class OpenNavbarComponent {
+export class OpenNavbarComponent implements OnInit {
+    loginUrl = '/login';
+    linkParams: Params = {};
+
+    constructor(private route: ActivatedRoute) {
+    }
+
+    ngOnInit(): void {
+        const params = this.route.snapshot.queryParamMap;
+        this.loginUrl = loginUrl(params);
+        this.linkParams = carriedParams(params);
+    }
 }
