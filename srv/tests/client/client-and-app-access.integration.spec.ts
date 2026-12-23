@@ -390,13 +390,12 @@ describe('client and app access across tenants', () => {
         });
 
         it('are not shown to the caller', async () => {
-            // The super admin may name any column, so this one reaches the database layer and fails there
-            const response = await new HttpClient(app, superToken).post('/api/search/Clients')
-                .send({where: [{field: 'noSuchColumn', label: '', operator: 'equals', value: 'x'}]});
+            // No database can count this many rows, so the query itself fails
+            const response = await new HttpClient(app, superToken).post('/api/search/Clients').send({pageNo: 1e30, pageSize: 30});
 
             expect(response.status).toBe(500);
             expect(response.body.message).toBe('An unexpected error occurred. Please try again later.');
-            expect(JSON.stringify(response.body)).not.toContain('noSuchColumn');
+            expect(JSON.stringify(response.body)).not.toMatch(/select|offset|mismatch|out of range/i);
         });
     });
 

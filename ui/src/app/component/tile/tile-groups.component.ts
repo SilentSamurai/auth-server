@@ -37,6 +37,7 @@ import {PermissionService} from '../../_services/permission.service';
         `
             .tile-link {
                 display: block;
+                max-width: 100%;
                 padding: 0;
                 border: 0;
                 border-radius: 8px;
