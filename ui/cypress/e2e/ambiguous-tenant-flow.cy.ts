@@ -39,23 +39,30 @@ describe('Ambiguous Tenant Flow', () => {
             domain: "rohan.local"
         }
     };
+    // Unique per run: a failed run leaves its apps behind, and a retry must not trip over them
+    const ts = Date.now().toString(36);
     const TEST_APP = {
-        name: "Ambiguous Tenant Test App",
-        alias: "ambiguous-tenant-test-app",
+        name: `Ambiguous Tenant Test App ${ts}`,
+        alias: `ambiguous-tenant-test-app-${ts}`,
         url: "http://localhost:3000/ambiguous-tenant-app.html",
         description: "Test application for ambiguous tenant flow"
     };
     const SIBLING_APP = {
-        name: "Second App of Mordor",
-        alias: "second-app-of-mordor",
+        name: `Second App of Mordor ${ts}`,
+        alias: `second-app-of-mordor-${ts}`,
         url: "http://localhost:3000/",
         description: "Another app of the same owner"
     };
 
+    /** The app's page, told which client it is: the client ID of an app is its owner's domain and its alias */
+    const APP_PAGE = `${TEST_APP.url}?client_id=${TENANTS.mordor.domain}.${TEST_APP.alias}`;
+
     /** Opens the app like a user would and signs in on the auth server's login page. */
     function loginFromApp(user: { email: string; password: string }) {
+        // First a page of the UI: a test that starts at another origin makes Cypress load this
+        // file again, and the names above would no longer be those of the apps set up before
         cy.visit("/login");
-        cy.visit(TEST_APP.url);
+        cy.visit(APP_PAGE);
 
         // The app starts the OAuth flow with PKCE via OIDC discovery
         cy.get('#login-btn').contains('Login').click();
@@ -171,7 +178,7 @@ describe('Ambiguous Tenant Flow', () => {
         pickTenant(TENANTS.gondor.domain);
         expectLoggedInToApp(TENANTS.gondor.domain);
 
-        cy.visit(TEST_APP.url);
+        cy.visit(APP_PAGE);
         cy.get('#login-btn').contains('Login').click();
         cy.get('app-authorize[data-view="session-confirm"]').should('exist');
         cy.get('button').contains('Continue').click();

@@ -75,8 +75,13 @@
     // This page simulates an external app owned by Mordor tenant.
     // It uses the App_Client alias as client_id (per per-app-oauth-client-identity design).
     // OIDC discovery also uses the App_Client alias - the server resolves it to the owner tenant.
+    // The alias comes from ?client_id= and is kept for the callback, whose URL does not carry it.
     const BASE_URL = 'http://localhost:9001';
-    const CLIENT_ID = 'mordor.local.ambiguous-tenant-test-app';
+    const clientIdParam = new URLSearchParams(window.location.search).get('client_id');
+    if (clientIdParam) {
+        sessionStorage.setItem('oauth-client-id', clientIdParam);
+    }
+    const CLIENT_ID = clientIdParam || sessionStorage.getItem('oauth-client-id');
     const REDIRECT_URI = window.location.origin + '/ambiguous-tenant-app.html';
 
     let config = null;

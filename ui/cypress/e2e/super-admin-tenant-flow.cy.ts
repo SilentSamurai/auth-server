@@ -6,9 +6,11 @@
  * manage apps, and delete. All operations go through /admin/* routes.
  */
 describe('Super Admin — Tenant CRUD Flow', () => {
-    const TENANT_NAME = 'Test Tenant';
-    const TENANT_DOMAIN = "test-tenant.com"
-    const TenantUpdateName = 'Test Updated Tenant';
+    // Unique per run: a failed run leaves its tenant behind, and a retry must not trip over it
+    const ts = Date.now().toString(36);
+    const TENANT_NAME = `Test Tenant ${ts}`;
+    const TENANT_DOMAIN = `test-tenant-${ts}.com`;
+    const TenantUpdateName = `Updated ${ts}`;
     const TENANT_MEMBER = 'boromir@mail.com';
     const ROLE_NAME = 'TEST_ROLE';
 

@@ -13,9 +13,11 @@ describe('Token Refresh Flow', () => {
     const PASSWORD = 'admin9000';
     const OWNER_DOMAIN = 'isengard.local';
     const SUBSCRIBER_DOMAIN = 'erebor.local';
+    // Unique per run: a failed run leaves its app behind, and a retry must not trip over it
+    const ts = Date.now().toString(36);
     const TEST_APP = {
-        name: 'Token Refresh Test App',
-        alias: 'token-refresh-test-app',
+        name: `Token Refresh Test App ${ts}`,
+        alias: `token-refresh-test-app-${ts}`,
         url: 'http://localhost:3000/app-owned-roles.html',
         description: 'Test application for the token refresh flow'
     };
@@ -23,6 +25,9 @@ describe('Token Refresh Flow', () => {
 
     /** Opens the app like a user would, signs in on the auth server and approves the app. */
     function loginFromApp(email: string) {
+        // First a page of the UI: a test that starts at another origin makes Cypress load this
+        // file again, and the names above would no longer be those of the apps set up before
+        cy.visit('/login');
         cy.visit(`${TEST_APP.url}?client_id=${APP_CLIENT_ID}`);
         cy.get('#login-btn').click();
 

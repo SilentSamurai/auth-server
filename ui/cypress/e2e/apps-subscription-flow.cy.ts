@@ -13,9 +13,14 @@ describe('Apps & Subscription Flow', () => {
     const TENANT_A_DOMAIN = Cypress.env('shireTenantAdminClientId');
     const TENANT_B_ADMIN = 'admin@bree.local';
     const TENANT_B_DOMAIN = 'bree.local';
-    const APP_NAME = 'Subscription Test App';
-    const APP_ALIAS = 'subscription-test-app';
-    const APP_URL = 'http://localhost:3000';
+    // Unique per run: a failed run leaves its app behind, and a retry must not trip over it
+    const ts = Date.now().toString(36);
+    const APP_NAME = `Subscription Test App ${ts}`;
+    const APP_ALIAS = `subscription-test-app-${ts}`;
+    // This page logs in with the client named in ?client_id=, here the client of the app created below.
+    // The onboarding endpoints are at the root of the same server.
+    const APP_URL = 'http://localhost:3000/app-owned-roles.html';
+    const ONBOARDING_URL = 'http://localhost:3000';
     const APP_DESC = 'A test app for subscription E2E';
 
 
@@ -23,7 +28,7 @@ describe('Apps & Subscription Flow', () => {
     it('Tenant A should add an app', () => {
         cy.login(TENANT_A_ADMIN, Cypress.env('shireTenantAdminPassword'), TENANT_A_DOMAIN);
         cy.userOpenTenantOverview();
-        cy.addAppFromOverview(APP_NAME, APP_ALIAS, APP_URL, APP_DESC);
+        cy.addAppFromOverview(APP_NAME, APP_ALIAS, APP_URL, APP_DESC, {onboardingCallbackUrl: ONBOARDING_URL});
     });
 
     // Tenant B opens the subscription dialog and verifies the unpublished app is not listed
@@ -58,7 +63,7 @@ describe('Apps & Subscription Flow', () => {
         cy.login(TENANT_B_ADMIN, 'admin9000', TENANT_B_DOMAIN);
         cy.userOpenTenantOverview();
 
-        cy.visit(APP_URL);
+        cy.visit(`${APP_URL}?client_id=${TENANT_A_DOMAIN}.${APP_ALIAS}`);
 
         cy.intercept('POST', '**/api/oauth/token*').as('authToken');
 
