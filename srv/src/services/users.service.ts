@@ -12,6 +12,7 @@ import {Repository} from "typeorm";
 import {User} from "../entity/user.entity";
 import {Environment} from "../config/environment.service";
 import * as argon2 from "argon2";
+import {randomBytes} from "crypto";
 import {Role} from "../entity/role.entity";
 import {Tenant} from "src/entity/tenant.entity";
 import {Action} from "../casl/actions.enum";
@@ -91,7 +92,8 @@ export class UsersService implements OnModuleInit {
 
         const user: User = this.usersRepository.create({
             email: email,
-            password: await argon2.hash("sKQ%X8@yoHcvLvDpEQG19dVAzpdqt3"),
+            // Nobody knows this password. The user sets one through the reset-password mail.
+            password: await argon2.hash(randomBytes(32).toString("base64url")),
             name: name,
         });
 
