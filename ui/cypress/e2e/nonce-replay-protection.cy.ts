@@ -1,3 +1,5 @@
+import {finishLoginAtApp} from '../support/helpers';
+
 /**
  * Nonce Replay Protection — Cypress Integration Tests
  *
@@ -92,6 +94,7 @@ describe('Nonce Replay Protection', () => {
         cy.get('#login-btn').click();
 
         cy.wait('@loginCall').its('response.statusCode').should('be.oneOf', [200, 201]);
+        finishLoginAtApp(REDIRECT_URI);
     });
 
     // 3.4 — No nonce stored when RP does not provide one
@@ -111,6 +114,7 @@ describe('Nonce Replay Protection', () => {
         cy.get('#login-btn').click();
 
         cy.wait('@loginCall').its('response.statusCode').should('be.oneOf', [200, 201]);
+        finishLoginAtApp(REDIRECT_URI);
     });
 
     // 3.4b — No nonce stored without openid scope
@@ -130,6 +134,7 @@ describe('Nonce Replay Protection', () => {
         cy.get('#login-btn').click();
 
         cy.wait('@loginCall').its('response.statusCode').should('be.oneOf', [200, 201]);
+        finishLoginAtApp(REDIRECT_URI);
     });
 
     // 4.3 — Nonce present in login flow for successful token exchange
@@ -152,6 +157,7 @@ describe('Nonce Replay Protection', () => {
         cy.wait('@loginCall').then((interception) => {
             expect(interception.response?.statusCode).to.be.oneOf([200, 201]);
         });
+        finishLoginAtApp(REDIRECT_URI);
     });
 
     // 4.1, 4.2 — Nonce mismatch rejection: tampered ID token causes error and session clear
