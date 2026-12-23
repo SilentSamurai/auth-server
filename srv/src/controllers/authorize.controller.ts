@@ -3,6 +3,8 @@ import {
     ClassSerializerInterceptor,
     Controller,
     Get,
+    Header,
+    HttpStatus,
     Logger,
     Post,
     Query,
@@ -232,6 +234,38 @@ export class AuthorizeController {
 
             throw error;
         }
+    }
+
+    /**
+     * What the login, consent and sign-up pages show about the app a client_id belongs to. They
+     * ask here because a name in the address could be anybody's. A name need not be unique, the
+     * alias is: it starts with the domain of the tenant that owns the client.
+     */
+    @Get("/client-info")
+    @Header('Cache-Control', 'no-store')
+    async clientInfo(
+        @Query('client_id') clientId?: string,
+    ): Promise<{ client_id: string; name: string; login_here: boolean; app_url?: string }> {
+        if (typeof clientId !== 'string' || !clientId) {
+            throw OAuthException.invalidRequest('client_id is required');
+        }
+        let client: Client;
+        try {
+            client = await this.clientService.findByClientIdOrAlias(clientId);
+        } catch {
+            throw OAuthException.invalidRequest('Unknown client_id');
+        }
+
+        const uiCallback = `${String(Environment.get('BASE_URL', '')).replace(/\/+$/, '')}/oauth/callback`;
+        const app = await this.appService.findByClientId(client.id);
+        return {
+            client_id: client.alias,
+            // Every tenant's default client has the same name
+            name: this.firstPartyResolver.isDefaultClient(client) ? client.tenant.name : client.name || client.alias,
+            // Whether this server's own UI can log in with the client, or only the app itself
+            login_here: (client.redirectUris || []).includes(uiCallback),
+            ...(/^https?:\/\//i.test(app?.appUrl ?? '') ? {app_url: app!.appUrl} : {}),
+        };
     }
 
     private isHtmlNavigation(req: ExpressRequest): boolean {

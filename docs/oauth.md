@@ -347,6 +347,40 @@ If no `post_logout_redirect_uri` is specified, the user is redirected to a defau
 
 ---
 
+## Client Info
+
+```http
+GET /api/oauth/client-info?client_id={client_id}
+```
+
+`public`
+
+What the login, consent and sign-up pages show about the app a `client_id` belongs to.
+
+**Response**
+
+```json
+{
+    "client_id": "acme.example.com.my-app",
+    "name": "My App",
+    "login_here": false,
+    "app_url": "https://my-app.example.com"
+}
+```
+
+| Field        | Description                                                                                            |
+|--------------|--------------------------------------------------------------------------------------------------------|
+| `client_id`  | The client's alias. It is unique and starts with the domain of the tenant that owns the client.        |
+| `name`       | The client's name, or the tenant's name for its default client. Not unique: show `client_id` with it. |
+| `login_here` | Whether the Auth Server's own UI can log in with the client. Otherwise only the app can start a login. |
+| `app_url`    | The address of the app. Only for the client of an app.                                                 |
+
+| Status | Description                       |
+|--------|-----------------------------------|
+| `400`  | `client_id` is missing or unknown |
+
+---
+
 ## User Consent
 
 ```http
