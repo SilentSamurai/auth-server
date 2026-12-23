@@ -7,128 +7,87 @@ import {
     HttpRequest
 } from '@angular/common/http';
 import {Injectable} from '@angular/core';
-import {BehaviorSubject, catchError, filter, Observable, switchMap, take, throwError} from 'rxjs';
+import {catchError, Observable, of, switchMap, throwError} from 'rxjs';
 import {SessionService} from '../_services/session.service';
-import {AuthDefaultService} from '../_services/auth.default.service';
-import {AuthService} from '../_services/auth.service';
-import {jwtDecode} from 'jwt-decode';
-import {JwtToken} from '../model/user.model';
+import {SessionOverError, SessionRenewalService} from './session-renewal.service';
 
 const TOKEN_HEADER_KEY = 'Authorization';
 
+/**
+ * Endpoints of the pages for users who aren't signed in here. They work with cookies or with
+ * nothing, so an error from them says nothing about the session in this tab.
+ */
+const WITHOUT_TOKEN = [
+    '/api/oauth/token',
+    '/api/oauth/authorize',
+    '/api/oauth/login',
+    '/api/oauth/consent',
+    '/api/oauth/session-info',
+    '/api/oauth/session-tenants',
+    '/api/oauth/client-info',
+    '/api/oauth/forgot-password',
+    '/api/oauth/reset-password',
+    '/api/register-domain',
+    '/api/signup',
+];
+
+const LOGOUT = '/api/oauth/logout';
+
 @Injectable()
 export class AuthInterceptor implements HttpInterceptor {
-    private isRefreshing = false;
-    private refreshTokenSubject: BehaviorSubject<string | null> = new BehaviorSubject<string | null>(null);
-
     constructor(
-        private tokenService: SessionService,
-        private authDefaultService: AuthDefaultService,
-        private authService: AuthService,
+        private session: SessionService,
+        private renewal: SessionRenewalService,
     ) {
     }
 
     intercept(req: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
-        let authReq = req;
-
-        const nonAuthUrls = ['/login', '/authorize', '/register', '/forgot-password', '/reset-password'];
-        if (nonAuthUrls.some(url => req.url.includes(url))) {
+        const path = req.url.split('?')[0];
+        const token = this.session.getToken();
+        if (!token || WITHOUT_TOKEN.some(url => path === url || path.startsWith(url + '/'))) {
             return next.handle(req);
         }
 
-        // Don't intercept the refresh token request itself to avoid infinite loops
-        if (req.url.includes('/api/oauth/token')) {
-            return next.handle(req);
-        }
+        const send = (accessToken: string) => next.handle(this.addTokenHeader(req, accessToken));
+        const validToken = this.session.isTokenExpired() ? this.renewal.renew() : of(token);
 
-        // Check if token is expired before sending the request
-        if (this.tokenService.getToken() != null && this.tokenService.isTokenExpired()) {
-            return this.handleTokenRefresh(req, next);
-        }
-
-        // Add Authorization header if token is present
-        const token = this.tokenService.getToken();
-        if (token) {
-            authReq = this.addTokenHeader(req, token);
-        }
-
-        // Handle 401 response errors
-        return next.handle(authReq).pipe(
-            catchError((error: HttpErrorResponse) => {
-                if (error.status === 401) {
-                    return this.handleTokenRefresh(req, next);
-                }
-                return throwError(() => error);
-            })
-        );
-    }
-
-    private handleTokenRefresh(req: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
-        if (!this.isRefreshing) {
-            this.isRefreshing = true;
-            this.refreshTokenSubject.next(null);
-
-            const refreshToken = this.tokenService.getRefreshToken();
-            const clientId = this.extractClientIdFromToken();
-
-            if (!refreshToken || !clientId) {
-                this.isRefreshing = false;
-                this.authDefaultService.signOut('/home', true);
-                return throwError(() => new Error('Token expired'));
-            }
-
-            return this.authService.refreshAccessToken(refreshToken, clientId).pipe(
-                switchMap((data: any) => {
-                    this.isRefreshing = false;
-
-                    // Save the new tokens
-                    this.tokenService.saveToken(data.access_token);
-                    if (data.refresh_token) {
-                        this.tokenService.saveRefreshToken(data.refresh_token);
-                    }
-
-                    this.refreshTokenSubject.next(data.access_token);
-
-                    // Retry the original request with the new token
-                    return next.handle(this.addTokenHeader(req, data.access_token));
-                }),
-                catchError((err) => {
-                    this.isRefreshing = false;
-                    this.authDefaultService.signOut('/home', true);
-                    return throwError(() => err);
-                })
+        if (path === LOGOUT) {
+            // Signing out goes ahead with or without a token
+            return validToken.pipe(
+                catchError(() => of(null)),
+                switchMap((accessToken) => accessToken ? send(accessToken) : next.handle(req)),
             );
         }
 
-        // If a refresh is already in progress, queue this request until the new token arrives
-        return this.refreshTokenSubject.pipe(
-            filter(token => token !== null),
-            take(1),
-            switchMap((token) => next.handle(this.addTokenHeader(req, token!)))
+        return validToken.pipe(
+            switchMap((accessToken) => send(accessToken).pipe(
+                // The server no longer takes this token: try once more with a new one. Whatever
+                // comes back then is the answer to the request, not a reason to end the session.
+                catchError((error: HttpErrorResponse) => error.status === 401
+                    ? this.replacementFor(accessToken).pipe(switchMap(send))
+                    : throwError(() => error)),
+            )),
+            catchError((error) => {
+                if (error instanceof SessionOverError) {
+                    this.renewal.endSession();
+                }
+                return throwError(() => error);
+            }),
         );
+    }
+
+    /** Another request may have renewed the session while this one was on its way. */
+    private replacementFor(refusedToken: string): Observable<string> {
+        const current = this.session.getToken();
+        return current && current !== refusedToken && !this.session.isTokenExpired()
+            ? of(current)
+            : this.renewal.renew();
     }
 
     private addTokenHeader(req: HttpRequest<any>, token: string): HttpRequest<any> {
         return req.clone({
             headers: req.headers.set(TOKEN_HEADER_KEY, 'Bearer ' + token),
         });
-    }
-
-    /**
-     * Extract client_id from the raw JWT without going through getDecodedToken(),
-     * which clears the session (including the refresh token) when the token is expired.
-     */
-    private extractClientIdFromToken(): string | null {
-        const token = this.tokenService.getToken();
-        if (!token) {
-            return null;
-        }
-        try {
-            const decoded = jwtDecode<JwtToken>(token);
-            return decoded.client_id ?? decoded.tenant?.client_id ?? null;
-        } catch {
-            return null;
-        }
     }
 }
 
