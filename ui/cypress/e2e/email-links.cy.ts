@@ -17,15 +17,16 @@ describe('Links in emails', () => {
     const PASSWORD = 'mailLinks123';
     const NEW_PASSWORD = 'mailLinks456';
 
+    // The links the user has received so far, to open them more than once
+    const links: Record<string, string> = {};
+
     function openLinkFromMail(subject: string, path: string) {
         cy.request({url: `${SMTP_SERVER}/latest`, qs: {to: EMAIL, subject, timeoutMs: 15000}}).then(({body}) => {
             const link = body.links.find((l: string) => l.includes(path)).replace(/[\])>]+$/, '');
-            cy.visit(normalizeDevLink(link));
+            links[path] = normalizeDevLink(link);
+            cy.visit(links[path]);
         });
     }
-
-    const openVerificationLink = () => openLinkFromMail('Thank you for signing up', '/verify-email/');
-    const openResetLink = () => openLinkFromMail('Reset your password', '/reset-password/');
 
     function expectNotice(text: string) {
         cy.location('pathname').should('eq', '/login');
@@ -73,10 +74,10 @@ describe('Links in emails', () => {
     });
 
     it('confirms the address, and counts a second click as a success too', () => {
-        openVerificationLink();
+        openLinkFromMail('Thank you for signing up', '/verify-email/');
         expectNotice('Email Verified');
 
-        openVerificationLink();
+        cy.then(() => cy.visit(links['/verify-email/']));
         expectNotice('Email Verified');
 
         logIn(PASSWORD);
@@ -108,7 +109,7 @@ describe('Links in emails', () => {
         cy.contains('button', 'Send Reset Instructions').click();
         cy.contains('Check Your Email').should('be.visible');
 
-        openResetLink();
+        openLinkFromMail('Reset your password', '/reset-password/');
         cy.contains('8 to 20 characters, starting with a letter').should('be.visible');
         cy.get('#password').type('1234567890').blur();
         cy.get('#password-error').should('be.visible');
@@ -125,7 +126,7 @@ describe('Links in emails', () => {
     });
 
     it('offers a new link for a reset link that was used', () => {
-        openResetLink();
+        cy.visit(links['/reset-password/']);
         cy.get('#password').type('mailLinks789');
         cy.get('#confirmPassword').type('mailLinks789');
         cy.contains('button', 'Reset Password').click();
