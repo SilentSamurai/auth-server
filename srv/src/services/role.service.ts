@@ -352,15 +352,24 @@ export class RoleService {
                 });
             }
             if (role !== null) {
+                const roleId = (role as Role).id;
                 let userRole = await this.userRoleRepository.findOne({
                     where: {
                         tenantId: tenant.id,
                         userId: user.id,
-                        roleId: (role as Role).id,
+                        roleId,
                         from_group: from_group,
                     },
                 });
-                await this.userRoleRepository.remove(userRole);
+                if (userRole) {
+                    await this.userRoleRepository.remove(userRole);
+                } else if (!from_group && await this.userRoleRepository.exists({
+                    where: {tenantId: tenant.id, userId: user.id, roleId, from_group: true},
+                })) {
+                    throw new BadRequestException(
+                        `Role ${(role as Role).name} comes from a group. Remove the member from that group instead.`,
+                    );
+                }
             }
             results.push(undefined);
         }

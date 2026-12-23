@@ -311,7 +311,8 @@ POST /api/group/:groupId/add-users
 
 `protected`  `application/json`
 
-Adds users to a group by user ID. They inherit all roles assigned to the group.
+Adds users to a group by email address. They inherit all roles assigned to the group. Everyone listed must already be a
+member of the group's tenant: otherwise the request is answered with `404` and nobody is added.
 
 **Path Parameters**
 
@@ -323,13 +324,13 @@ Adds users to a group by user ID. They inherit all roles assigned to the group.
 
 ```json
 {
-    "users": ["u1b2c3d4-e5f6-7890-abcd-ef1234567890", "u2b2c3d4-e5f6-7890-abcd-ef1234567890"]
+    "users": ["alice@example.com", "bob@example.com"]
 }
 ```
 
 | Parameter | Required | Type     | Description                   |
 |-----------|----------|----------|-------------------------------|
-| `users`   | Yes      | string[] | User UUIDs to add to the group |
+| `users`   | Yes      | string[] | Emails of the members to add  |
 
 **Response**
 
@@ -343,7 +344,7 @@ POST /api/group/:groupId/remove-users
 
 `protected`  `application/json`
 
-Removes users from a group.
+Removes users from a group by email address. Someone who isn't in the group is ignored.
 
 **Path Parameters**
 
@@ -355,13 +356,13 @@ Removes users from a group.
 
 ```json
 {
-    "users": ["u1b2c3d4-e5f6-7890-abcd-ef1234567890"]
+    "users": ["alice@example.com"]
 }
 ```
 
 | Parameter | Required | Type     | Description                        |
 |-----------|----------|----------|------------------------------------|
-| `users`   | Yes      | string[] | User UUIDs to remove from the group |
+| `users`   | Yes      | string[] | Emails of the users to remove      |
 
 **Response**
 

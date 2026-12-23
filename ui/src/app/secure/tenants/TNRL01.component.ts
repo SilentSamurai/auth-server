@@ -1,20 +1,24 @@
 import {AfterContentInit, Component} from '@angular/core';
-import {UserService} from '../../_services/user.service';
-import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
-import {ActivatedRoute, Router} from '@angular/router';
+import {ActivatedRoute} from '@angular/router';
 import {TenantService} from '../../_services/tenant.service';
 import {MessageService} from 'primeng/api';
 import {AuthDefaultService} from '../../_services/auth.default.service';
+import {SessionService} from '../../_services/session.service';
 import {CloseType, ValueHelpResult,} from '../../component/value-help/value-help.component';
 import {StaticSource} from "../../component/model/StaticSource";
+import {serverMessage} from '../server-message';
 
 @Component({
     selector: 'app-TNRL01',
     template: `
         <secure-nav-bar></secure-nav-bar>
-        <app-object-page *ngIf="!loading">
+        <div *ngIf="loadError" class="container mt-4">
+            <div class="alert alert-danger" role="alert">{{ loadError }}</div>
+            <a [routerLink]="['/TN02', tenantId]" fragment="MEMBERS">Back to the members</a>
+        </div>
+        <app-object-page *ngIf="!loading && !loadError">
             <app-op-title>
-                {{ user.email }}
+                {{ member.email }}
             </app-op-title>
             <app-op-subtitle>
                 {{ tenant.name }}
@@ -24,10 +28,10 @@ import {StaticSource} from "../../component/model/StaticSource";
                 <div class="row mb-2">
                     <div class="col">
                         <app-attribute label="Email">
-                            {{ user.email }}
+                            {{ member.email }}
                         </app-attribute>
                         <app-attribute label="Name">
-                            {{ user.name }}
+                            {{ member.name }}
                         </app-attribute>
                     </div>
                     <div class="col">
@@ -52,6 +56,7 @@ import {StaticSource} from "../../component/model/StaticSource";
                                 <app-value-help-button
                                     classStyle="btn-sm btn-primary "
                                     [dataSource]="tenantRolesDM"
+                                    [disabled]="!isTenantAdmin"
                                     [multi]="true"
                                     name="Assign Roles"
                                     [selection]="roles"
@@ -103,6 +108,7 @@ import {StaticSource} from "../../component/model/StaticSource";
                                     <button
                                         *ngIf="role.removable"
                                         (click)="onRemoveAssignment(role)"
+                                        [disabled]="!isTenantAdmin"
                                         class="btn btn-sm"
                                         type="button"
                                         aria-label="Remove role assignment"
@@ -126,21 +132,19 @@ export class TNRL01Component implements AfterContentInit {
         roles: [],
     };
     roles: any[] = [];
-    user: any;
     tenant: any;
     loading = true;
-    tenantRoles: any[] = [];
+    loadError = '';
+    isTenantAdmin = false;
     rolesDataModel = new StaticSource<any>(['id']);
     tenantRolesDM = new StaticSource<any>(['id']);
 
     constructor(
-        private userService: UserService,
         private tenantService: TenantService,
         private route: ActivatedRoute,
-        private router: Router,
         private messageService: MessageService,
         private authDefaultService: AuthDefaultService,
-        private modalService: NgbModal,
+        private sessionService: SessionService,
     ) {
     }
 
@@ -149,31 +153,19 @@ export class TNRL01Component implements AfterContentInit {
 
         this.tenantId = this.route.snapshot.params['tenantId'];
         this.userId = this.route.snapshot.params['userId'];
+        this.isTenantAdmin = this.sessionService.isTenantAdmin();
 
-        // let params = this.route.snapshot.queryParamMap;
-        // if (!params.has('email') || !params.has('tenantId')) {
-        //     await this.router.navigate(['/role-sel']);
-        // }
-        // this.email = params.get('email') as string;
-        // this.tenantId = params.get('tenantId') as string;
-        if (!this.userId || !this.tenantId) {
-            await this.router.navigate(['/home']);
-        }
-
-        this.tenant = await this.tenantService.getTenantDetails();
-        this.user = await this.userService.getUser(this.userId);
         try {
+            this.tenant = await this.tenantService.getTenantDetails();
             await this.loadTable();
-            this.tenantRoles = this.tenant.roles;
-            this.tenantRolesDM.setData(this.tenantRoles);
-            this.loading = false;
+            this.tenantRolesDM.setData(this.tenant.roles);
         } catch (exception: any) {
-            console.log(exception);
-            this.messageService.add({
-                severity: 'error',
-                summary: 'Failed',
-                detail: exception.error?.message || 'Operation failed',
-            });
+            console.error(exception);
+            this.loadError = exception?.status === 404
+                ? 'Member not found.'
+                : serverMessage(exception, 'Could not load this member.');
+        } finally {
+            this.loading = false;
         }
     }
 
@@ -181,27 +173,24 @@ export class TNRL01Component implements AfterContentInit {
     }
 
     async loadTable() {
-        if (this.tenantId && this.userId) {
-            this.member = await this.tenantService.getMemberDetails(
-                this.userId,
-            );
-            // $event.update(this.member, false);
-            this.roles = this.member.roles;
-            (this.rolesDataModel as any as StaticSource<any>).setData(
-                this.roles,
-            );
-        }
+        this.member = await this.tenantService.getMemberDetails(this.userId);
+        this.roles = this.member.roles;
+        this.rolesDataModel.setData(this.roles);
     }
 
     async onAddRoles(valueHelpResult: ValueHelpResult) {
         if (valueHelpResult.closeType != CloseType.Confirm) {
             return;
         }
+        // The dialog also returns the roles the member already has
+        const newRoles = valueHelpResult.selection.filter(
+            (selected) => !this.roles.some((role) => role.id === selected.id),
+        );
+        if (newRoles.length === 0) {
+            return;
+        }
         try {
-            await this.tenantService.addRolesToMember(
-                valueHelpResult.selection,
-                this.userId,
-            );
+            await this.tenantService.addRolesToMember(newRoles, this.userId);
             this.messageService.add({
                 severity: 'success',
                 summary: 'Assigned',
@@ -214,7 +203,7 @@ export class TNRL01Component implements AfterContentInit {
             this.messageService.add({
                 severity: 'error',
                 summary: 'Failed',
-                detail: err?.error?.message || 'Error assigning roles',
+                detail: serverMessage(err, 'Error assigning roles'),
             });
         }
     }
@@ -236,7 +225,7 @@ export class TNRL01Component implements AfterContentInit {
             this.messageService.add({
                 severity: 'error',
                 summary: 'Failed',
-                detail: err?.error?.message || 'Error removing role',
+                detail: serverMessage(err, 'Error removing role'),
             });
         }
     }
