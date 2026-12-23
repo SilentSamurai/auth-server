@@ -2,12 +2,14 @@ import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {MessageService} from 'primeng/api';
 import {NoChangesException, TenantService,} from '../../../_services/tenant.service';
+import {serverMessage} from '../../server-message';
 
 @Component({
     selector: 'app-update-tenant',
     template: `
         <app-standard-dialog title="Update Tenant" subtitle="{{ subtitle }}">
             <app-dialog-tab>
+                <div *ngIf="errorMessage" class="alert alert-danger" role="alert">{{ errorMessage }}</div>
                 <form
                     #updateTenantForm="ngForm"
                     (ngSubmit)="updateTenantForm.form.valid && onSubmit()"
@@ -80,6 +82,7 @@ import {NoChangesException, TenantService,} from '../../../_services/tenant.serv
                     class="btn btn-primary"
                     type="submit"
                     (click)="updateTenantForm.onSubmit($event)"
+                    [disabled]="saving"
                 >
                     Update
                 </button>
@@ -93,6 +96,8 @@ export class UpdateTenantComponent implements OnInit {
     @Output() passEntry: EventEmitter<any> = new EventEmitter();
 
     subtitle: string = '';
+    saving = false;
+    errorMessage = '';
 
     form = {
         name: '',
@@ -117,6 +122,11 @@ export class UpdateTenantComponent implements OnInit {
     }
 
     async onSubmit() {
+        if (this.saving) {
+            return;
+        }
+        this.saving = true;
+        this.errorMessage = '';
         try {
             let editedTenant = await this.tenantService.editTenant(
                 this.tenant.name === this.form.name ? null : this.form.name,
@@ -140,12 +150,10 @@ export class UpdateTenantComponent implements OnInit {
                 });
                 this.activeModal.close(this.tenant);
             } else {
-                this.messageService.add({
-                    severity: 'error',
-                    summary: 'Error',
-                    detail: 'Tenant Update Failed: ' + e.message,
-                });
+                this.errorMessage = serverMessage(e, 'Could not update the tenant.');
             }
+        } finally {
+            this.saving = false;
         }
     }
 }

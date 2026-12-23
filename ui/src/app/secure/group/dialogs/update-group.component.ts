@@ -2,12 +2,14 @@ import {Component, OnInit} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {MessageService} from 'primeng/api';
 import {GroupService} from '../../../_services/group.service';
+import {serverMessage} from '../../server-message';
 
 @Component({
     selector: 'app-update-group',
     template: `
         <app-standard-dialog title="Update Group">
             <app-dialog-tab>
+                <div *ngIf="errorMessage" class="alert alert-danger" role="alert">{{ errorMessage }}</div>
                 <form
                     #updateGroupForm="ngForm"
                     (ngSubmit)="updateGroupForm.form.valid && onSubmit()"
@@ -40,6 +42,7 @@ import {GroupService} from '../../../_services/group.service';
                     class="btn btn-primary"
                     type="submit"
                     (click)="updateGroupForm.onSubmit($event)"
+                    [disabled]="saving"
                 >
                     Update
                 </button>
@@ -51,6 +54,8 @@ import {GroupService} from '../../../_services/group.service';
 export class UpdateGroupComponent implements OnInit {
     groupId: string = '';
     form = {name: ''};
+    saving = false;
+    errorMessage = '';
 
     constructor(
         private groupService: GroupService,
@@ -63,12 +68,19 @@ export class UpdateGroupComponent implements OnInit {
     }
 
     async onSubmit() {
+        if (this.saving) {
+            return;
+        }
+        this.saving = true;
+        this.errorMessage = '';
         try {
             const updatedGroup = await this.groupService.updateGroup(this.groupId, this.form.name);
             this.messageService.add({severity: 'success', summary: 'Success', detail: 'Group Updated'});
             this.activeModal.close(updatedGroup);
         } catch (e) {
-            this.messageService.add({severity: 'error', summary: 'Error', detail: 'Group Update Failed'});
+            this.errorMessage = serverMessage(e, 'Could not update the group.');
+        } finally {
+            this.saving = false;
         }
     }
 }

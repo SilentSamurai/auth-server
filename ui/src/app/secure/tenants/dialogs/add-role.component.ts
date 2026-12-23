@@ -2,12 +2,14 @@ import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {MessageService} from 'primeng/api';
 import {TenantService} from '../../../_services/tenant.service';
+import {serverMessage} from '../../server-message';
 
 @Component({
     selector: 'app-add-role',
     template: `
         <app-standard-dialog title="Add Role">
             <app-dialog-tab>
+                <div *ngIf="errorMessage" class="alert alert-danger" role="alert">{{ errorMessage }}</div>
                 <form
                     #addRoleForm="ngForm"
                     (ngSubmit)="addRoleForm.form.valid && onSubmit()"
@@ -43,6 +45,7 @@ import {TenantService} from '../../../_services/tenant.service';
                     class="btn btn-primary"
                     type="submit"
                     (click)="addRoleForm.onSubmit($event)"
+                    [disabled]="saving"
                     id="ADD_TENANT_ROLE_BTN"
                 >
                     Create
@@ -60,6 +63,9 @@ export class AddRoleComponent implements OnInit {
         name: '',
     };
 
+    saving = false;
+    errorMessage = '';
+
     constructor(
         private tenantService: TenantService,
         private messageService: MessageService,
@@ -71,6 +77,11 @@ export class AddRoleComponent implements OnInit {
     }
 
     async onSubmit() {
+        if (this.saving) {
+            return;
+        }
+        this.saving = true;
+        this.errorMessage = '';
         try {
             const addedRoles = await this.tenantService.createRole(
                 this.form.name,
@@ -84,11 +95,9 @@ export class AddRoleComponent implements OnInit {
             this.activeModal.close(addedRoles);
         } catch (e) {
             console.error(e);
-            this.messageService.add({
-                severity: 'error',
-                summary: 'Error',
-                detail: 'Failed to add role',
-            });
+            this.errorMessage = serverMessage(e, 'Could not add the role.');
+        } finally {
+            this.saving = false;
         }
     }
 }
