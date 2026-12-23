@@ -11,6 +11,8 @@ describe('Group Flow', () => {
     const uniqueSuffix = Date.now();
     const GROUP_NAME = `E2E-Group-${uniqueSuffix}`;
     const GROUP_NAME_UPDATED = `${GROUP_NAME}-updated`;
+    const OTHER_GROUP_NAME = `E2E-Other-${uniqueSuffix}`;
+    const NAME_TAKEN = `A group named "${GROUP_NAME}" already exists`;
 
     beforeEach(() => {
         cy.login('admin@group-e2e-test.local', 'admin9000', 'group-e2e-test.local');
@@ -39,6 +41,58 @@ describe('Group Flow', () => {
         });
 
         cy.contains('td', GROUP_NAME).should('exist');
+    });
+
+    it('should refuse a second group with the same name', () => {
+        cy.userOpenTenantOverview();
+        cy.contains('button', 'Groups').click();
+        cy.get('#CREATE_GROUP_BTN').click();
+        cy.get('#create\\.group\\.name').type(GROUP_NAME);
+
+        cy.intercept('POST', '**/api/group/create').as('CreateGroup');
+        cy.get('.modal-footer').contains('button', 'Create').click();
+        cy.wait('@CreateGroup').its('response.statusCode').should('eq', 409);
+
+        // The dialog stays open with the reason and the input
+        cy.get('app-create-group .alert-danger').should('be.visible').and('have.text', NAME_TAKEN);
+        cy.get('#create\\.group\\.name').should('have.value', GROUP_NAME);
+        cy.get('app-create-group button[aria-label="Close"]').click();
+        cy.get('app-create-group').should('not.exist');
+
+        cy.get('app-table button[aria-label="Refresh"]').click();
+        cy.get(`app-table td:contains("${GROUP_NAME}")`).should('have.length', 1);
+    });
+
+    it('should refuse to rename a group to a name that is taken', () => {
+        cy.userOpenTenantOverview();
+        cy.contains('button', 'Groups').click();
+        cy.get('#CREATE_GROUP_BTN').click();
+        cy.get('#create\\.group\\.name').type(OTHER_GROUP_NAME);
+        cy.get('.modal-footer').contains('button', 'Create').click();
+        cy.get('app-create-group').should('not.exist');
+        cy.contains('td a', OTHER_GROUP_NAME).click();
+        cy.url().should('include', '/GP02/');
+
+        cy.contains('button', 'Update').click();
+        cy.get('#update\\.group\\.name').clear().type(GROUP_NAME);
+        cy.intercept('PATCH', '**/api/group/*/update').as('UpdateGroup');
+        cy.get('.modal-footer').contains('button', 'Update').click();
+        cy.wait('@UpdateGroup').its('response.statusCode').should('eq', 409);
+        cy.get('app-update-group .alert-danger').should('be.visible').and('have.text', NAME_TAKEN);
+        cy.get('#update\\.group\\.name').should('have.value', GROUP_NAME);
+
+        // Its own name is not taken: saving without a change is fine
+        cy.get('#update\\.group\\.name').clear().type(OTHER_GROUP_NAME);
+        cy.get('.modal-footer').contains('button', 'Update').click();
+        cy.wait('@UpdateGroup').its('response.statusCode').should('eq', 200);
+        cy.get('app-update-group').should('not.exist');
+        cy.contains(OTHER_GROUP_NAME).should('be.visible');
+
+        cy.contains('button', 'Delete').click();
+        cy.get('#CONFIRMATION_YES_BTN').click();
+        cy.url().should('include', '/TN02/');
+        cy.contains('td', GROUP_NAME).should('exist');
+        cy.contains('td', OTHER_GROUP_NAME).should('not.exist');
     });
 
     it('should navigate to group detail page (GP02)', () => {

@@ -197,6 +197,7 @@ Returns the updated group object.
 | `401`  | Missing or invalid access token |
 | `403`  | Insufficient permissions        |
 | `404`  | Group not found                 |
+| `409`  | Another group of the tenant has this name |
 
 ---
 
