@@ -33,7 +33,6 @@ describe("Client Secret Rotation - Public to Confidential", () => {
     it("should convert a public client to confidential on first rotate", async () => {
         const client = await clientApi.getClient(defaultClientId);
         expect(client.isPublic).toBe(true);
-        expect(client.clientSecrets).toEqual([]);
         expect(client.tokenEndpointAuthMethod).toBe("none");
 
         const rotated = await clientApi.rotateSecret(defaultClientId);
@@ -42,25 +41,21 @@ describe("Client Secret Rotation - Public to Confidential", () => {
         expect(rotated.client.tokenEndpointAuthMethod).toBe("client_secret_basic");
         expect(rotated.clientSecret).toBeDefined();
         expect(rotated.clientSecret.length).toBe(64);
-        expect(rotated.client.clientSecrets).toHaveLength(1);
-        expect(rotated.client.clientSecrets[0].expires_at).toBeNull();
     });
 
-    it("should set 24h expiry on old secret when rotating again", async () => {
+    it("should keep the old secret working next to the new one when rotating again", async () => {
         const client = await clientApi.getClient(defaultClientId);
         expect(client.isPublic).toBe(false);
-        const previousCount = client.clientSecrets.length;
 
-        const rotated = await clientApi.rotateSecret(defaultClientId);
+        const first = await clientApi.rotateSecret(defaultClientId);
+        const second = await clientApi.rotateSecret(defaultClientId);
 
-        expect(rotated.client.clientSecrets).toHaveLength(previousCount + 1);
-        // Old secrets should have expires_at set
-        for (let i = 0; i < rotated.client.clientSecrets.length - 1; i++) {
-            expect(rotated.client.clientSecrets[i].expires_at).not.toBeNull();
+        for (const {clientSecret} of [first, second]) {
+            const response = await app.getHttpServer()
+                .post("/api/oauth/token")
+                .send({grant_type: "client_credentials", client_id: domain, client_secret: clientSecret});
+            expect(response.status).toBe(200);
         }
-        // New secret has no expiry
-        const last = rotated.client.clientSecrets[rotated.client.clientSecrets.length - 1];
-        expect(last.expires_at).toBeNull();
     });
 
     it("should authenticate with the rotated secret via client_credentials", async () => {

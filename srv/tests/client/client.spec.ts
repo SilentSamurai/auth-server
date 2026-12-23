@@ -42,13 +42,21 @@ describe("E2E Client Entity Management", () => {
         await app.close();
     });
 
+    /** Status of a token request that authenticates the client with the secret. */
+    async function secretStatus(clientId: string, clientSecret: string): Promise<number> {
+        const response = await app.getHttpServer()
+            .post("/api/oauth/token")
+            .send({grant_type: "client_credentials", client_id: clientId, client_secret: clientSecret});
+        return response.status;
+    }
+
     it("should perform full client lifecycle", async () => {
         // 1) Create a confidential client
         const created = await clientApi.createClient(testTenantId, "My Web App", {
             alias: generateAlias("My Web App"),
             redirectUris: ["https://myapp.example.com/callback"],
             allowedScopes: "openid profile",
-            grantTypes: "authorization_code",
+            grantTypes: "authorization_code client_credentials",
             responseTypes: "code",
         });
 
@@ -57,7 +65,6 @@ describe("E2E Client Entity Management", () => {
         expect(created.clientSecret).toBeDefined();
         expect(typeof created.clientSecret).toBe("string");
         expect(created.clientSecret.length).toBe(64); // 32 bytes hex
-        expect(created.client.clientSecrets).toHaveLength(1);
         expect(created.client.isPublic).toBe(false);
         expect(created.client.name).toBe("My Web App");
 
@@ -82,12 +89,9 @@ describe("E2E Client Entity Management", () => {
         expect(rotated.client).toBeDefined();
         expect(rotated.clientSecret).toBeDefined();
         expect(rotated.clientSecret).not.toBe(originalSecret);
-        // Should now have 2 secrets (old with expiry + new)
-        expect(rotated.client.clientSecrets).toHaveLength(2);
-        // Old secret should have expires_at set
-        expect(rotated.client.clientSecrets[0].expires_at).not.toBeNull();
-        // New secret should have no expiry
-        expect(rotated.client.clientSecrets[1].expires_at).toBeNull();
+        // Both secrets authenticate the client during the overlap
+        expect(await secretStatus(clientId, originalSecret)).toBe(200);
+        expect(await secretStatus(clientId, rotated.clientSecret)).toBe(200);
 
         // 5) Delete client
         const deleteResult = await clientApi.deleteClient(clientId);
@@ -180,7 +184,6 @@ describe("E2E Client Entity Management", () => {
         expect(created.client.clientId).toBeDefined();
         expect(created.client.isPublic).toBe(true);
         expect(created.clientSecret).toBeNull();
-        expect(created.client.clientSecrets).toEqual([]);
 
         // Cleanup
         await clientApi.deleteClient(created.client.clientId);

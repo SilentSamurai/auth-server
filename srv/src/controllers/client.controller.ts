@@ -14,6 +14,8 @@ import {JwtAuthGuard} from '../auth/jwt-auth.guard';
 import {ClientService} from '../services/client.service';
 import {schemaPipe} from '../validation/validation.pipe';
 import {CurrentPermission, CurrentTenantId, Permission} from '../auth/auth.decorator';
+import {Action} from '../casl/actions.enum';
+import {SubjectEnum} from '../entity/subjectEnum';
 import * as yup from 'yup';
 import {SELECTABLE_SIGNING_ALGORITHMS, SigningAlgorithm, SUPPORTED_SIGNING_ALGORITHMS} from '../core/signing-algorithms';
 
@@ -135,17 +137,23 @@ export class ClientController {
     @Get('/my/clients')
     @UseGuards(JwtAuthGuard)
     async getMyClients(
+        @CurrentPermission() permission: Permission,
         @CurrentTenantId() tenantId: string,
     ) {
+        permission.isAuthorized(Action.Read, SubjectEnum.TENANT, {id: tenantId});
         return this.clientService.findByTenantId(tenantId);
     }
 
     @Get('/:clientId')
     @UseGuards(JwtAuthGuard)
     async getClient(
+        @CurrentPermission() permission: Permission,
         @Param('clientId') clientId: string,
     ) {
-        return this.clientService.findByClientId(clientId);
+        const client = await this.clientService.findByClientId(clientId);
+        // Whoever may read the tenant (its viewers too) may read its clients.
+        permission.isAuthorized(Action.Read, SubjectEnum.TENANT, {id: client.tenantId});
+        return client;
     }
 
     @Post('/:clientId/rotate-secret')

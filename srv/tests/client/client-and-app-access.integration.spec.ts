@@ -196,4 +196,226 @@ describe('client and app access across tenants', () => {
             },
         );
     });
+
+    describe('GET /api/clients/:clientId', () => {
+        let clientId: string;
+
+        beforeAll(async () => {
+            clientId = (await createConfidentialClient('read me')).client.clientId;
+        });
+
+        it('refuses an admin of another tenant', async () => {
+            const response = await adminB.getClientRaw(clientId);
+            expect(response.status).toBe(403);
+            expect(response.body.clientId).toBeUndefined();
+        });
+
+        it.each([
+            ['an admin of the tenant', () => adminA],
+            ['a viewer of the tenant', () => viewerA],
+            ['the super admin', () => superAdmin],
+        ])('shows the client to %s', async (_who, caller) => {
+            const client = await caller().getClient(clientId);
+            expect(client.clientId).toBe(clientId);
+            expect(client.tenant.domain).toBe(TENANT_A);
+        });
+
+        it('lists the clients of the tenant to its viewers', async () => {
+            const clients = await viewerA.getClientsByTenant('');
+            expect(clients.map((c: any) => c.clientId)).toContain(clientId);
+        });
+    });
+
+    describe('stored secrets of a client', () => {
+        it('are in no response that contains the client', async () => {
+            const created = await createConfidentialClient('no secrets');
+            const clientId = created.client.clientId;
+            const ownedApp = await createPublishedApp('no secrets app');
+            await adminA.rotateSecret(ownedApp.clientId);
+            const byDomain = [{field: 'tenantId', label: 'tenantId', operator: 'equals', value: tenantAId}];
+            const asAdmin = new HttpClient(app, superToken);
+            const asOwner = new HttpClient(app, adminAToken);
+
+            const responses: Record<string, any> = {
+                create: created,
+                get: await adminA.getClient(clientId),
+                list: await adminA.getClientsByTenant(''),
+                update: await adminA.updateClient(clientId, {name: 'renamed'}),
+                rotate: await adminA.rotateSecret(clientId),
+                'list for the super admin': (await asAdmin.get(`/api/admin/tenant/${tenantAId}/clients`)).body,
+                'search clients': (await asAdmin.post('/api/search/Clients').send({where: byDomain, expand: ['tenant']})).body,
+                'search apps': (await asAdmin.post('/api/search/Apps').send({expand: ['client', 'owner'], pageSize: 1000})).body,
+                'app details': (await asOwner.get(`/api/apps/${ownedApp.id}`)).body,
+                'own apps': (await asOwner.get('/api/apps/my/created')).body,
+                'publish app': (await asOwner.patch(`/api/apps/${ownedApp.id}/publish`)).body,
+                'apps for the super admin': (await asAdmin.get(`/api/admin/tenant/${tenantAId}/apps/created`)).body,
+            };
+
+            for (const [name, body] of Object.entries(responses)) {
+                const text = JSON.stringify(body);
+                expect({name, mentionsClient: text.includes(clientId) || text.includes(ownedApp.id)})
+                    .toEqual({name, mentionsClient: true});
+                expect({name, hasSecrets: /clientSecrets|"salt"/.test(text)}).toEqual({name, hasSecrets: false});
+            }
+            // The new secret itself is shown once, to whoever rotates it
+            expect(await authenticate(clientId, responses.rotate.clientSecret)).toBe(200);
+        });
+    });
+
+    describe('GET /api/apps/:appId', () => {
+        let publishedApp: any;
+        let privateApp: any;
+
+        beforeAll(async () => {
+            publishedApp = await createPublishedApp('published');
+            privateApp = await new AppClient(app, adminAToken).createApp(
+                tenantAId, generateAlias('private'), 'https://private.client-access-a-test.local/', generateAlias('private'),
+            );
+        });
+
+        it('refuses an app of another tenant that is not published', async () => {
+            const response = await new HttpClient(app, adminBToken).get(`/api/apps/${privateApp.id}`);
+            expect(response.status).toBe(403);
+            expect(response.body.appUrl).toBeUndefined();
+        });
+
+        it('shows other tenants a published app without its configuration', async () => {
+            const asB = new HttpClient(app, adminBToken);
+            const fromDetails = (await asB.get(`/api/apps/${publishedApp.id}`)).body;
+            const fromList = (await asB.get('/api/apps/my/available')).body.find((a: any) => a.id === publishedApp.id);
+
+            for (const shown of [fromDetails, fromList]) {
+                expect(shown).toMatchObject({id: publishedApp.id, name: publishedApp.name, appUrl: publishedApp.appUrl, isPublic: true});
+                expect(Object.keys(shown)).not.toEqual(expect.arrayContaining([expect.stringMatching(/^client$|onboarding/)]));
+            }
+        });
+
+        it.each([
+            ['an admin of the owner', () => adminAToken],
+            ['a viewer of the owner', () => viewerAToken],
+            ['the super admin', () => superToken],
+        ])('shows %s both apps with their client', async (_who, token) => {
+            for (const {id} of [publishedApp, privateApp]) {
+                expect((await new AppClient(app, token()).getAppDetails(id)).client.redirectUris).toHaveLength(1);
+            }
+        });
+
+        it('answers 404 for an app that does not exist', async () => {
+            const response = await new HttpClient(app, adminAToken).get('/api/apps/00000000-0000-4000-8000-000000000000');
+            expect(response.status).toBe(404);
+        });
+    });
+
+    describe('subscriptions of an app', () => {
+        let subscribedApp: any;
+
+        beforeAll(async () => {
+            subscribedApp = await createPublishedApp('subscriptions');
+            await new AppClient(app, adminBToken).subscribeApp(subscribedApp.id, '');
+        });
+
+        it('are listed to the owner of the app and the super admin', async () => {
+            for (const token of [adminAToken, viewerAToken, superToken]) {
+                const subscriptions = await new AppClient(app, token).getAppSubscriptions(subscribedApp.id);
+                expect(subscriptions.map((s: any) => s.subscriber.domain)).toEqual([TENANT_B]);
+            }
+        });
+
+        it('are not listed to a subscriber', async () => {
+            const response = await new HttpClient(app, adminBToken).get(`/api/apps/subscriptions/${subscribedApp.id}`);
+            expect(response.status).toBe(403);
+        });
+
+        it('stop the app from being deleted, with a clear answer', async () => {
+            const appA = new AppClient(app, adminAToken);
+
+            await expect(appA.deleteApp(subscribedApp.id)).rejects.toMatchObject({
+                status: 409, body: {message: expect.stringContaining('Cannot delete app with subscriptions')},
+            });
+
+            await new AppClient(app, adminBToken).unsubscribeApp(subscribedApp.id, '');
+            expect(await appA.deleteApp(subscribedApp.id)).toEqual({status: 'success'});
+        });
+
+        it('can be made and ended by an admin only, not by a viewer', async () => {
+            // A viewer of A, and an app of B
+            const loginB = new AppClient(app, adminBToken);
+            const {tenant} = app.jwtService().decode(adminBToken) as any;
+            const appOfB = await loginB.createApp(
+                tenant.id, generateAlias('of-b'), 'https://app.client-access-b-test.local/', generateAlias('of-b'), 'b', false,
+            );
+            await loginB.publishApp(appOfB.id);
+
+            const viewer = new HttpClient(app, viewerAToken);
+            expect((await viewer.post(`/api/apps/${appOfB.id}/my/subscribe`)).status).toBe(403);
+
+            await new AppClient(app, adminAToken).subscribeApp(appOfB.id, '');
+            expect((await viewer.post(`/api/apps/${appOfB.id}/my/unsubscribe`)).status).toBe(403);
+            const own = await new AppClient(app, viewerAToken).getTenantSubscriptions('');
+            expect(own.map((s: any) => s.app.id)).toContain(appOfB.id);
+        });
+
+        it('cannot be made to an app that is not published', async () => {
+            const unpublished = await new AppClient(app, adminAToken).createApp(
+                tenantAId, generateAlias('unpublished'), 'https://unpublished.client-access-a-test.local/', generateAlias('unpublished'),
+            );
+            const response = await new HttpClient(app, adminBToken).post(`/api/apps/${unpublished.id}/my/subscribe`);
+            expect(response.status).toBe(403);
+        });
+
+        it('fail with the reason if the app cannot be reached', async () => {
+            const appA = new AppClient(app, adminAToken);
+            const unreachable = await appA.createApp(
+                tenantAId, generateAlias('unreachable'), 'http://localhost:1/', generateAlias('unreachable'), 'x', true,
+            );
+            await appA.publishApp(unreachable.id);
+            const response = await new HttpClient(app, adminBToken).post(`/api/apps/${unreachable.id}/my/subscribe`);
+            expect(response.status).toBe(502);
+            expect(response.body.message).toContain('Onboarding request failed for app');
+        });
+    });
+
+    describe('errors of the database', () => {
+        it('are a 409 that names the value if it is already in use', async () => {
+            const name = generateAlias('taken');
+            const create = () => new HttpClient(app, adminAToken).post('/api/apps/create').send({
+                tenantId: tenantAId, name, alias: generateAlias('taken'), appUrl: 'https://taken.client-access-a-test.local/',
+            });
+            expect((await create()).status).toBe(201);
+
+            const response = await create();
+
+            expect(response.status).toBe(409);
+            expect(response.body.message).toBe('This name is already in use');
+        });
+
+        it('are not shown to the caller', async () => {
+            // The super admin may name any column, so this one reaches the database layer and fails there
+            const response = await new HttpClient(app, superToken).post('/api/search/Clients')
+                .send({where: [{field: 'noSuchColumn', label: '', operator: 'equals', value: 'x'}]});
+
+            expect(response.status).toBe(500);
+            expect(response.body.message).toBe('An unexpected error occurred. Please try again later.');
+            expect(JSON.stringify(response.body)).not.toContain('noSuchColumn');
+        });
+    });
+
+    describe('a member who had no account before', () => {
+        it('gets in with a password set through the reset-password mail', async () => {
+            const email = `new-member-${Date.now()}@client-access-a-test.local`;
+            const helper = new HelperFixture(app, superToken);
+            await helper.addUserWithRoles(tenantAId, email, ['TENANT_VIEWER']);
+
+            const forgot = await app.getHttpServer().post('/api/oauth/forgot-password').send({email});
+            expect(forgot.body).toEqual({status: true});
+            const mail = await app.smtp.waitForEmail({to: email, containsLink: true, sort: 'newest', limit: 1}, 25000, 250);
+            const resetToken = /\/reset-password\/([^\/?#\]\)>\s"]+)/.exec(app.smtp.extractLinks(mail).join(' '))![1];
+
+            const reset = await app.getHttpServer().post(`/api/oauth/reset-password/${resetToken}`).send({password: 'member9000'});
+            expect(reset.body).toEqual({status: true});
+
+            const login = await tokens.fetchAccessTokenFlow(email, 'member9000', TENANT_A);
+            expect(login.jwt.roles).toEqual(['TENANT_VIEWER']);
+        });
+    });
 });
