@@ -21,7 +21,9 @@ export class ModalResult<T> {
 }
 
 export class ModalConfig {
-    initData: any = {};
+    initData?: any = {};
+    // false: Escape doesn't close the dialog, for content that can't be shown again
+    keyboard?: boolean;
 }
 
 export interface AfterModalInit {
@@ -43,9 +45,7 @@ export class ModalService {
     }
 
     initialize(initData: any, componentRef: any) {
-        console.log('ModalService.initialize called with:', initData);
         for (let key in initData) {
-            console.log(`Setting ${key} =`, initData[key]);
             componentRef[key] = initData[key];
         }
     }
@@ -58,6 +58,7 @@ export class ModalService {
             backdrop: 'static',
             size: 'lg',
             injector: this.injector,
+            keyboard: options?.keyboard ?? true,
         });
         // initialize fields
         this.initialize(options?.initData, modal.componentInstance);
@@ -67,13 +68,19 @@ export class ModalService {
             instance.onModalInit();
         }
         // result
-        const result: R = await modal.result;
+        let result: any;
+        try {
+            result = await modal.result;
+        } catch (dismissReason) {
+            // dismiss() and the Escape key reject the promise: the user closed the dialog
+            return new ModalResult<R>(undefined, ModalReturnStatus.USER_CLOSED);
+        }
         if (
             result === 'Cross click' ||
             result == ModalReturnStatus.USER_CLOSED
         ) {
-            return new ModalResult(result, ModalReturnStatus.USER_CLOSED);
+            return new ModalResult<R>(result, ModalReturnStatus.USER_CLOSED);
         }
-        return new ModalResult(result, ModalReturnStatus.OK);
+        return new ModalResult<R>(result, ModalReturnStatus.OK);
     }
 }
