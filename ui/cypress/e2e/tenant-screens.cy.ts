@@ -120,6 +120,48 @@ describe('Tenant admin screens', () => {
             cy.contains('app-table', 'Users').should('contain', '(0)');
         });
 
+        it('creates, shows, changes and deletes a policy of a role', () => {
+            const role = `Policies-${suffix}`;
+            openTab('Roles');
+            createRole(role);
+            cy.contains('td a', role).click();
+            cy.get('#POLICIES_SECTION_NAV').click();
+
+            cy.contains('button', 'New Policy').click();
+            cy.contains('label', 'Action').click();
+            cy.get('#create\\.policy\\.action').should('have.focus').select('read');
+            cy.get('#create\\.policy\\.subject').type('orders');
+            cy.get('#create\\.policy\\.conditions').clear().type('nonsense');
+            cy.get('#CREATE_POLICY_SUBMIT_BTN').click();
+            cy.get('app-create-policy-modal .alert-danger').should('contain', 'Conditions must be valid JSON');
+            cy.get('#create\\.policy\\.subject').should('have.value', 'orders');
+            cy.get('#create\\.policy\\.conditions').clear().type('{}', {parseSpecialCharSequences: false});
+            cy.get('#CREATE_POLICY_SUBMIT_BTN').click();
+            cy.get('app-create-policy-modal').should('not.exist');
+            cy.reload();
+            cy.contains('tr', 'orders').should('contain', 'ALLOW').and('contain', 'read');
+
+            cy.contains('tr', 'orders').find('button[aria-label="View policy"]').click();
+            cy.get('#create\\.policy\\.subject').should('have.value', 'orders').and('be.disabled');
+            cy.get('app-create-policy-modal').contains('button', 'Close').click();
+
+            cy.contains('tr', 'orders').find('button[aria-label="Edit policy"]').click();
+            cy.get('#create\\.policy\\.subject').should('have.value', 'orders').clear().type('invoices');
+            cy.get('#create\\.policy\\.effect').select('DENY');
+            cy.get('#CREATE_POLICY_SUBMIT_BTN').click();
+            cy.get('app-create-policy-modal').should('not.exist');
+            cy.reload();
+            cy.contains('tr', 'invoices').should('contain', 'DENY').and('contain', 'read');
+            cy.contains('td', 'orders').should('not.exist');
+
+            cy.contains('tr', 'invoices').find('button[aria-label="Delete policy"]').click();
+            cy.get('app-confirmation-dialog').should('contain', 'invoices');
+            cy.get('#CONFIRMATION_YES_BTN').click();
+            cy.contains('td', 'invoices').should('not.exist');
+            cy.reload();
+            cy.contains('app-table', 'Policies').should('contain', 'No data available');
+        });
+
         it('creates one role when Create is double-clicked', () => {
             const name = `Once-${suffix}`;
             let requests = 0;
