@@ -140,6 +140,7 @@ for (const signal of ['SIGINT', 'SIGTERM']) {
 let index = 0;
 let passed = 0;
 let failed = [];
+let passedOnRetry = [];
 
 /**
  * The part of a failed run's output that says what went wrong: Cypress's
@@ -212,7 +213,10 @@ function worker() {
         let result;
         for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
             result = await runSpec(spec, attempt);
-            if (result.code === 0) break;
+            if (result.code === 0) {
+                if (attempt > 1) passedOnRetry.push(result.name);
+                break;
+            }
             if (attempt < MAX_ATTEMPTS) {
                 console.log(`  ↻ Retrying ${result.name} (attempt ${attempt + 1}/${MAX_ATTEMPTS})...`);
             }
@@ -222,6 +226,24 @@ function worker() {
         }
         return worker();
     })();
+}
+
+/** Adds the result to the summary page of the GitHub job, when there is one. */
+function writeJobSummary() {
+    if (!process.env.GITHUB_STEP_SUMMARY) {
+        return;
+    }
+    const lines = [
+        `### Cypress: ${passed} passed, ${failed.length} failed`,
+        '',
+    ];
+    if (failed.length > 0) {
+        lines.push('Failed:', '', ...failed.map(name => `- ${name}`), '');
+    }
+    if (passedOnRetry.length > 0) {
+        lines.push('Passed only on a retry (the first error is in the log):', '', ...passedOnRetry.map(name => `- ${name}`), '');
+    }
+    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
 }
 
 /**
@@ -246,6 +268,11 @@ async function run() {
     const mins = Math.floor(elapsed / 60000);
     const secs = ((elapsed % 60000) / 1000).toFixed(1);
     console.log(`\n${passed} passed, ${failed.length} failed — total time: ${mins}m ${secs}s`);
+    if (passedOnRetry.length > 0) {
+        console.log('\nPassed only on a retry (the first error is printed above):');
+        passedOnRetry.forEach(name => console.log(`  ↻ ${name}`));
+    }
+    writeJobSummary();
     if (failed.length > 0) {
         console.log('\nFailed specs (errors are printed above, after each failed attempt):');
         failed.forEach(name => console.log(`  ✗ ${name}`));
