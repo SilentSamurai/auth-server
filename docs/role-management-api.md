@@ -131,7 +131,7 @@ Creates a new tenant-local role.
 
 | Parameter | Description                            |
 |-----------|----------------------------------------|
-| `name`    | Name for the new role (max 20 chars)   |
+| `name`    | Name for the new role (max 20 chars). It cannot contain `:` or be a built-in role name (`SUPER_ADMIN`, `TENANT_ADMIN`, `TENANT_VIEWER`) |
 
 **Response**
 
@@ -233,9 +233,9 @@ Updates a role's name, description, or app association.
 
 | Parameter     | Required | Type   | Description                                              |
 |---------------|----------|--------|----------------------------------------------------------|
-| `name`        | No       | string | New name for the role                                    |
+| `name`        | No       | string | New name for the role, with the same limits as for a new role |
 | `description` | No       | string | New description                                          |
-| `appId`       | No       | string\|null | App UUID for app-owned roles; `null` for tenant-local |
+| `appId`       | No       | string\|null | App UUID for app-owned roles; `null` for tenant-local. The app must belong to the role's tenant |
 
 **Response**
 

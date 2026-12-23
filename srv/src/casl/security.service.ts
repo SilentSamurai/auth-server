@@ -118,6 +118,7 @@ export class SecurityService implements OnModuleInit {
 
     isSuperAdmin(securityContext: TenantToken) {
         return (
+            !securityContext.isSubscriberToken() &&
             securityContext.roles.includes(RoleEnum.SUPER_ADMIN) &&
             securityContext.tenant.domain ===
             this.configService.get("SUPER_TENANT_DOMAIN")

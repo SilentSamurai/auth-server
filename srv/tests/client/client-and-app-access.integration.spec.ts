@@ -8,7 +8,8 @@ import {SharedTestFixture} from '../shared-test.fixture';
 import {TokenFixture} from '../token.fixture';
 import {HelperFixture} from '../helper.fixture';
 import {ClientEntityClient} from '../api-client/client-entity-client';
-import {generateAlias} from '../api-client/client';
+import {AppClient} from '../api-client/app-client';
+import {expect2xx, generateAlias, HttpClient} from '../api-client/client';
 
 const TENANT_A = 'client-access-a-test.local';
 const TENANT_B = 'client-access-b-test.local';
@@ -116,5 +117,83 @@ describe('client and app access across tenants', () => {
             const response = await adminA.post('/api/clients/00000000-0000-4000-8000-000000000000/rotate-secret').send({});
             expect(response.status).toBe(404);
         });
+    });
+
+    // An app of tenant A that tenant B subscribes to. Its onboarding webhook is off: nothing has to listen.
+    async function createPublishedApp(name: string) {
+        const appA = new AppClient(app, adminAToken);
+        const created = await appA.createApp(
+            tenantAId, `${name} ${generateAlias('app')}`, 'https://app.client-access-a-test.local/', generateAlias(name), name, false,
+        );
+        await appA.publishApp(created.id);
+        return created;
+    }
+
+    describe('token of a user who came through a subscription', () => {
+        let subscriber: HttpClient;
+
+        beforeAll(async () => {
+            const subscribed = await createPublishedApp('subscriber token');
+            await new AppClient(app, adminBToken).subscribeApp(subscribed.id, '');
+
+            // The admin of B signs in to a client of A: the token is for A and carries the roles held in B.
+            const login = await tokens.fetchAccessTokenFlow(`admin@${TENANT_B}`, PASSWORD, TENANT_A);
+            expect(login.jwt.tenant.domain).toBe(TENANT_A);
+            expect(login.jwt.roles).toContain('TENANT_ADMIN');
+            subscriber = new HttpClient(app, login.accessToken);
+        });
+
+        it.each([
+            '/api/tenant/my/info',
+            '/api/tenant/my/members',
+            '/api/tenant/my/roles',
+            '/api/tenant/my/groups',
+            '/api/tenant/my/credentials',
+        ])('gives no access to GET %s of the app owner', async (url) => {
+            expect((await subscriber.get(url)).status).toBe(403);
+        });
+
+        it('gives no right to change the app owner\'s tenant or its clients', async () => {
+            expect((await subscriber.patch('/api/tenant/my').send({name: 'renamed'})).status).toBe(403);
+
+            const {client} = await createConfidentialClient('not for subscribers');
+            expect((await subscriber.patch(`/api/clients/${client.clientId}`).send({name: 'renamed'})).status).toBe(403);
+            expect((await subscriber.post(`/api/clients/${client.clientId}/rotate-secret`).send({})).status).toBe(403);
+        });
+
+        it('still gives access to the user\'s own profile, claims and permissions', async () => {
+            expect((await subscriber.get('/api/users/me')).body.email).toBe(`admin@${TENANT_B}`);
+            expect((await subscriber.get('/api/oauth/userinfo')).status).toBe(200);
+            expect((await subscriber.get('/api/v1/my/permissions')).body).toEqual([]);
+        });
+    });
+
+    describe('roles that apps read from a token', () => {
+        let roleOfB: { id: string };
+        let asAdminB: HttpClient;
+
+        beforeAll(async () => {
+            asAdminB = new HttpClient(app, adminBToken);
+            const response = await asAdminB.post('/api/tenant/my/role/own-role');
+            expect2xx(response);
+            roleOfB = response.body;
+        });
+
+        it('cannot be attached to an app of another tenant', async () => {
+            const foreign = await createPublishedApp('role owner');
+
+            const response = await asAdminB.patch(`/api/role/${roleOfB.id}`).send({appId: foreign.id});
+
+            expect(response.status).toBe(400);
+            expect((await asAdminB.get(`/api/role/${roleOfB.id}`)).body.role.app).toBeNull();
+        });
+
+        it.each(['some-app.other-tenant:editor', 'SUPER_ADMIN', 'TENANT_ADMIN'])(
+            'cannot be created or renamed as %s by a tenant', async (name) => {
+                expect((await asAdminB.post(`/api/tenant/my/role/${encodeURIComponent(name)}`)).status).toBe(400);
+                expect((await asAdminB.patch(`/api/role/${roleOfB.id}`).send({name})).status).toBe(400);
+                expect((await asAdminB.get(`/api/role/${roleOfB.id}`)).body.role.name).toBe('own-role');
+            },
+        );
     });
 });
