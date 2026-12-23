@@ -42,14 +42,18 @@ export class GroupService {
             SubjectEnum.GROUP,
             {tenantId: tenant.id},
         );
-        if (await this.groupRepository.exists({where: {name, tenantId: tenant.id}})) {
-            throw new ConflictException(`A group named "${name}" already exists`);
-        }
+        await this.assertNameIsFree(name, tenant.id);
         let group: Group = this.groupRepository.create({
             name: name,
             tenant: tenant,
         });
         return await this.groupRepository.save(group);
+    }
+
+    private async assertNameIsFree(name: string, tenantId: string): Promise<void> {
+        if (await this.groupRepository.exists({where: {name, tenantId}})) {
+            throw new ConflictException(`A group named "${name}" already exists`);
+        }
     }
 
     async findById(permission: Permission, id: string): Promise<Group> {
@@ -465,17 +469,10 @@ export class GroupService {
             },
         );
 
-        if (
-            !(await this.existsByNameAndTenantId(
-                permission,
-                body.name,
-                group.tenantId,
-            ))
-        ) {
+        if (body.name !== group.name) {
+            await this.assertNameIsFree(body.name, group.tenantId);
             group.name = body.name;
             await this.groupRepository.save(group);
-        } else {
-            throw new BadRequestException("group already exists!");
         }
     }
 }

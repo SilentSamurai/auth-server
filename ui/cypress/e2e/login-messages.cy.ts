@@ -150,18 +150,26 @@ describe('Login messages', () => {
             cy.get('form').contains('button', 'Sign Up').click();
             cy.contains('.alert-success', 'Sign up successful!').should('be.visible');
 
-            // The user opens the link in another tab
+            cy.get('app-signup app-centered-card').contains('a', 'Login').click();
+            expectLoginOfApp();
+
+            // The user opens the link from the email, then comes back to the login that was left open.
+            // Cypress has one tab, so this is a visit and the browser's Back.
             cy.request({
                 url: 'http://127.0.0.1:8899/__test__/emails/latest',
                 qs: {to: email, subject: 'Thank you for signing up', timeoutMs: 15000},
             }).then(({body}) => {
                 const link = body.links.find((l: string) => l.includes('/verify-email/')).replace(/[\])>]+$/, '');
-                cy.request({url: normalizeDevLink(link), followRedirect: false}).then((response) => {
-                    expect(response.headers['location']).to.contain('verified=true').and.to.contain(CLIENT_ID);
-                });
+                cy.visit(normalizeDevLink(link));
             });
+            cy.location('pathname').should('eq', '/login');
+            cy.get('[data-notice]').should('be.visible')
+                .and('contain.text', 'Email Verified')
+                .and('contain.text', 'Your email address is confirmed. You can log in now.');
+            cy.get('[data-client-name]').should('contain.text', APP.name).and('contain.text', CLIENT_ID);
+            cy.get('[data-login-in-app]').should('contain.text', `Go back to ${APP.name} and log in there.`);
 
-            cy.get('app-signup app-centered-card').contains('a', 'Login').click();
+            cy.go('back');
             expectLoginOfApp();
             submit(email, 'detourPass1');
             approve();

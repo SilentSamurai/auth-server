@@ -8,6 +8,22 @@ describe('State Parameter Enforcement', () => {
 
     const CODE_CHALLENGE = 'dp6NlaokagLZTUjEL7cYPlMchcQdWzRW3bkAEXEti9c';
     const REDIRECT_URI = 'http://localhost:3000/';
+    /** What the sample app shows when the state that comes back is not the one it is waiting for */
+    const STATE_MISMATCH = 'Error: state mismatch — expected state does not match callback state. Possible CSRF attack.';
+
+    /** Opens the sample app like a user would and presses its Login button. */
+    function startLoginFromApp() {
+        cy.visit(REDIRECT_URI);
+        cy.get('#login-btn').click();
+        cy.get('app-authorize[data-view="login"]').should('exist');
+    }
+
+    function logInAndReturnToApp() {
+        cy.get('#username').should('be.visible').type(email());
+        cy.get('#password').should('be.visible').type(password());
+        cy.get('#login-btn').click();
+        finishLoginAtApp(REDIRECT_URI);
+    }
 
     beforeEach(() => {
         cy.clearCookies();
@@ -169,24 +185,22 @@ describe('State Parameter Enforcement', () => {
         });
 
         it('displays error when state parameter is tampered with', () => {
-            cy.visit('http://localhost:3000/');
+            cy.intercept('POST', '**/api/oauth/token*').as('tokenCall');
+            startLoginFromApp();
 
-            cy.get('#login-btn').click();
-            cy.url().should('include', '/authorize');
+            // Somebody changes the state in the address of the login page before the user logs in
+            cy.url().then((url) => {
+                const changed = new URL(url);
+                changed.searchParams.set('state', 'tampered-state-value');
+                cy.visit(changed.toString());
+            });
+            logInAndReturnToApp();
 
-            cy.get('#username').should('be.visible').type(email());
-            cy.get('#password').should('be.visible').type(password());
-
-            cy.intercept('GET', 'http://localhost:3000/**', (req) => {
-                req.continue((res) => {
-                    const tamperScript = `<script>sessionStorage.setItem('oauth-state', 'tampered-state-value');</script>`;
-                    res.body = res.body.replace('<head>', `<head>${tamperScript}`);
-                });
-            }).as('callbackIntercept');
-
-            cy.get('#login-btn').click();
-
-            cy.get('#decodedToken').should('contain', 'Error');
+            cy.location('search').should((search) => {
+                expect(new URLSearchParams(search).get('state')).to.eq('tampered-state-value');
+            });
+            cy.get('#decodedToken').should('have.text', STATE_MISMATCH);
+            cy.get('@tokenCall.all').should('have.length', 0);
         });
 
         it('displays error when state is missing from callback URL', () => {
@@ -206,33 +220,28 @@ describe('State Parameter Enforcement', () => {
     // ─────────────────────────────────────────────────────────────────────────────
 
     describe('State Mismatch Rejection', () => {
-        it('external app rejects callback with tampered state value', () => {
-            cy.visit('http://localhost:3000/');
-
-            cy.get('#login-btn').click();
-            cy.url().should('include', '/authorize');
-
-            let originalState: string;
+        it('external app rejects the callback of an earlier login attempt', () => {
+            cy.intercept('POST', '**/api/oauth/token*').as('tokenCall');
+            let first: URL;
+            startLoginFromApp();
             cy.url().then((url) => {
-                const urlObj = new URL(url);
-                originalState = urlObj.searchParams.get('state')!;
-                expect(originalState).to.be.a('string').and.not.be.empty;
+                first = new URL(url);
+                expect(first.searchParams.get('state')).to.be.a('string').and.not.be.empty;
             });
 
-            cy.get('#username').should('be.visible').type(email());
-            cy.get('#password').should('be.visible').type(password());
+            // The user starts again in the app, which now expects the state of the second attempt
+            startLoginFromApp();
+            cy.url().then((url) => {
+                expect(new URL(url).searchParams.get('state')).to.not.eq(first.searchParams.get('state'));
+                cy.visit(first.toString());
+            });
+            logInAndReturnToApp();
 
-            cy.intercept('GET', 'http://localhost:3000/**', (req) => {
-                req.continue((res) => {
-                    const tamperScript = `<script>sessionStorage.setItem('oauth-state', 'tampered-state-xyz');</script>`;
-                    res.body = res.body.replace('<head>', `<head>${tamperScript}`);
-                });
-            }).as('callbackIntercept');
-
-            cy.get('#login-btn').click();
-
-            cy.get('#decodedToken').should('contain', 'Error');
-            cy.get('#decodedToken').should('contain', 'mismatch');
+            cy.location('search').should((search) => {
+                expect(new URLSearchParams(search).get('state')).to.eq(first.searchParams.get('state'));
+            });
+            cy.get('#decodedToken').should('have.text', STATE_MISMATCH);
+            cy.get('@tokenCall.all').should('have.length', 0);
         });
 
         it('does not exchange authorization code when state validation fails', () => {

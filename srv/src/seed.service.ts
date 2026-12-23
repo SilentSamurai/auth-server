@@ -248,6 +248,8 @@ export class SeedService {
                 {name: "Fresh Login Test Tenant", domain: "fresh-login-test.local", signUp: false},
                 {name: "Member Roles Test Tenant", domain: "member-roles-test.local", signUp: false},
                 {name: "Tenant Screens Test Tenant", domain: "tenant-screens-test.local", signUp: false},
+                {name: "Group Names Test Tenant", domain: "group-names-test.local", signUp: false},
+                {name: "Group Names Other Tenant", domain: "group-names-other-test.local", signUp: false},
                 {name: "Policy Owner Test Tenant", domain: "policy-owner-test.local", signUp: false},
                 {name: "Policy Other Test Tenant", domain: "policy-other-test.local", signUp: false},
                 {name: "Admin Roles Test Tenant", domain: "admin-roles-test.local", signUp: false},
