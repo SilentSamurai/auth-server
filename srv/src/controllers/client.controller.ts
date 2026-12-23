@@ -14,6 +14,7 @@ import {JwtAuthGuard} from '../auth/jwt-auth.guard';
 import {ClientService} from '../services/client.service';
 import {schemaPipe} from '../validation/validation.pipe';
 import {CurrentPermission, CurrentTenantId, Permission} from '../auth/auth.decorator';
+import {isValidRedirectUri} from '../util/redirect-uri.validator';
 import {Action} from '../casl/actions.enum';
 import {SubjectEnum} from '../entity/subjectEnum';
 import * as yup from 'yup';
@@ -38,11 +39,17 @@ const idTokenSignedResponseAlgSchema = yup.string().strict(true).oneOf(
     `idTokenSignedResponseAlg must be one of: ${SELECTABLE_SIGNING_ALGORITHMS.join(', ')}`,
 );
 
+const redirectUriSchema = yup.string().test(
+    'is-redirect-uri',
+    'each redirectUri must be a valid URL: https, http on localhost, or the scheme of a native app (com.example.app:/callback)',
+    (value) => isValidRedirectUri(value),
+);
+
 const CreateClientSchema = yup.object().shape({
     tenantId: yup.string().uuid('tenantId must be a valid UUID').required('tenantId is required'),
     name: yup.string().required('name is required').max(128),
     alias: aliasSchema,
-    redirectUris: yup.array().of(yup.string().url('each redirectUri must be a valid URL')).default([]),
+    redirectUris: yup.array().of(redirectUriSchema).default([]),
     allowedScopes: yup.string().max(1024),
     grantTypes: yup.string().max(256),
     responseTypes: yup.string().max(256),
@@ -73,7 +80,7 @@ const CreateClientSchema = yup.object().shape({
 const UpdateClientSchema = yup.object().shape({
     name: yup.string().max(128),
     alias: aliasUpdateSchema,
-    redirectUris: yup.array().of(yup.string().url('each redirectUri must be a valid URL')),
+    redirectUris: yup.array().of(redirectUriSchema),
     requirePkce: yup.boolean(),
     allowPasswordGrant: yup.boolean(),
     allowRefreshToken: yup.boolean(),

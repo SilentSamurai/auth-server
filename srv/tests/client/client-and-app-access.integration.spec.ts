@@ -400,6 +400,53 @@ describe('client and app access across tenants', () => {
         });
     });
 
+    describe('redirect URIs of a client', () => {
+        const create = (redirectUri: string) => adminA.post('/api/clients/create').send({
+            tenantId: tenantAId, name: 'redirect uri', alias: generateAlias('redirect-uri'), redirectUris: [redirectUri],
+        });
+
+        it.each([
+            'https://app.example.com/callback',
+            'http://localhost:3000/callback',
+            'http://127.0.0.1:51004/callback',
+            'http://[::1]:51004/callback',
+            'com.example.app:/oauth2redirect/example-provider',
+        ])('can be %s', async (redirectUri) => {
+            const response = await create(redirectUri);
+            expect(response.status).toBe(201);
+            expect(response.body.client.redirectUris).toEqual([redirectUri]);
+
+            const updated = await adminA.updateClient(response.body.client.clientId, {redirectUris: [redirectUri]});
+            expect(updated.redirectUris).toEqual([redirectUri]);
+        });
+
+        it.each([
+            'javascript:void(0)',
+            'JaVaScRiPt:void(0)',
+            'java\nscript:void(0)',
+            ' javascript:void(0)',
+            'data:text/html,x',
+            'vbscript:x',
+            'file:///etc/hosts',
+            'myapp://callback',
+            'http://app.example.com/callback',
+            'http://localhost.example.com/callback',
+            '//app.example.com/callback',
+            'app.example.com:8080/callback',
+            'https://app.example.com/callback#fragment',
+            'not a url',
+            '',
+        ])('cannot be %j', async (redirectUri) => {
+            const response = await create(redirectUri);
+            expect(response.status).toBe(400);
+            expect(response.body.message).toContain('redirectUri');
+
+            const {client} = (await create('https://app.example.com/callback')).body;
+            const update = await adminA.patch(`/api/clients/${client.clientId}`).send({redirectUris: [redirectUri]});
+            expect(update.status).toBe(400);
+        });
+    });
+
     describe('a member who had no account before', () => {
         it('gets in with a password set through the reset-password mail', async () => {
             const email = `new-member-${Date.now()}@client-access-a-test.local`;

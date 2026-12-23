@@ -296,6 +296,20 @@ irreversible.
 
 ---
 
+## Redirect URIs
+
+Each redirect URI is one of these, without a fragment (RFC 6749 §3.1.2). Anything else is a `400`.
+
+| Kind                 | Example                                   | Rule                                                                                  |
+|----------------------|-------------------------------------------|---------------------------------------------------------------------------------------|
+| `https`              | `https://app.example.com/callback`        | Any host                                                                              |
+| Loopback `http`      | `http://127.0.0.1:3000/callback`          | `127.0.0.1`, `[::1]` or `localhost` only (RFC 8252 §7.3, RFC 9700 §2.6)               |
+| Native app's scheme  | `com.example.app:/oauth2redirect`         | A reversed domain name, so with a period, followed by a slash (RFC 8252 §7.1 and §8.4) |
+
+A redirect URI has to match a registered one exactly, port included.
+
+---
+
 ## ID token signing algorithm
 
 `idTokenSignedResponseAlg` is the client's `id_token_signed_response_alg`

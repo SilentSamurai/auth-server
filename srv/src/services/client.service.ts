@@ -11,6 +11,7 @@ import {App} from '../entity/app.entity';
 import {Tenant} from '../entity/tenant.entity';
 import {AmbiguousClientIdException} from '../exceptions/ambiguous-client-id.exception';
 import {OAuthException} from '../exceptions/oauth-exception';
+import {isScriptUri} from '../util/redirect-uri.validator';
 import {
     DEFAULT_ID_TOKEN_SIGNING_ALGORITHM,
     DEPRECATED_SIGNING_ALGORITHMS,
@@ -244,7 +245,7 @@ export class ClientService {
      */
     validatePostLogoutRedirectUri(client: Client, uri: string): void {
         const registeredUris = client.redirectUris || [];
-        if (registeredUris.length === 0 || !registeredUris.includes(uri)) {
+        if (!registeredUris.includes(uri) || isScriptUri(uri)) {
             throw OAuthException.invalidRequest(
                 'The post_logout_redirect_uri does not match any registered redirect URI',
             );
