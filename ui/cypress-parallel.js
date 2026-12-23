@@ -8,6 +8,11 @@
  * Concurrency is 2 specs per CPU core, capped by available memory.
  * Override with: CYPRESS_PARALLEL=N node cypress-parallel.js
  *
+ * To spread the specs over several machines, give each one its number:
+ *   E2E_SHARD=1 E2E_SHARD_COUNT=2 node cypress-parallel.js
+ *   E2E_SHARD=2 E2E_SHARD_COUNT=2 node cypress-parallel.js
+ * Without these every spec runs here. Add --list to print the specs instead of running them.
+ *
  * On Linux without a DISPLAY (CI), one shared Xvfb serves every Cypress
  * instance; see startSharedXvfb().
  */
@@ -36,14 +41,69 @@ const CONCURRENCY = parseInt(process.env.CYPRESS_PARALLEL, 10) || auto;
 // Usage: node cypress-parallel.js cypress/e2e/some.cy.ts
 //        CYPRESS_SPEC=cypress/e2e/some.cy.ts node cypress-parallel.js
 
-const singleSpec = process.argv[2] || process.env.CYPRESS_SPEC || null;
+const listOnly = process.argv.includes('--list');
+const singleSpec = process.argv.slice(2).find(arg => arg !== '--list') || process.env.CYPRESS_SPEC || null;
 
-const specDir = path.join(__dirname, 'cypress', 'e2e');
-const specs = singleSpec
-    ? [singleSpec]
-    : fs.readdirSync(specDir)
-        .filter(f => f.endsWith('.cy.ts'))
-        .map(f => path.join('cypress', 'e2e', f));
+// --- Sharding ---
+// Only used to balance the shards: seconds a spec takes in CI, for those far from the default.
+// A spec that is missing here still runs, and a wrong number only makes one shard slower.
+const DEFAULT_SPEC_SECONDS = 25;
+const SPEC_SECONDS = {
+    'admin-keys.cy.ts': 200,
+    'signing-algorithm-switch.cy.ts': 170,
+    'app-owned-roles-onboarding.cy.ts': 155,
+    'ambiguous-tenant-flow.cy.ts': 110,
+    'super-admin-tenant-flow.cy.ts': 95,
+    'client-id-token-algorithm.cy.ts': 85,
+    'admin-pages-separation.cy.ts': 85,
+    'super-admin-client-flow.cy.ts': 85,
+    'super-admin-user-lock-unlock.cy.ts': 80,
+    'consent-screen-flow.cy.ts': 65,
+    'apps-subscription-flow.cy.ts': 65,
+    'group-flow.cy.ts': 65,
+    'client-flow.cy.ts': 65,
+    'token-refresh-flow.cy.ts': 60,
+    'tenant-signing-algorithm.cy.ts': 60,
+    'app-client-lifecycle.cy.ts': 50,
+};
+
+/**
+ * The specs of one shard. Goes through all specs, longest first, and gives each to the shard
+ * with the least work so far. Every machine computes this same split from the same file list,
+ * so each spec lands in exactly one shard.
+ */
+function specsOfShard(files, shard, shardCount) {
+    const seconds = (file) => SPEC_SECONDS[file] ?? DEFAULT_SPEC_SECONDS;
+    const byDuration = [...files].sort((a, b) => seconds(b) - seconds(a) || (a < b ? -1 : 1));
+    const shards = Array.from({length: shardCount}, () => ({total: 0, files: []}));
+    for (const file of byDuration) {
+        const lightest = shards.reduce((a, b) => b.total < a.total ? b : a);
+        lightest.files.push(file);
+        lightest.total += seconds(file);
+    }
+    return shards[shard - 1].files;
+}
+
+const SHARD_COUNT = Number(process.env.E2E_SHARD_COUNT || 1);
+// No default when the specs are split: a machine that does not know its number must not pass as another one
+const SHARD = Number(process.env.E2E_SHARD || (SHARD_COUNT === 1 ? 1 : NaN));
+if (!Number.isInteger(SHARD_COUNT) || !Number.isInteger(SHARD) || SHARD < 1 || SHARD > SHARD_COUNT) {
+    console.error(`E2E_SHARD must be a number from 1 to E2E_SHARD_COUNT, got ${process.env.E2E_SHARD} of ${process.env.E2E_SHARD_COUNT}`);
+    process.exit(1);
+}
+
+function discoverSpecs() {
+    const files = fs.readdirSync(path.join(__dirname, 'cypress', 'e2e')).filter(f => f.endsWith('.cy.ts'));
+    const selected = SHARD_COUNT > 1 ? specsOfShard(files, SHARD, SHARD_COUNT) : files;
+    return selected.map(f => path.join('cypress', 'e2e', f));
+}
+
+const specs = singleSpec ? [singleSpec] : discoverSpecs();
+
+if (listOnly) {
+    specs.forEach(spec => console.log(path.basename(spec)));
+    process.exit(0);
+}
 
 // --- Screenshot folder management ---
 // Clean screenshots once at startup, then preserve during parallel runs
@@ -62,7 +122,8 @@ cleanScreenshotsFolder();
 if (singleSpec) {
     console.log(`Running single spec: ${singleSpec}\n`);
 } else {
-    console.log(`Found ${specs.length} specs, running ${CONCURRENCY} at a time\n`);
+    const shardInfo = SHARD_COUNT > 1 ? ` in shard ${SHARD} of ${SHARD_COUNT}` : '';
+    console.log(`Found ${specs.length} specs${shardInfo}, running ${CONCURRENCY} at a time\n`);
 }
 
 // --- Shared X display (Linux without DISPLAY, e.g. CI) ---
@@ -234,7 +295,7 @@ function writeJobSummary() {
         return;
     }
     const lines = [
-        `### Cypress: ${passed} passed, ${failed.length} failed`,
+        `### Cypress${SHARD_COUNT > 1 ? ` shard ${SHARD} of ${SHARD_COUNT}` : ''}: ${passed} passed, ${failed.length} failed`,
         '',
     ];
     if (failed.length > 0) {
