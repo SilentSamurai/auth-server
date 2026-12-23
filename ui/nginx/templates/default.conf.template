@@ -75,12 +75,32 @@ server {
     index index.html;
 
     # ------------------------------------------------------------------------
+    # Security Headers
+    # ------------------------------------------------------------------------
+    # frame-ancestors and X-Frame-Options: no other site may show the login and
+    # consent pages in a frame (RFC 6749 §10.13, RFC 9700 §4.16).
+    # script-src: only the UI's own script files run, no inline or remote scripts.
+    # The build must not add inline handlers either: angular.json turns inlineCritical off.
+    # style-src needs 'unsafe-inline': Angular adds component styles as <style> elements.
+    # Referrer-Policy: other addresses get the origin only, never a path with a token.
+    #
+    # A location with an add_header of its own inherits none of these: repeat them there.
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin" always;
+
+    # ------------------------------------------------------------------------
     # Rate Limit Exceeded Handler
     # ------------------------------------------------------------------------
     location @rate_limit_exceeded {
         default_type application/json;
         add_header Cache-Control "no-store" always;
         add_header Pragma "no-cache" always;
+        add_header Content-Security-Policy "default-src 'none'; frame-ancestors 'none'" always;
+        add_header X-Frame-Options "DENY" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "strict-origin" always;
         return 429 '{"error":"temporarily_unavailable","error_description":"Too many requests. Please slow down."}';
     }
 

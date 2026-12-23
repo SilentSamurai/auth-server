@@ -109,8 +109,13 @@ jobs:
                     context: .
                     file: standalone.dockerfile
                     push: false
+                    load: true
+                    tags: auth-server:check
                     cache-from: type=gha
                     cache-to: type=gha,mode=max
+
+            -   name: Check the nginx configuration of the image
+                run: bash scripts/check-nginx.sh auth-server:check
 
     postgres-tests:
         name: PostgreSQL Backend Test Suite
