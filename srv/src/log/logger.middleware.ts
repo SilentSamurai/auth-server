@@ -1,6 +1,6 @@
 import {Injectable, Logger, NestMiddleware} from "@nestjs/common";
 import {NextFunction, Request, Response} from "express";
-import {redactAuthorizationHeader, redactBody} from "./redaction.util";
+import {redactAuthorizationHeader, redactBody, redactUrl} from "./redaction.util";
 
 const WHITE_COLOR: string = "\x1b[0m";
 const GREEN_COLOR: string = "\x1b[32m";
@@ -60,7 +60,7 @@ export class LoggerMiddleware implements NestMiddleware {
         response.on("finish", () => {
             const statusCode: number = response.statusCode;
 
-            let message: string = METHOD_TAG(method, originalUrl);
+            let message: string = METHOD_TAG(method, redactUrl(originalUrl));
             message += ` (${STATUS_TAG(statusCode)})`;
             message += ` <${ip}> <${userAgent}>`;
 
