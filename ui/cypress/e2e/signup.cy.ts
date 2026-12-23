@@ -42,9 +42,6 @@ describe('Sign Up', () => {
         const email = uniqueEmail();
         const password = 'testpass123';
 
-        // Clear inbox
-        cy.request('POST', `${SMTP_SERVER}/clear`);
-
         // Visit with client_id preset
         cy.visit('/signup?client_id=shire.local');
 
