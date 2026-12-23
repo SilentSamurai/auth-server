@@ -5,5 +5,8 @@
 export function serverMessage(error: any, fallback: string): string {
     const message = error?.error?.message;
     const refused = error?.status >= 400 && error?.status < 500;
-    return refused && typeof message === 'string' && message ? message : fallback;
+    if (!refused || typeof message !== 'string' || !message) {
+        return fallback;
+    }
+    return message === 'Forbidden' ? 'You are not allowed to do this.' : message;
 }

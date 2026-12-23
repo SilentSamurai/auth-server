@@ -2,6 +2,7 @@ import {Component, Input} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {RoleService} from '../../_services/role.service';
 import {MessageService} from 'primeng/api';
+import {serverMessage} from '../server-message';
 
 @Component({
     selector: 'app-update-role-modal',
@@ -11,12 +12,14 @@ import {MessageService} from 'primeng/api';
             [subtitle]="role?.tenant ? 'Tenant : ' + role.tenant.name : ''"
         >
             <app-dialog-tab name="Main">
+                <div *ngIf="errorMessage" class="alert alert-danger" role="alert">{{ errorMessage }}</div>
                 <div class="mb-3">
                     <label for="roleName" class="form-label">Name</label>
                     <input
                         type="text"
                         class="form-control"
                         id="roleName"
+                        [readonly]="!role.removable"
                         [(ngModel)]="role.name"
                         name="roleName"
                     />
@@ -46,6 +49,7 @@ import {MessageService} from 'primeng/api';
                 <button
                     type="button"
                     class="btn btn-primary"
+                    [disabled]="saving"
                     (click)="onSave()"
                 >
                     Save
@@ -57,6 +61,8 @@ import {MessageService} from 'primeng/api';
 export class UpdateRoleModalComponent {
     @Input() role: any;
     @Input() tenantId!: string;
+    saving = false;
+    errorMessage = '';
 
     constructor(
         public activeModal: NgbActiveModal,
@@ -66,11 +72,20 @@ export class UpdateRoleModalComponent {
     }
 
     async onSave() {
+        if (this.saving) {
+            return;
+        }
+        this.errorMessage = '';
+        if (!this.role.name?.trim()) {
+            this.errorMessage = 'Name is required.';
+            return;
+        }
+        this.saving = true;
         try {
             await this.roleService.updateRole(
                 this.role.id,
                 this.role.name,
-                this.role.description,
+                this.role.description ?? '',
             );
             this.messageService.add({
                 severity: 'success',
@@ -79,11 +94,9 @@ export class UpdateRoleModalComponent {
             });
             this.activeModal.close(this.role);
         } catch (e: any) {
-            this.messageService.add({
-                severity: 'error',
-                summary: 'Failed',
-                detail: 'Could not update role',
-            });
+            this.errorMessage = serverMessage(e, 'Could not update the role.');
+        } finally {
+            this.saving = false;
         }
     }
 
