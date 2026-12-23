@@ -39,6 +39,25 @@ real_ip_header X-Forwarded-For;
 real_ip_recursive on;
 
 # ============================================================================
+# Addresses in the Access Log
+# ============================================================================
+# Some addresses carry a credential: the one-time token of a password reset or
+# email verification link, or a code or token in the query string. $log_uri and
+# $log_referer are the address and the referrer cut off where the credential
+# starts. Access log formats must use them, not $request_uri, $request or
+# $http_referer.
+map $request_uri $log_uri {
+    default $request_uri;
+    "~*^(?<log_uri_path>.*?/(?:reset-password|verify-email|change-email)/+)[^/?]" "${log_uri_path}[MASKED]";
+    "~*^(?<log_uri_query>.*?[?&](?:code|token|access_token|refresh_token|id_token|id_token_hint|csrf_token|code_verifier|client_secret|password)=)" "${log_uri_query}[MASKED]";
+}
+map $http_referer $log_referer {
+    default $http_referer;
+    "~*^(?<log_referer_path>.*?/(?:reset-password|verify-email|change-email)/+)[^/?]" "${log_referer_path}[MASKED]";
+    "~*^(?<log_referer_query>.*?[?&](?:code|token|access_token|refresh_token|id_token|id_token_hint|csrf_token|code_verifier|client_secret|password)=)" "${log_referer_query}[MASKED]";
+}
+
+# ============================================================================
 # Custom 429 Error Response (RFC 6585 §4 compliant)
 # ============================================================================
 # Returns a JSON error response when rate limits are exceeded
@@ -92,6 +111,25 @@ server {
     # burst=5 allows short spikes, nodelay rejects excess immediately
     location = /api/oauth/authorize {
         limit_req zone=oauth_authorize burst=5 nodelay;
+        proxy_pass ${AUTH_SERVER};
+    }
+
+    # ------------------------------------------------------------------------
+    # One-Time Links
+    # ------------------------------------------------------------------------
+    # nginx cannot mask the addresses in its error log. When the backend does not
+    # answer, the token in the address is still unused, so nothing is written there
+    # for these calls. The access log shows them, masked, with their status.
+    location ^~ /api/oauth/reset-password/ {
+        error_log /dev/null emerg;
+        proxy_pass ${AUTH_SERVER};
+    }
+    location ^~ /api/oauth/verify-email/ {
+        error_log /dev/null emerg;
+        proxy_pass ${AUTH_SERVER};
+    }
+    location ^~ /api/oauth/change-email/ {
+        error_log /dev/null emerg;
         proxy_pass ${AUTH_SERVER};
     }
 
