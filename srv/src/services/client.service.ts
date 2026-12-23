@@ -253,6 +253,32 @@ export class ClientService {
     }
 
     /**
+     * The address that takes the user back to the client after a logout (OIDC RP-Initiated Logout 1.0 §3),
+     * with the `state` of the request. Throws invalid_request if the client did not register the address.
+     */
+    async resolvePostLogoutRedirect(clientId: string | undefined, uri: string, state?: string): Promise<string> {
+        const client = await this.findLogoutClient(clientId);
+        this.validatePostLogoutRedirectUri(client, uri);
+        const url = new URL(uri);
+        if (state) {
+            url.searchParams.set('state', state);
+        }
+        return url.toString();
+    }
+
+    /** The client a logout request names, by its clientId or alias like in every other OAuth request. */
+    async findLogoutClient(clientId: string | undefined): Promise<Client> {
+        if (!clientId) {
+            throw OAuthException.invalidRequest('id_token_hint or client_id is required with post_logout_redirect_uri');
+        }
+        try {
+            return await this.findByClientIdOrAlias(clientId);
+        } catch {
+            throw OAuthException.invalidRequest('Unknown client_id');
+        }
+    }
+
+    /**
      * Validate a client secret against the client's stored secrets.
      *
      * Public clients hold no secret and cannot authenticate this way, so they

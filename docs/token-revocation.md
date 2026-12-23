@@ -118,13 +118,24 @@ logout rather than calling both separately.
 
 When called, the logout endpoint:
 
-1. **Invalidates the login session** (if `sid` is provided) — marks the session record as invalidated server-side and
-   revokes all refresh tokens tied to that session.
-2. **Revokes the refresh token family** (if `refresh_token` is provided) — revokes the token and all tokens sharing the
-   same `family_id`.
-3. **Clears session cookies** — always returns `Set-Cookie` headers that immediately expire the browser session cookies.
+1. **Invalidates the login session** (the one of the `sid` cookie or the `sid` in the body) — marks the session record as
+   invalidated server-side and revokes all refresh tokens tied to that session.
+2. **Revokes the refresh token family** (if `refresh_token` and a Bearer token are provided) — revokes the token and all
+   tokens sharing the same `family_id`.
+3. **Clears the `sid` cookie** — unless the cookie belongs to another session than the one that was ended.
 
-Client authentication is required using the same methods as `/revoke`.
+**Who may call it**
+
+| Caller                                    | What the request needs                                                               |
+|-------------------------------------------|--------------------------------------------------------------------------------------|
+| An application or UI with an access token | `Authorization: Bearer <access_token>`                                               |
+| A page of the auth server                 | The `sid` cookie and a `csrf_token`, see below                                       |
+| A caller without cookies                  | The `sid` in the body, from the `sid` claim of the ID token                          |
+
+The browser attaches the `sid` cookie by itself, so without a valid Bearer token the cookie only counts together with the
+`csrf_token` that belongs to the `flow_id` cookie. `GET /api/oauth/authorize` and
+[`GET /api/oauth/logout`](oauth.md#rp-initiated-logout) hand it to the page they open. No other site can attach a Bearer
+token, so a request with a valid one needs no `csrf_token`, but a `csrf_token` that is sent is always verified.
 
 **Request**
 
@@ -132,54 +143,62 @@ Client authentication is required using the same methods as `/revoke`.
 {
     "refresh_token": "string (optional)",
     "sid": "string (optional)",
-    "client_id": "string",
-    "client_secret": "string"
+    "csrf_token": "string (optional)",
+    "client_id": "string (optional)",
+    "post_logout_redirect_uri": "string (optional)",
+    "state": "string (optional)"
 }
 ```
 
-| Field           | Required | Description                                                                                                                                |
-|-----------------|----------|--------------------------------------------------------------------------------------------------------------------------------------------|
-| `refresh_token` | No       | The refresh token to revoke. If omitted, token revocation is skipped.                                                                      |
-| `sid`           | No       | The login session ID. If provided, the session is invalidated server-side and all refresh tokens associated with that session are revoked. |
-| `client_id`     | Yes*     | Required when not using HTTP Basic auth or Bearer token                                                                                    |
-| `client_secret` | Yes*     | Required when not using HTTP Basic auth or Bearer token                                                                                    |
+| Field                      | Required | Description                                                                                                     |
+|----------------------------|----------|-----------------------------------------------------------------------------------------------------------------|
+| `refresh_token`            | No       | The refresh token to revoke. If omitted, token revocation is skipped.                                           |
+| `sid`                      | No       | The login session ID. Ignored when the request relies on the `sid` cookie.                                      |
+| `csrf_token`               | No*      | Required when the request relies on the `sid` cookie                                                            |
+| `client_id`                | No*      | `clientId` or alias of the application. Required with `post_logout_redirect_uri`                                |
+| `post_logout_redirect_uri` | No       | Where to send the user afterwards. Must be a redirect URI of the client                                         |
+| `state`                    | No       | Added to that address                                                                                           |
 
 **Response**
 
+`{}`, or the address to send the user to if the request had a `post_logout_redirect_uri`:
+
 ```json
-{}
+{
+    "post_logout_redirect_uri": "https://app.example.com/signed-out?state=abc123"
+}
 ```
+
+A session that is over already is no error: the answer is the same.
 
 **Response Headers**
 
 ```
 Cache-Control: no-store
 Pragma: no-cache
-Set-Cookie: session=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict
-Set-Cookie: session.sig=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict
+Set-Cookie: sid=; Max-Age=0; Path=/api/oauth; HttpOnly; SameSite=Lax
 ```
-
-The `Set-Cookie` headers instruct the browser to immediately expire the `session` and `session.sig` cookies. These
-headers are always present in a successful response, even when no token or session ID was provided.
 
 **Error Responses**
 
-| Scenario                   | HTTP Status | Error Code       | Description                                 |
-|----------------------------|-------------|------------------|---------------------------------------------|
-| Missing client credentials | 401         | `invalid_client` | Client authentication is required           |
-| Invalid client credentials | 401         | `invalid_client` | The client_id or client_secret is incorrect |
+Nothing is ended when the answer is an error.
+
+| Scenario                                                        | HTTP Status | Error Code        |
+|-----------------------------------------------------------------|-------------|-------------------|
+| Neither a Bearer token nor a session                            | 400         | `invalid_request` |
+| `post_logout_redirect_uri` is not registered for the client     | 400         | `invalid_request` |
+| The `csrf_token` is missing or wrong                            | 403         |                   |
 
 **Example — Full logout with session and refresh token**
 
 ```http
 POST /api/oauth/logout
+Authorization: Bearer eyJhbGciOiJSUzI1NiIs...
 Content-Type: application/json
 
 {
     "refresh_token": "opaque-refresh-token-string",
-    "sid": "550e8400-e29b-41d4-a716-446655440000",
-    "client_id": "my-client",
-    "client_secret": "my-secret"
+    "sid": "550e8400-e29b-41d4-a716-446655440000"
 }
 ```
 
@@ -187,21 +206,5 @@ Content-Type: application/json
 {}
 ```
 
-**Example — Cookie-only logout (no token)**
-
-```http
-POST /api/oauth/logout
-Content-Type: application/json
-
-{
-    "client_id": "my-client",
-    "client_secret": "my-secret"
-}
-```
-
-```json
-{}
-```
-
-> **Note:** The logout endpoint is fire-and-forget safe. If the server returns an error or is unreachable, clients
-> should still clear the local session and redirect to the login page.
+> **Note:** If the server returns an error or is unreachable, the session is still alive. Tell the user and let them try
+> again instead of clearing the local session only.

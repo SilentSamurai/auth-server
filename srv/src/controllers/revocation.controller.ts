@@ -8,6 +8,8 @@ import {Environment} from '../config/environment.service';
 import {AuthService} from '../auth/auth.service';
 import {CsrfTokenService} from '../auth/csrf-token.service';
 import {FlowIdCookieService} from '../auth/flow-id-cookie.service';
+import {ClientService} from '../services/client.service';
+import {Token} from '../casl/token-types';
 import {ExtractJwt} from 'passport-jwt';
 
 /**
@@ -19,6 +21,7 @@ export class RevocationController {
         private readonly revocationService: TokenRevocationService,
         private readonly authService: AuthService,
         private readonly csrfTokenService: CsrfTokenService,
+        private readonly clientService: ClientService,
     ) {
     }
 
@@ -58,23 +61,28 @@ export class RevocationController {
      *
      * Authentication rules:
      *   - Valid Bearer JWT present → use tenant from token, proceed with logout → 200
-     *   - Invalid/missing JWT + sid present (body or cookie) → sid-only logout → 200
+     *   - No valid JWT, session of the signed `sid` cookie → a `csrf_token` is required → 200, or 403 without one
+     *   - No valid JWT, `sid` in the body of a caller without cookies → sid-only logout → 200
      *   - Neither JWT nor sid → 400 (bad request — nothing to identify the session)
      *
      * CSRF enforcement (Req 7.4, 12.1–12.4):
-     *   - UI-initiated logouts are detected by the presence of the signed `flow_id`
-     *     cookie. In that case the body MUST contain a valid `csrf_token` and the
-     *     `sid` is resolved exclusively from the signed `sid` cookie — any `sid`
-     *     value in the body is ignored.
-     *   - Programmatic Bearer-authenticated callers do not carry a `flow_id`
-     *     cookie; their existing behavior is preserved (no `csrf_token` required,
-     *     `sid` may still be supplied in the body).
+     *   - The browser attaches the `sid` cookie by itself, so a request that relies on it must also prove that
+     *     it comes from a page of the auth server: with the `csrf_token` bound to the signed `flow_id` cookie,
+     *     which GET /authorize and GET /logout hand to that page. The `sid` is then resolved exclusively
+     *     from the signed `sid` cookie — any `sid` value in the body is ignored.
+     *   - No other site can attach a Bearer token, so a valid one needs no `csrf_token`. A leftover `flow_id`
+     *     cookie of an unfinished sign-in makes no difference.
+     *   - A `csrf_token` that is sent is always verified.
+     *
+     * With `post_logout_redirect_uri` and `client_id` the answer contains the address to send the user to, if the
+     * client registered it (OIDC RP-Initiated Logout 1.0 §3). If it did not, the request is refused (400) and
+     * nothing is ended.
      *
      * Logout remains idempotent (Req 12.7): a second POST after a successful
      * logout is a no-op and still returns 200.
      *
      * Does not return 401 — logout is idempotent and we don't gate it on session validity.
-     * The sid cookie is always cleared in the response on 200.
+     * The sid cookie is cleared in the response on 200, unless it belongs to another session than the one ended.
      */
     @Post('logout')
     @HttpCode(200)
@@ -83,60 +91,63 @@ export class RevocationController {
     async logout(
         @Req() req: Request,
         @Res({passthrough: true}) res: Response,
-        @Body() body: { refresh_token?: string; sid?: string; csrf_token?: string },
-    ): Promise<Record<string, never>> {
-        // Detect UI-initiated logouts by the presence of the signed `flow_id` cookie.
-        const flowIdCookie = (req as any).signedCookies?.[FlowIdCookieService.COOKIE_NAME];
-        const isUiInitiated = typeof flowIdCookie === 'string' && flowIdCookie.length > 0;
+        @Body() body: {
+            refresh_token?: string;
+            sid?: string;
+            csrf_token?: string;
+            client_id?: string;
+            post_logout_redirect_uri?: string;
+            state?: string;
+        },
+    ): Promise<{ post_logout_redirect_uri?: string }> {
+        const redirectTo = body.post_logout_redirect_uri
+            ? await this.clientService.resolvePostLogoutRedirect(body.client_id, body.post_logout_redirect_uri, body.state)
+            : undefined;
 
-        if (isUiInitiated) {
-            // UI callers MUST provide a valid csrf_token bound to the `flow_id` cookie.
+        const bearer = await this.resolveBearer(req);
+        const flowIdCookie: string | undefined = (req as any).signedCookies?.[FlowIdCookieService.COOKIE_NAME] || undefined;
+        const sidCookie: string | undefined = (req as any).signedCookies?.sid || undefined;
+        const reliesOnCookies = !bearer && (!!flowIdCookie || (!!sidCookie && !body.sid));
+
+        let sid = body.sid ?? sidCookie;
+        if (reliesOnCookies || body.csrf_token !== undefined) {
             // Throws ForbiddenException (403) on missing/invalid token, before any
             // session invalidation side-effect.
             this.csrfTokenService.verifyOrThrow(flowIdCookie, body.csrf_token);
-        }
-
-        // For UI callers, the `sid` MUST come from the signed cookie only — the body
-        // is never consulted (Req 7.4). For programmatic callers (no `flow_id` cookie),
-        // preserve the existing behavior of accepting `sid` from the body as a fallback.
-        const sid = isUiInitiated
-            ? (req as any).signedCookies?.sid
-            : body.sid ?? (req as any).signedCookies?.sid;
-
-        // Try to resolve tenant from Bearer token
-        let tenantId: string | null = null;
-        let jwtValid = false;
-        try {
-            const rawToken = ExtractJwt.fromAuthHeaderAsBearerToken()(req as any);
-            if (rawToken) {
-                const token = await this.authService.validateAccessToken(rawToken);
-                if (token.isTenantToken()) {
-                    tenantId = (token as any).tenant?.id ?? null;
-                }
-                jwtValid = true;
-            }
-        } catch {
-            // Bearer token absent or invalid — fall through to sid check
-        }
-
-        // Require at least one identifier — JWT or sid
-        if (!jwtValid && !sid) {
+            sid = sidCookie; // Req 7.4. Without it the session is over already.
+        } else if (!bearer && !sid) {
             throw OAuthException.invalidRequest('A Bearer token or sid is required to logout');
         }
 
+        const tenantId = bearer?.isTenantToken() ? bearer.asTenantToken().tenant?.id ?? null : null;
         await this.revocationService.logout(tenantId, body.refresh_token, sid);
 
-        // Clear the sid cookie
-        res.cookie('sid', '', {
-            signed: true,
-            httpOnly: true,
-            secure: String(Environment.get('BASE_URL', '')).startsWith('https'),
-            sameSite: 'lax' as const,
-            path: '/api/oauth',
-            maxAge: 0,
-        });
+        // Clear the sid cookie. The cookie of another session stays: that session is still alive.
+        if (!sidCookie || sidCookie === sid) {
+            res.cookie('sid', '', {
+                signed: true,
+                httpOnly: true,
+                secure: String(Environment.get('BASE_URL', '')).startsWith('https'),
+                sameSite: 'lax' as const,
+                path: '/api/oauth',
+                maxAge: 0,
+            });
+        }
 
-        return {};
+        return redirectTo ? {post_logout_redirect_uri: redirectTo} : {};
+    }
+
+    /** The valid Bearer token of the request, or null if it is absent or invalid. */
+    private async resolveBearer(req: Request): Promise<Token | null> {
+        const rawToken = ExtractJwt.fromAuthHeaderAsBearerToken()(req as any);
+        if (!rawToken) {
+            return null;
+        }
+        try {
+            return await this.authService.validateAccessToken(rawToken);
+        } catch {
+            return null;
+        }
     }
 
     /**

@@ -10,7 +10,7 @@ import {AdminTenantClient} from "./api-client/admin-tenant-client";
  *
  * Validates the GET /api/oauth/logout endpoint behaves per spec:
  *   - end_session_endpoint is advertised in discovery
- *   - id_token_hint and/or client_id are required
+ *   - a post_logout_redirect_uri needs an id_token_hint and/or client_id
  *   - id_token_hint is validated for signature, audience, and structure
  *   - post_logout_redirect_uri is validated against client's registered URIs
  *   - state parameter is preserved through the redirect
@@ -131,11 +131,20 @@ describe('RP-Initiated Logout', () => {
         expect(res.body.end_session_endpoint).toMatch(/\/api\/oauth\/logout$/);
     });
 
-    // ─── Requirement 2: At least one of id_token_hint or client_id required ───
+    // ─── Requirement 2: post_logout_redirect_uri needs an id_token_hint or client_id ───
 
-    it('should return 400 when neither id_token_hint nor client_id is provided', async () => {
+    it('should return 302 without any parameter: all of them are optional', async () => {
         const res = await app.getHttpServer()
             .get('/api/oauth/logout')
+            .redirects(0);
+
+        expect(res.status).toEqual(302);
+        expect(res.headers['location']).toContain('/logout');
+    });
+
+    it('should return 400 for a post_logout_redirect_uri with neither id_token_hint nor client_id', async () => {
+        const res = await app.getHttpServer()
+            .get(`/api/oauth/logout?post_logout_redirect_uri=${encodeURIComponent(REDIRECT_URI)}`)
             .redirects(0);
 
         expect(res.status).toEqual(400);
