@@ -19,7 +19,8 @@ import {ValidationSchema} from "../validation/validation.schema";
 import {TenantService} from "../services/tenant.service";
 import {Tenant} from "../entity/tenant.entity";
 import {Environment} from "../config/environment.service";
-import {CurrentPermission, CurrentUser, Permission} from "../auth/auth.decorator";
+import {CurrentPermission, CurrentToken, CurrentUser, Permission} from "../auth/auth.decorator";
+import {Token} from "../casl/token-types";
 
 @Controller("api/users")
 @UseInterceptors(ClassSerializerInterceptor)
@@ -46,6 +47,7 @@ export class UsersController {
     @UseGuards(JwtAuthGuard)
     async updateMyEmail(
         @CurrentUser() user: User,
+        @CurrentToken() authToken: Token,
         @Body(new ValidationPipe(ValidationSchema.UpdateMyEmailSchema))
         body: any,
     ): Promise<{ status: boolean }> {
@@ -54,7 +56,7 @@ export class UsersController {
             body.email,
         );
         const baseBackendUrl = this.configService.get('BASE_BACKEND_URL');
-        const link = `${baseBackendUrl}/api/oauth/change-email/${token}`;
+        const link = `${baseBackendUrl}/api/oauth/change-email/${token}?client_id=${encodeURIComponent(authToken.client_id)}`;
 
         const sent = await this.mailService.sendChangeEmailMail(
             body.email,

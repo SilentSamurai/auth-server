@@ -103,6 +103,8 @@ the **new** email address. The change takes effect only after the user clicks th
 2. The server generates a signed change-email token and sends a confirmation link to the new address.
 3. The user clicks the link in their email, which calls `GET /api/oauth/change-email/{token}`.
 4. The server validates the token and updates the email address.
+5. A browser is redirected to `{BASE_URL}/login?emailChanged=true`, or `emailChanged=false` if the link is invalid,
+   expired or was used before. Other callers get `401 Unauthorized` for such a link.
 
 **Error Responses**
 

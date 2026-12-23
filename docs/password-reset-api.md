@@ -35,15 +35,18 @@ enumeration.
 }
 ```
 
-| Parameter | Required | Type   | Description                |
-|-----------|----------|--------|----------------------------|
-| `email`   | Yes      | string | Email address of the user  |
+| Parameter   | Required | Type   | Description                                                                          |
+|-------------|----------|--------|--------------------------------------------------------------------------------------|
+| `email`     | Yes      | string | Email address of the user                                                            |
+| `client_id` | No       | string | The client the user wants to log in to. The emailed link carries it on to the login. |
+
+An unknown `client_id` is left out of the link and does not change the response.
 
 **Response**
 
 ```json
 {
-    "email": "user@example.com"
+    "status": true
 }
 ```
 
@@ -54,7 +57,8 @@ enumeration.
 
 1. Client submits an email address.
 2. If the email exists in the system, a password reset token is generated and emailed to the user.
-3. The user clicks the link containing the token, which takes them to the reset password page.
+3. The user clicks the link, `{BASE_URL}/reset-password/{token}?client_id={alias of the client}`, which takes them to
+   the reset password page.
 4. The token is single-use and expires after a configured duration.
 
 **Error Responses**
@@ -97,7 +101,7 @@ Completes the password reset flow. Accepts the reset token from the email link a
 
 ```json
 {
-    "success": true
+    "status": true
 }
 ```
 
@@ -111,7 +115,7 @@ After a successful reset:
 | Status | Description                                       |
 |--------|---------------------------------------------------|
 | `400`  | Invalid password (too weak or validation failure) |
-| `404`  | Invalid or expired reset token                    |
+| `401`  | Invalid, expired or already used reset token      |
 
 ---
 

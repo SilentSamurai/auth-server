@@ -292,6 +292,10 @@ export class AuthorizeController {
         );
 
         const user: User = await this.authService.validate(body.email, body.password);
+        // Only after the password was right: this says that the account exists
+        if (!user.verified) {
+            throw new OAuthException('email_not_verified', 'The email address has not been verified yet', HttpStatus.BAD_REQUEST);
+        }
 
         let client: Client;
         try {
