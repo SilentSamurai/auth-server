@@ -3,6 +3,7 @@ import {UserService} from '../../../_services/user.service';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {MessageService} from 'primeng/api';
 import {FormBuilder, UntypedFormGroup, Validators} from '@angular/forms';
+import {errorMessage} from '../../error-message';
 
 @Component({
     selector: 'change-password-modal',
@@ -12,12 +13,14 @@ import {FormBuilder, UntypedFormGroup, Validators} from '@angular/forms';
                 <form [formGroup]="form" name="CHANGE_PASSWORD" novalidate>
                     <div style="position: relative;">
                         <app-password-input
+                            test_id="CHANGE_PASSWORD"
                             formControlName="password"
                             label="New Password"
                         ></app-password-input>
                     </div>
                     <div style="position: relative;">
                         <app-password-input
+                            test_id="CHANGE_PASSWORD"
                             formControlName="confirmPassword"
                             label="Confirm Password"
                         >
@@ -29,10 +32,13 @@ import {FormBuilder, UntypedFormGroup, Validators} from '@angular/forms';
                 </form>
             </app-dialog-tab>
             <app-dialog-footer>
+                <div *ngIf="errorMessage" class="alert alert-danger w-100 mb-0" role="alert">
+                    {{ errorMessage }}
+                </div>
                 <button
                     class="btn btn-primary"
                     type="submit"
-                    [disabled]="form.invalid"
+                    [disabled]="form.invalid || submitting"
                     (click)="onSubmit()"
                 >
                     Update Password
@@ -46,8 +52,9 @@ export class ChangePasswordModalComponent implements OnInit {
     @Input() user: any;
     @Output() passEntry: EventEmitter<any> = new EventEmitter();
 
-    showPassword = false;
-    showConfirmPassword = false;
+    submitting = false;
+    /** Why the last attempt was refused; shown in the dialog, which stays open */
+    errorMessage = '';
 
     form = this.formBuilder.group(
         {
@@ -70,16 +77,10 @@ export class ChangePasswordModalComponent implements OnInit {
     ngOnInit() {
     }
 
-    togglePassword() {
-        this.showPassword = !this.showPassword;
-    }
-
-    toggleConfirmPassword() {
-        this.showConfirmPassword = !this.showConfirmPassword;
-    }
-
     async onSubmit() {
-        if (this.form.invalid) return;
+        if (this.form.invalid || this.submitting) return;
+        this.submitting = true;
+        this.errorMessage = '';
         try {
             const data = this.form.value;
             let updatedUser = await this.userService.changeUserPassword(
@@ -94,12 +95,10 @@ export class ChangePasswordModalComponent implements OnInit {
             });
             this.passEntry.emit(updatedUser);
             this.activeModal.close(updatedUser);
-        } catch (e: any) {
-            this.messageService.add({
-                severity: 'error',
-                summary: 'Error',
-                detail: e.error?.message || 'Password update failed',
-            });
+        } catch (e) {
+            this.errorMessage = errorMessage(e, 'The password could not be changed.');
+        } finally {
+            this.submitting = false;
         }
     }
 

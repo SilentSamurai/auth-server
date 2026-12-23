@@ -1,6 +1,7 @@
 import {Component, Input, OnInit} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {Client, ClientService, UpdateClientRequest} from '../../../_services/client.service';
+import {errorMessage} from '../../error-message';
 
 @Component({
     selector: 'app-edit-client-admin',
@@ -8,9 +9,6 @@ import {Client, ClientService, UpdateClientRequest} from '../../../_services/cli
         <app-standard-dialog title="Edit Client" subtitle="Update client configuration">
             <app-dialog-tab name="Client Details">
                 <form (ngSubmit)="onSubmit()">
-                    <div class="alert alert-danger" *ngIf="errorMessage">
-                        {{ errorMessage }}
-                    </div>
                     <div class="mb-3">
                         <label for="name" class="form-label">Name</label>
                         <input type="text" class="form-control" id="name" [(ngModel)]="form.name" name="name" required>
@@ -49,7 +47,11 @@ import {Client, ClientService, UpdateClientRequest} from '../../../_services/cli
             </app-dialog-tab>
 
             <app-dialog-footer>
-                <button type="button" class="btn btn-primary" (click)="onSubmit()">Update</button>
+                <div *ngIf="errorMessage" class="alert alert-danger w-100 mb-0" role="alert">
+                    {{ errorMessage }}
+                </div>
+                <button type="button" class="btn btn-primary" (click)="onSubmit()" [disabled]="submitting">Update
+                </button>
                 <button type="button" class="btn btn-secondary" (click)="activeModal.dismiss()">Cancel</button>
             </app-dialog-footer>
         </app-standard-dialog>
@@ -66,6 +68,8 @@ export class EditClientAdminComponent implements OnInit {
         allowRefreshToken: true,
         idTokenSignedResponseAlg: 'RS256',
     };
+    submitting = false;
+    /** Why the last attempt was refused; shown in the dialog, which stays open */
     errorMessage = '';
 
     constructor(
@@ -92,13 +96,17 @@ export class EditClientAdminComponent implements OnInit {
     }
 
     async onSubmit() {
-        try {
-            this.errorMessage = '';
-            if (!this.form.name.trim()) {
-                this.errorMessage = 'Client name is required.';
-                return;
-            }
+        if (this.submitting) {
+            return;
+        }
+        this.errorMessage = '';
+        if (!this.form.name.trim()) {
+            this.errorMessage = 'Client name is required.';
+            return;
+        }
 
+        this.submitting = true;
+        try {
             const body: UpdateClientRequest = {};
             if (this.form.name.trim() !== this.client.name) body.name = this.form.name.trim();
             const parsedUris = this.form.redirectUris.split(',').map(u => u.trim()).filter(u => u.length > 0);
@@ -116,8 +124,10 @@ export class EditClientAdminComponent implements OnInit {
 
             const updated = await this.clientService.updateClient(this.client.clientId, body);
             this.activeModal.close(updated);
-        } catch (error: any) {
-            this.errorMessage = error?.error?.message || error?.message || 'Failed to update client.';
+        } catch (e) {
+            this.errorMessage = errorMessage(e, 'The client could not be updated.');
+        } finally {
+            this.submitting = false;
         }
     }
 }

@@ -2,6 +2,7 @@ import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {MessageService} from 'primeng/api';
 import {AdminTenantService} from '../../../_services/admin-tenant.service';
+import {errorMessage} from '../../error-message';
 
 @Component({
     selector: 'app-add-member-admin',
@@ -36,10 +37,14 @@ import {AdminTenantService} from '../../../_services/admin-tenant.service';
                 </form>
             </app-dialog-tab>
             <app-dialog-footer>
+                <div *ngIf="errorMessage" class="alert alert-danger w-100 mb-0" role="alert">
+                    {{ errorMessage }}
+                </div>
                 <button
                     class="btn btn-primary"
                     type="submit"
                     id="ADD_TENANT_MEMBER_BTN"
+                    [disabled]="submitting"
                     (click)="addMemberForm.onSubmit($event)"
                 >
                     Add Member
@@ -52,6 +57,10 @@ import {AdminTenantService} from '../../../_services/admin-tenant.service';
 export class AddMemberAdminComponent implements OnInit {
     @Input() readonly tenant: any;
     @Output() passEntry: EventEmitter<any> = new EventEmitter();
+
+    submitting = false;
+    /** Why the last attempt was refused; shown in the dialog, which stays open */
+    errorMessage = '';
 
     form = {
         email: '',
@@ -68,6 +77,9 @@ export class AddMemberAdminComponent implements OnInit {
     }
 
     async onSubmit() {
+        if (this.submitting) return;
+        this.submitting = true;
+        this.errorMessage = '';
         try {
             const result = await this.adminTenantService.addMember(
                 this.tenant.id,
@@ -81,11 +93,9 @@ export class AddMemberAdminComponent implements OnInit {
             this.passEntry.emit(result);
             this.activeModal.close(result);
         } catch (e) {
-            this.messageService.add({
-                severity: 'error',
-                summary: 'Error',
-                detail: 'Failed to add member',
-            });
+            this.errorMessage = errorMessage(e, 'The member could not be added.');
+        } finally {
+            this.submitting = false;
         }
     }
 }

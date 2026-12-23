@@ -2,6 +2,7 @@ import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {MessageService} from 'primeng/api';
 import {AdminTenantService} from '../../../_services/admin-tenant.service';
+import {errorMessage} from '../../error-message';
 
 @Component({
     selector: 'app-add-role-admin',
@@ -36,11 +37,15 @@ import {AdminTenantService} from '../../../_services/admin-tenant.service';
                 </form>
             </app-dialog-tab>
             <app-dialog-footer>
+                <div *ngIf="errorMessage" class="alert alert-danger w-100 mb-0" role="alert">
+                    {{ errorMessage }}
+                </div>
                 <button
                     class="btn btn-primary"
                     type="submit"
                     (click)="addRoleForm.onSubmit($event)"
                     id="ADD_TENANT_ROLE_BTN"
+                    [disabled]="submitting"
                 >
                     Create
                 </button>
@@ -52,6 +57,10 @@ import {AdminTenantService} from '../../../_services/admin-tenant.service';
 export class AddRoleAdminComponent implements OnInit {
     @Input() readonly tenant: any;
     @Output() passEntry: EventEmitter<any> = new EventEmitter();
+
+    submitting = false;
+    /** Why the last attempt was refused; shown in the dialog, which stays open */
+    errorMessage = '';
 
     form = {
         name: '',
@@ -68,6 +77,9 @@ export class AddRoleAdminComponent implements OnInit {
     }
 
     async onSubmit() {
+        if (this.submitting) return;
+        this.submitting = true;
+        this.errorMessage = '';
         try {
             const result = await this.adminTenantService.createRole(
                 this.tenant.id,
@@ -81,12 +93,9 @@ export class AddRoleAdminComponent implements OnInit {
             this.passEntry.emit(result);
             this.activeModal.close(result);
         } catch (e) {
-            console.error(e);
-            this.messageService.add({
-                severity: 'error',
-                summary: 'Error',
-                detail: 'Failed to add role',
-            });
+            this.errorMessage = errorMessage(e, 'The role could not be created. The tenant may already have a role with this name.');
+        } finally {
+            this.submitting = false;
         }
     }
 }

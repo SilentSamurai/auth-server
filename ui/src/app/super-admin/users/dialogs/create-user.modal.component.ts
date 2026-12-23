@@ -3,6 +3,7 @@ import {UserService} from '../../../_services/user.service';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {MessageService} from 'primeng/api';
 import {UntypedFormBuilder, UntypedFormGroup, Validators} from '@angular/forms';
+import {errorMessage} from '../../error-message';
 
 @Component({
     selector: 'create-user-modal',
@@ -43,11 +44,14 @@ import {UntypedFormBuilder, UntypedFormGroup, Validators} from '@angular/forms';
                 </form>
             </app-dialog-tab>
             <app-dialog-footer>
+                <div *ngIf="errorMessage" class="alert alert-danger w-100 mb-0" role="alert">
+                    {{ errorMessage }}
+                </div>
                 <button
                     class="btn btn-primary"
                     type="submit"
                     id="CREATE_USER_SUBMIT_BTN"
-                    [disabled]="form.invalid"
+                    [disabled]="form.invalid || submitting"
                     (click)="onSubmit()"
                 >
                     Create
@@ -59,6 +63,10 @@ import {UntypedFormBuilder, UntypedFormGroup, Validators} from '@angular/forms';
 })
 export class CreateUserModalComponent implements OnInit {
     @Output() passEntry: EventEmitter<any> = new EventEmitter();
+
+    submitting = false;
+    /** Why the last attempt was refused; shown in the dialog, which stays open */
+    errorMessage = '';
 
     form = this.formBuilder.group(
         {
@@ -84,7 +92,10 @@ export class CreateUserModalComponent implements OnInit {
     }
 
     async onSubmit() {
-        let data = this.form.value;
+        if (this.submitting) return;
+        this.submitting = true;
+        this.errorMessage = '';
+        const data = this.form.value;
         try {
             let createdUser = await this.userService.createUser(
                 data.name,
@@ -98,13 +109,10 @@ export class CreateUserModalComponent implements OnInit {
             });
             this.passEntry.emit(createdUser);
             this.activeModal.close(createdUser);
-        } catch (e: any) {
-            console.error(e);
-            this.messageService.add({
-                severity: 'error',
-                summary: 'Error',
-                detail: e.error?.message || 'User creation failed',
-            });
+        } catch (e) {
+            this.errorMessage = errorMessage(e, 'The user could not be created.');
+        } finally {
+            this.submitting = false;
         }
     }
 
