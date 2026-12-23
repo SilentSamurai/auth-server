@@ -131,7 +131,11 @@ Creates a new tenant-local role.
 
 | Parameter | Description                            |
 |-----------|----------------------------------------|
-| `name`    | Name for the new role (max 20 chars). It cannot contain `:` or be a built-in role name (`SUPER_ADMIN`, `TENANT_ADMIN`, `TENANT_VIEWER`) |
+| `name`    | Name for the new role (max 20 chars), percent-encoded |
+
+A name may contain characters such as `#`, `?` or `/` if they are percent-encoded (`Ops#2` is `Ops%232`). The names `.`
+and `..` are refused, because an address can't carry them. A name also cannot contain `:` or be a built-in role name
+(`SUPER_ADMIN`, `TENANT_ADMIN`, `TENANT_VIEWER`).
 
 **Response**
 
@@ -139,11 +143,12 @@ Returns the created role object.
 
 **Error Responses**
 
-| Status | Description                     |
-|--------|---------------------------------|
-| `400`  | Role name invalid or in use     |
-| `401`  | Missing or invalid access token |
-| `403`  | Insufficient permissions        |
+| Status | Description                          |
+|--------|--------------------------------------|
+| `400`  | Role name invalid                    |
+| `401`  | Missing or invalid access token      |
+| `403`  | Insufficient permissions             |
+| `409`  | A role with this name already exists |
 
 ---
 
@@ -162,7 +167,7 @@ still assigned to members.
 
 | Parameter | Description                        |
 |-----------|------------------------------------|
-| `name`    | Name of the role to delete         |
+| `name`    | Name of the role to delete, percent-encoded |
 
 **Response**
 
@@ -233,8 +238,8 @@ Updates a role's name, description, or app association.
 
 | Parameter     | Required | Type   | Description                                              |
 |---------------|----------|--------|----------------------------------------------------------|
-| `name`        | No       | string | New name for the role, with the same limits as for a new role |
-| `description` | No       | string | New description                                          |
+| `name`        | No       | string | New name for the role, with the same limits as for a new role; built-in roles keep their names |
+| `description` | No       | string | New description; an empty string clears it               |
 | `appId`       | No       | string\|null | App UUID for app-owned roles; `null` for tenant-local. The app must belong to the role's tenant |
 
 **Response**
@@ -243,9 +248,10 @@ Returns the updated role object.
 
 **Error Responses**
 
-| Status | Description                     |
-|--------|---------------------------------|
-| `400`  | Invalid name or description     |
-| `401`  | Missing or invalid access token |
-| `403`  | Insufficient permissions        |
-| `404`  | Role not found                  |
+| Status | Description                              |
+|--------|------------------------------------------|
+| `400`  | Invalid name, or a built-in role renamed |
+| `401`  | Missing or invalid access token          |
+| `403`  | Insufficient permissions                 |
+| `404`  | Role not found                           |
+| `409`  | A role with this name already exists     |

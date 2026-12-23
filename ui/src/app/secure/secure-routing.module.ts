@@ -11,30 +11,35 @@ import {TenantAccessAuthGuard} from '../shared/tenant-auth-guard.service';
 
 // Loaded on demand from app-routing.module.ts, which also puts UserAuthGuard in front of all of these
 const routes: Routes = [
-    {path: 'home', component: HomeComponent, canActivate: []},
+    {path: 'home', title: 'Home | My Identity', component: HomeComponent, canActivate: []},
 
     {
         path: 'TN02/:tenantId',
+        title: 'Tenant | My Identity',
         component: TN02Component,
         canActivate: [TenantAccessAuthGuard],
     },
     {
         path: 'TNRL01/:tenantId/:userId',
+        title: 'Member roles | My Identity',
         component: TNRL01Component,
         canActivate: [TenantAccessAuthGuard],
     },
     {
         path: 'RL02/:tenantId/:roleId',
+        title: 'Role | My Identity',
         component: RL02Component,
         canActivate: [TenantAccessAuthGuard],
     },
     {
         path: 'CL02/:tenantId/:clientId',
+        title: 'Client | My Identity',
         component: CL02Component,
         canActivate: [TenantAccessAuthGuard],
     },
     {
         path: 'GP02/:tenantId/:groupId',
+        title: 'Group | My Identity',
         component: GP02Component,
         canActivate: [TenantAccessAuthGuard],
     },

@@ -41,6 +41,7 @@ import {PermissionService} from '../../_services/permission.service';
             .tile {
                 background: var(--bs-card-bg);
                 border-radius: 8px;
+                max-width: 100%;
                 padding: 20px;
                 margin-bottom: 20px;
                 box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);

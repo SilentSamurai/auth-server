@@ -437,7 +437,7 @@ Adds users to a tenant by email address. Shadow accounts are created if the emai
 
 | Parameter | Required | Type     | Description                             |
 |-----------|----------|----------|-----------------------------------------|
-| `emails`  | Yes      | string[] | Emails to add (max 128 chars each)      |
+| `emails`  | Yes      | string[] | Valid email addresses to add (max 128 chars each); if one is invalid, nobody is added |
 
 **Response**
 

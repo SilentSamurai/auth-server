@@ -32,7 +32,11 @@ which tenant you are operating on.
 | `TENANT_ADMIN`  | Can list, add, and remove members; can read and update member roles         |
 | `TENANT_VIEWER` | Can list members and read member roles; cannot add, remove, or update roles |
 
-> **Note:** A `TENANT_ADMIN` cannot remove themselves from the tenant.
+> **Note:** A `TENANT_ADMIN` cannot remove themselves from the tenant. The `SUPER_ADMIN` role can be given and taken by
+> super admins only, also through a group.
+
+These endpoints reach members of the token's tenant only. A user who is not a member is answered with `404`
+`user is not a member of this tenant`, whether or not an account with that ID exists.
 
 ---
 
@@ -133,7 +137,7 @@ Requires the `TENANT_ADMIN` role.
 
 | Parameter | Required | Description                                                     |
 |-----------|----------|-----------------------------------------------------------------|
-| `emails`  | Yes      | Array of email addresses to add as members (max 128 chars each) |
+| `emails`  | Yes      | Array of valid email addresses to add as members (at least one, max 128 chars each). If one is invalid, nobody is added. |
 
 **Response**
 
@@ -178,7 +182,7 @@ DELETE /api/tenant/my/members/delete
 `protected`  `application/json`
 
 Removes one or more users from the tenant by email address. The user accounts are not deleted — they are only unlinked
-from the tenant. Requires the `TENANT_ADMIN` role.
+from the tenant. Their roles and group memberships in the tenant end with it. Requires the `TENANT_ADMIN` role.
 
 > **Note:** A tenant admin cannot remove themselves from the tenant.
 
@@ -243,6 +247,8 @@ Returns details for a specific member of the tenant, including their assigned ro
 {
     "tenantId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
     "userId": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
+    "email": "bob@example.com",
+    "name": "Bob Jones",
     "roles": [
         {
             "id": "r1b2c3d4-e5f6-7890-abcd-ef1234567890",
@@ -259,6 +265,8 @@ Returns details for a specific member of the tenant, including their assigned ro
 |------------|--------|-----------------------------------------------|
 | `tenantId` | string | UUID of the tenant                            |
 | `userId`   | string | UUID of the user                              |
+| `email`    | string | Email address of the user                     |
+| `name`     | string | Display name of the user                      |
 | `roles`    | array  | Roles assigned to this user within the tenant |
 
 **Error Responses**
@@ -331,7 +339,8 @@ PUT /api/tenant/my/member/{userId}/roles
 `protected`  `application/json`
 
 Replaces the full set of roles for a member. Any roles currently assigned to the user that are not included in the
-request body will be removed. Requires the `TENANT_ADMIN` role.
+request body will be removed. A role the member has through a group can't be left out: remove the member from the group
+instead. Requires the `TENANT_ADMIN` role.
 
 **Path Parameters**
 
@@ -460,7 +469,8 @@ DELETE /api/tenant/my/member/{userId}/roles/remove
 
 `protected`  `application/json`
 
-Removes one or more roles from a member without affecting their other roles. Requires the `TENANT_ADMIN` role.
+Removes one or more roles from a member without affecting their other roles. A role the member has through a group is
+refused with `400`: remove the member from the group instead. Requires the `TENANT_ADMIN` role.
 
 **Path Parameters**
 

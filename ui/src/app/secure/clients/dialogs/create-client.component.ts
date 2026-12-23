@@ -1,6 +1,7 @@
 import {Component, OnInit} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ClientService, CreateClientRequest} from '../../../_services/client.service';
+import {serverMessage} from '../../server-message';
 
 @Component({
     selector: 'app-create-client',
@@ -75,8 +76,8 @@ import {ClientService, CreateClientRequest} from '../../../_services/client.serv
             </app-dialog-tab>
 
             <app-dialog-footer>
-                <button type="button" class="btn btn-primary" (click)="onSubmit()">Create</button>
-                <button type="button" class="btn btn-secondary" (click)="activeModal.close()">Cancel</button>
+                <button type="button" class="btn btn-primary" (click)="onSubmit()" [disabled]="saving">Create</button>
+                <button type="button" class="btn btn-secondary" (click)="activeModal.dismiss()">Cancel</button>
             </app-dialog-footer>
         </app-standard-dialog>
     `
@@ -98,6 +99,7 @@ export class CreateClientComponent implements OnInit {
     allowRefreshToken: boolean = true;
     idTokenSignedResponseAlg: string = 'RS256';
 
+    saving = false;
     errorMessage: string = '';
 
     constructor(
@@ -107,7 +109,6 @@ export class CreateClientComponent implements OnInit {
     }
 
     ngOnInit() {
-        console.log('CreateClientComponent initialized with tenantId:', this.tenantId);
     }
 
     /** Algorithms the tenant has signing keys for: RS256 and its own signing algorithm */
@@ -117,6 +118,9 @@ export class CreateClientComponent implements OnInit {
     }
 
     async onSubmit() {
+        if (this.saving) {
+            return;
+        }
         try {
             this.errorMessage = '';
 
@@ -150,11 +154,14 @@ export class CreateClientComponent implements OnInit {
                 idTokenSignedResponseAlg: this.idTokenSignedResponseAlg,
             };
 
+            this.saving = true;
             const response = await this.clientService.createClient(this.tenantId, body);
             this.activeModal.close({client: response.client, clientSecret: response.clientSecret});
         } catch (error: any) {
             console.error('Error creating client:', error);
-            this.errorMessage = error?.error?.message || error?.message || 'An error occurred while creating the client.';
+            this.errorMessage = serverMessage(error, 'Could not create the client.');
+        } finally {
+            this.saving = false;
         }
     }
 }

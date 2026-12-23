@@ -1,12 +1,15 @@
 import {Component, OnInit} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
+import {MessageService} from 'primeng/api';
 import {AppService} from '../../../_services/app.service';
+import {serverMessage} from '../../server-message';
 
 @Component({
     selector: 'app-create-app',
     template: `
         <app-standard-dialog title="Create App" subtitle="Add a new application to your tenant">
             <app-dialog-tab name="App Details">
+                <div *ngIf="errorMessage" class="alert alert-danger" role="alert">{{ errorMessage }}</div>
                 <form (ngSubmit)="onSubmit()" *ngIf="!createdApp">
                     <div class="mb-3">
                         <label for="name" class="form-label">Name</label>
@@ -68,7 +71,8 @@ import {AppService} from '../../../_services/app.service';
             </app-dialog-tab>
 
             <app-dialog-footer>
-                <button type="button" class="btn btn-primary" (click)="onSubmit()" *ngIf="!createdApp">Create</button>
+                <button type="button" class="btn btn-primary" (click)="onSubmit()" [disabled]="saving"
+                        *ngIf="!createdApp">Create</button>
                 <button type="button" class="btn btn-primary" (click)="close()" *ngIf="createdApp">Done</button>
                 <button type="button" class="btn btn-secondary"
                         (click)="activeModal.close()">{{ createdApp ? 'Cancel' : 'Cancel' }}
@@ -83,26 +87,38 @@ export class CreateAppComponent implements OnInit {
     };
     tenantId?: string = undefined;
     createdApp: any = null;
+    saving = false;
+    errorMessage = '';
 
     constructor(
         public activeModal: NgbActiveModal,
         private appService: AppService,
+        private messageService: MessageService,
     ) {
     }
 
     ngOnInit() {
     }
 
-    copyToClipboard(text: string) {
-        navigator.clipboard.writeText(text);
+    async copyToClipboard(text: string) {
+        try {
+            await navigator.clipboard.writeText(text);
+        } catch (e) {
+            this.messageService.add({severity: 'error', summary: 'Error', detail: 'Copy not supported'});
+        }
     }
 
     async onSubmit() {
+        if (this.saving) {
+            return;
+        }
+        this.errorMessage = '';
+        if (!this.tenantId) {
+            this.errorMessage = 'The tenant is not loaded. Please reload the page.';
+            return;
+        }
+        this.saving = true;
         try {
-            if (!this.tenantId) {
-                return;
-            }
-
             const result = await this.appService.createApp(
                 this.tenantId,
                 this.app.name,
@@ -115,7 +131,9 @@ export class CreateAppComponent implements OnInit {
             this.createdApp = result;
         } catch (error) {
             console.error('Error creating app:', error);
-            this.activeModal.dismiss();
+            this.errorMessage = serverMessage(error, 'Could not create the app.');
+        } finally {
+            this.saving = false;
         }
     }
 

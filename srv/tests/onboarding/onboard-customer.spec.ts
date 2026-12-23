@@ -364,6 +364,16 @@ describe('Onboard Customer Endpoint', () => {
             expect(response.status).toBe(404);
         });
 
+        it('should return 400 for a domain that is not a host name', async () => {
+            const response = await onboardRequest(appId, {
+                tenantName: 'Invalid Domain Tenant',
+                tenantDomain: `not a domain ${uuid()}`,
+            }, ownerTechnicalToken);
+
+            expect(response.status).toBe(400);
+            expect(response.body.message).toContain('valid host name');
+        });
+
         it('should return 409 for duplicate tenant domain when creating via different app (Req 4 — domain conflict)', async () => {
             // First, onboard a tenant with a specific domain
             const conflictDomain = `conflict-${uuid()}.test`;

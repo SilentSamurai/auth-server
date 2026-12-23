@@ -1,6 +1,7 @@
 import {Component, Input} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {AppService} from '../../../_services/app.service';
+import {serverMessage} from '../../server-message';
 
 interface WebhookResult {
     url: string;
@@ -149,7 +150,7 @@ export class TestWebhookComponent {
         try {
             this.result = await this.appService.testWebhook(this.app.id);
         } catch (e: any) {
-            this.error = e?.error?.message || e?.message || 'Unexpected error running webhook test.';
+            this.error = serverMessage(e, 'Unexpected error running webhook test.');
         } finally {
             this.loading = false;
         }

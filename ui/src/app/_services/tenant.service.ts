@@ -127,7 +127,7 @@ export class TenantService {
     async createRole(name: string) {
         return lastValueFrom(
             this.http.post(
-                `${API_URL}/tenant/my/role/${name}`,
+                `${API_URL}/tenant/my/role/${encodeURIComponent(name)}`,
                 {},
                 this.getHttpOptions(),
             ),
@@ -147,7 +147,7 @@ export class TenantService {
     async deleteRole(name: string) {
         return lastValueFrom(
             this.http.delete(
-                `${API_URL}/tenant/my/role/${name}`,
+                `${API_URL}/tenant/my/role/${encodeURIComponent(name)}`,
                 this.getHttpOptions(),
             ),
         );

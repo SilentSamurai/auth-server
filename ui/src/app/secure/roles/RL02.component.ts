@@ -13,12 +13,17 @@ import {UpdateRoleModalComponent} from './update-role-modal.component';
 import {ModalResult, ModalService} from '../../component/dialogs/modal.service';
 import {StaticSource} from "../../component/model/StaticSource";
 import {AppService} from '../../_services/app.service';
+import {serverMessage} from '../server-message';
 
 @Component({
     selector: 'app-RL02',
     template: `
         <secure-nav-bar></secure-nav-bar>
-        <app-object-page *ngIf="!loading">
+        <div *ngIf="loadError" class="container mt-4">
+            <div class="alert alert-danger" role="alert">{{ loadError }}</div>
+            <a [routerLink]="['/TN02', tenantId]" fragment="ROLES">Back to the roles</a>
+        </div>
+        <app-object-page *ngIf="!loading && !loadError">
             <app-op-title>
                 {{ role.name }}
             </app-op-title>
@@ -28,12 +33,17 @@ import {AppService} from '../../_services/app.service';
             <app-op-actions>
                 <button
                     (click)="onUpdateRole()"
+                    [disabled]="!isTenantAdmin"
                     class="btn btn-primary btn-sm me-2"
                 >
                     Update
                 </button>
 
-                <button (click)="onDeleteRole()" class="btn btn-danger btn-sm">
+                <button
+                    (click)="onDeleteRole()"
+                    [disabled]="!isTenantAdmin || !role.removable"
+                    class="btn btn-danger btn-sm"
+                >
                     Delete
                 </button>
             </app-op-actions>
@@ -64,6 +74,7 @@ import {AppService} from '../../_services/app.service';
                             <app-value-help-button
                                 classStyle="btn-sm btn-primary ms-2"
                                 [dataSource]="appsDM"
+                                [disabled]="!isTenantAdmin"
                                 [multi]="false"
                                 [selection]="role.app ? [role.app] : []"
                                 name="Select App"
@@ -96,7 +107,8 @@ import {AppService} from '../../_services/app.service';
                             <app-table-actions>
                                 <app-value-help-button
                                     classStyle="btn-sm btn-primary"
-                                    [dataSource]="usersDM"
+                                    [dataSource]="membersDM"
+                                    [disabled]="!isTenantAdmin"
                                     [multi]="true"
                                     [selection]="users"
                                     name="Select Users"
@@ -136,6 +148,7 @@ import {AppService} from '../../_services/app.service';
                                 <td>
                                     <button
                                         (click)="onUserRemove(user)"
+                                        [disabled]="!isTenantAdmin"
                                         class="btn btn-sm"
                                         type="button"
                                         aria-label="Remove user"
@@ -160,6 +173,7 @@ import {AppService} from '../../_services/app.service';
                             <app-table-actions>
                                 <button
                                     class="btn btn-sm btn-primary"
+                                    [disabled]="!isTenantAdmin"
                                     (click)="openCreatePolicyModal()"
                                 >
                                     New Policy
@@ -208,6 +222,7 @@ import {AppService} from '../../_services/app.service';
                                     </button>
                                     <button
                                         class="btn btn-sm btn-warning me-2"
+                                        [disabled]="!isTenantAdmin"
                                         (click)="
                                             openUpdatePolicyModal(policy.id)
                                         "
@@ -217,6 +232,7 @@ import {AppService} from '../../_services/app.service';
                                     </button>
                                     <button
                                         class="btn btn-sm btn-danger"
+                                        [disabled]="!isTenantAdmin"
                                         (click)="onPolicyRemove(policy)"
                                         aria-label="Delete policy"
                                     >
@@ -241,23 +257,21 @@ import {AppService} from '../../_services/app.service';
 })
 export class RL02Component implements OnInit {
     loading = true;
+    loadError = '';
+    isTenantAdmin = false;
     role: any;
     users: any[] = [];
     policies: any[] = [];
-    newPolicy = {
-        action: '',
-        subject: '',
-        effect: 'ALLOW',
-    };
     usersDM = new StaticSource(['id']);
+    membersDM = new StaticSource(['id']);
     policiesDM = new StaticSource(['id']);
     appsDM = new StaticSource(['id']);
+    tenantId: string = '';
     private roleId: string = '';
-    private tenantId: string = '';
 
     constructor(
         private tenantService: TenantService,
-        private tokenStorageService: SessionService,
+        private sessionService: SessionService,
         private messageService: MessageService,
         private roleService: RoleService,
         private actRoute: ActivatedRoute,
@@ -271,24 +285,22 @@ export class RL02Component implements OnInit {
     }
 
     async ngOnInit() {
-        this.loading = true;
-
-        if (
-            !this.actRoute.snapshot.params.hasOwnProperty('roleId') ||
-            !this.actRoute.snapshot.params.hasOwnProperty('tenantId')
-        ) {
-            await this.router.navigate(['/RL01']);
-        }
-
         this.roleId = this.actRoute.snapshot.params['roleId'];
         this.tenantId = this.actRoute.snapshot.params['tenantId'];
+        this.isTenantAdmin = this.sessionService.isTenantAdmin();
 
-        await this.loadRoleAndUser();
-        await this.reloadPolicies();
-
-        this.authDefaultService.setTitle('RL02: ' + this.role.name);
-
-        this.loading = false;
+        try {
+            await this.loadRoleAndUser();
+            await this.reloadPolicies();
+            this.authDefaultService.setTitle('RL02: ' + this.role.name);
+        } catch (e: any) {
+            console.error('Error loading role:', e);
+            this.loadError = e?.status === 404
+                ? 'Role not found.'
+                : serverMessage(e, 'Could not load this role.');
+        } finally {
+            this.loading = false;
+        }
     }
 
     async onUpdateRole() {
@@ -312,68 +324,78 @@ export class RL02Component implements OnInit {
     }
 
     async onDeleteRole() {
-        await this.confirmationService.confirm({
-            message: 'Are you sure you want to proceed?',
+        const deleted = await this.confirmationService.confirm({
+            message: `Are you sure you want to delete the role ${this.role.name}?`,
             accept: async () => {
-                await this.tenantService.deleteRole(
-                    this.role.name,
-                );
-                this.messageService.add({
-                    severity: 'info',
-                    summary: 'Successful',
-                    detail: 'Group removed',
-                });
-                await this.router.navigate(['/RL01']);
+                try {
+                    await this.tenantService.deleteRole(this.role.name);
+                    this.messageService.add({
+                        severity: 'success',
+                        summary: 'Successful',
+                        detail: `Role ${this.role.name} deleted`,
+                    });
+                    return true;
+                } catch (e) {
+                    this.messageService.add({
+                        severity: 'error',
+                        summary: 'Role Deletion Failed',
+                        detail: serverMessage(e, 'The role was not deleted.'),
+                    });
+                }
+                return null;
             },
         });
+        if (deleted) {
+            await this.router.navigate(['/TN02', this.tenantId], {fragment: 'ROLES'});
+        }
     }
 
     async loadRoleAndUser() {
-        try {
-            let response = await this.roleService.getRoleDetails(
-                this.tenantId,
-                this.roleId,
-            );
-            this.role = response.role;
-            this.users = response.users;
-            this.usersDM.setData(this.users);
-        } catch (e: any) {
-            console.error('Error reloading users:', e);
-            this.messageService.add({
-                severity: 'error',
-                summary: 'Failed',
-                detail: 'Could not load users',
-            });
-        }
+        const response = await this.roleService.getRoleDetails(
+            this.tenantId,
+            this.roleId,
+        );
+        this.role = response.role;
+        this.users = response.users;
+        this.usersDM.setData(this.users);
     }
 
     async onUserRemove(user: any) {
         await this.confirmationService.confirm({
-            message: 'Are you sure you want to proceed?',
+            message: `Are you sure you want to take the role ${this.role.name} away from ${user.email}?`,
             accept: async () => {
-                await this.tenantService.removeRolesFromMember(
-                    [this.role],
-                    user.id,
-                );
-                this.messageService.add({
-                    severity: 'info',
-                    summary: 'Successful',
-                    detail: 'User removed',
-                });
+                try {
+                    await this.tenantService.removeRolesFromMember(
+                        [this.role],
+                        user.id,
+                    );
+                    this.messageService.add({
+                        severity: 'success',
+                        summary: 'Successful',
+                        detail: `${user.email} removed`,
+                    });
+                    await this.loadRoleAndUser();
+                } catch (e) {
+                    this.messageService.add({
+                        severity: 'error',
+                        summary: 'Failed',
+                        detail: serverMessage(e, 'Could not remove the user.'),
+                    });
+                }
+                return null;
             },
         });
-        await this.ngOnInit();
     }
 
     async onUserVhOpen() {
         try {
             const members = await this.tenantService.getMembers();
-            this.usersDM.setData(members);
+            this.membersDM.setData(members);
         } catch (e) {
             this.messageService.add({
                 severity: 'error',
                 summary: 'Member Load Failed',
-                detail: 'Could not load member',
+                detail: serverMessage(e, 'Could not load the members.'),
             });
         }
     }
@@ -381,24 +403,22 @@ export class RL02Component implements OnInit {
     async onUserVhClose(valueHelpResult: ValueHelpResult): Promise<void> {
         if (valueHelpResult.closeType === CloseType.Confirm) {
             try {
-                const selectedUser = valueHelpResult.selection;
-                for (let user of selectedUser) {
+                // The dialog also returns the users who already have the role
+                const newUsers = valueHelpResult.selection.filter(
+                    (selected) => !this.users.some((user) => user.id === selected.id),
+                );
+                for (let user of newUsers) {
                     await this.tenantService.addRolesToMember(
                         [this.role],
                         user.id,
                     );
                 }
-                const response = await this.roleService.getRoleDetails(
-                    this.tenantId,
-                    this.roleId,
-                );
-                this.users = response.users;
-                this.usersDM.setData(this.users);
+                await this.loadRoleAndUser();
             } catch (e) {
                 this.messageService.add({
                     severity: 'error',
-                    summary: 'Refresh Failed',
-                    detail: 'Could not update user list',
+                    summary: 'Failed',
+                    detail: serverMessage(e, 'Could not assign the users.'),
                 });
             }
         }
@@ -457,7 +477,7 @@ export class RL02Component implements OnInit {
                     this.messageService.add({
                         severity: 'error',
                         summary: 'Failed to delete policy',
-                        detail: err.message,
+                        detail: serverMessage(err, 'The policy was not deleted.'),
                     });
                 }
             },
@@ -500,7 +520,7 @@ export class RL02Component implements OnInit {
             this.messageService.add({
                 severity: 'error',
                 summary: 'App Load Failed',
-                detail: 'Could not load apps',
+                detail: serverMessage(e, 'Could not load the apps.'),
             });
         }
     }
@@ -527,8 +547,8 @@ export class RL02Component implements OnInit {
             } catch (e) {
                 this.messageService.add({
                     severity: 'error',
-                    summary: 'Refresh Failed',
-                    detail: 'Could not update role details',
+                    summary: 'Failed',
+                    detail: serverMessage(e, 'Could not assign the app.'),
                 });
             }
         }

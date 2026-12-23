@@ -1,6 +1,7 @@
 import {Component, Input, OnInit} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {Client, ClientService, UpdateClientRequest} from '../../../_services/client.service';
+import {serverMessage} from '../../server-message';
 
 @Component({
     selector: 'app-edit-client',
@@ -49,7 +50,7 @@ import {Client, ClientService, UpdateClientRequest} from '../../../_services/cli
             </app-dialog-tab>
 
             <app-dialog-footer>
-                <button type="button" class="btn btn-primary" (click)="onSubmit()">Update</button>
+                <button type="button" class="btn btn-primary" (click)="onSubmit()" [disabled]="saving">Update</button>
                 <button type="button" class="btn btn-secondary" (click)="activeModal.dismiss()">Cancel</button>
             </app-dialog-footer>
         </app-standard-dialog>
@@ -66,6 +67,7 @@ export class EditClientComponent implements OnInit {
         allowRefreshToken: true,
         idTokenSignedResponseAlg: 'RS256',
     };
+    saving = false;
     errorMessage = '';
 
     constructor(
@@ -92,6 +94,9 @@ export class EditClientComponent implements OnInit {
     }
 
     async onSubmit() {
+        if (this.saving) {
+            return;
+        }
         try {
             this.errorMessage = '';
             if (!this.form.name.trim()) {
@@ -114,10 +119,13 @@ export class EditClientComponent implements OnInit {
                 return;
             }
 
+            this.saving = true;
             const updated = await this.clientService.updateClient(this.client.clientId, body);
             this.activeModal.close(updated);
         } catch (error: any) {
-            this.errorMessage = error?.error?.message || error?.message || 'Failed to update client.';
+            this.errorMessage = serverMessage(error, 'Could not update the client.');
+        } finally {
+            this.saving = false;
         }
     }
 }

@@ -1,4 +1,4 @@
-import {BadRequestException, Injectable} from "@nestjs/common";
+import {BadRequestException, ConflictException, Injectable, NotFoundException} from "@nestjs/common";
 import {Environment} from "../config/environment.service";
 import {UsersService} from "./users.service";
 import {InjectRepository} from "@nestjs/typeorm";
@@ -11,6 +11,7 @@ import {RoleService} from "./role.service";
 import {User} from "../entity/user.entity";
 import {Role} from "../entity/role.entity";
 import {TenantService} from "./tenant.service";
+import {SecurityService} from "../casl/security.service";
 import {Action} from "../casl/actions.enum";
 import {SubjectEnum} from "../entity/subjectEnum";
 import {Permission} from "../auth/auth.decorator";
@@ -22,6 +23,7 @@ export class GroupService {
         private readonly usersService: UsersService,
         private readonly roleService: RoleService,
         private readonly tenantService: TenantService,
+        private readonly securityService: SecurityService,
         @InjectRepository(Group) private groupRepository: Repository<Group>,
         @InjectRepository(GroupUser)
         private groupUserRepository: Repository<GroupUser>,
@@ -40,6 +42,9 @@ export class GroupService {
             SubjectEnum.GROUP,
             {tenantId: tenant.id},
         );
+        if (await this.groupRepository.exists({where: {name, tenantId: tenant.id}})) {
+            throw new ConflictException(`A group named "${name}" already exists`);
+        }
         let group: Group = this.groupRepository.create({
             name: name,
             tenant: tenant,
@@ -247,10 +252,12 @@ export class GroupService {
         let groupUsers = await this.groupUserRepository.find({
             where: {groupId: group.id},
         });
+        // Reads accounts the caller can't, but only those already in this group
+        const memberPermission = this.securityService.createPermissionForMemberManagement(group.tenantId);
         let users = await Promise.all(
             groupUsers.map(
                 async (gu) =>
-                    await this.usersService.findById(permission, gu.userId),
+                    await this.usersService.findById(memberPermission, gu.userId),
             ),
         );
         return users;
@@ -288,6 +295,7 @@ export class GroupService {
                 tenantId: group.tenantId,
             },
         );
+        this.roleService.assertMayAssign(permission, roles);
 
         let oRole = [];
         let tenant = await this.tenantService.findById(
@@ -330,6 +338,7 @@ export class GroupService {
                 tenantId: group.tenantId,
             },
         );
+        this.roleService.assertMayAssign(permission, roles);
 
         let oRole = [];
         for (let role_name of roles) {
@@ -356,6 +365,21 @@ export class GroupService {
         }
     }
 
+    /**
+     * A member of the group's tenant. Someone with an account in another tenant is answered exactly like someone
+     * without an account.
+     */
+    private async findMember(permission: Permission, group: Group, email: string): Promise<User> {
+        const memberPermission = this.securityService.createPermissionForMemberManagement(group.tenantId);
+        if (await this.usersService.existByEmail(memberPermission, email)) {
+            const user = await this.usersService.findByEmail(memberPermission, email);
+            if (await this.tenantService.isMember(permission, group.tenantId, user)) {
+                return user;
+            }
+        }
+        throw new NotFoundException(`${email} is not a member of this tenant`);
+    }
+
     async addUser(permission: Permission, group: Group, users: string[]) {
         permission.isAuthorized(
             Action.Update,
@@ -365,9 +389,17 @@ export class GroupService {
             },
         );
 
-        let oUser = [];
+        let roles = await this.findGroupRoles(permission, group);
+        this.roleService.assertMayAssign(permission, roles);
+
+        // Only members of the tenant can join, and nobody is added if one of them isn't
+        const members: User[] = [];
         for (let email of users) {
-            let user = await this.usersService.findByEmail(permission, email);
+            members.push(await this.findMember(permission, group, email));
+        }
+
+        let oUser = [];
+        for (let user of members) {
             if (!(await this.isUserInGroup(permission, group, user))) {
                 let gu = this.groupUserRepository.create({
                     groupId: group.id,
@@ -378,7 +410,6 @@ export class GroupService {
                 oUser.push(user);
             }
         }
-        let roles = await this.findGroupRoles(permission, group);
         for (let user of oUser) {
             await this.roleService.addRoles(
                 permission,
@@ -399,16 +430,17 @@ export class GroupService {
             },
         );
 
+        let roles = await this.findGroupRoles(permission, group);
+        this.roleService.assertMayAssign(permission, roles);
+
         let oUser = [];
-        for (let email of users) {
-            let user = await this.usersService.findByEmail(permission, email);
-            if (await this.isUserInGroup(permission, group, user)) {
+        for (let user of await this.findGroupUsers(permission, group)) {
+            if (users.includes(user.email)) {
                 let gu = await this.findGroupUser(permission, group, user);
                 await this.groupUserRepository.remove(gu);
                 oUser.push(user);
             }
         }
-        let roles = await this.findGroupRoles(permission, group);
         for (let user of oUser) {
             await this.roleService.removeRoles(
                 permission,

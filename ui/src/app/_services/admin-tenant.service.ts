@@ -122,7 +122,7 @@ export class AdminTenantService {
     async createRole(tenantId: string, name: string) {
         return lastValueFrom(
             this.http.post(
-                `${API_URL}/admin/tenant/${tenantId}/role/${name}`,
+                `${API_URL}/admin/tenant/${tenantId}/role/${encodeURIComponent(name)}`,
                 {},
                 this.getHttpOptions(),
             ),
@@ -132,7 +132,7 @@ export class AdminTenantService {
     async deleteRole(tenantId: string, name: string) {
         return lastValueFrom(
             this.http.delete(
-                `${API_URL}/admin/tenant/${tenantId}/role/${name}`,
+                `${API_URL}/admin/tenant/${tenantId}/role/${encodeURIComponent(name)}`,
                 this.getHttpOptions(),
             ),
         );

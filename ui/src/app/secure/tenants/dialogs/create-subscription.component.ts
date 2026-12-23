@@ -5,12 +5,14 @@ import {MessageService} from 'primeng/api';
 import {SubscriptionService} from '../../../_services/subscription.service';
 import {StaticSource} from '../../../component/model/StaticSource';
 import {AfterModalInit} from "../../../component/dialogs/modal.service";
+import {serverMessage} from '../../server-message';
 
 @Component({
     selector: 'app-create-subscription',
     template: `
         <app-standard-dialog title="Subscribe an App" subtitle="Select an app to subscribe">
             <app-dialog-tab name="Select App" *ngIf="!selectedApp">
+                <div *ngIf="errorMessage" class="alert alert-danger" role="alert">{{ errorMessage }}</div>
                 <div class="mb-3">
                     <app-table title="Available Apps" [dataSource]="availableAppsDataModel" multi="false">
                         <app-table-col label="Name" name="name"></app-table-col>
@@ -34,20 +36,15 @@ import {AfterModalInit} from "../../../component/dialogs/modal.service";
                 </div>
             </app-dialog-tab>
 
-            <app-dialog-tab name="Configure Subscription" *ngIf="selectedApp">
+            <app-dialog-tab name="Subscribe" *ngIf="selectedApp">
+                <div *ngIf="errorMessage" class="alert alert-danger" role="alert">{{ errorMessage }}</div>
                 <div class="mb-3">
                     <app-attribute label="Selected App">
                         {{ selectedApp.name }}
                     </app-attribute>
-                    <app-attribute label="description">
+                    <app-attribute label="Description">
                         {{ selectedApp.description }}
                     </app-attribute>
-
-                    <div class="mb-3">
-                        <h6>Configuration</h6>
-                        <textarea class="form-control" id="configuration" [(ngModel)]="config" name="description"
-                                  rows="3"></textarea>
-                    </div>
                 </div>
             </app-dialog-tab>
 
@@ -55,6 +52,7 @@ import {AfterModalInit} from "../../../component/dialogs/modal.service";
                 <button
                     *ngIf="selectedApp"
                     (click)="onSubscribe()"
+                    [disabled]="saving"
                     class="btn btn-primary"
                     type="button"
                     id="SUBSCRIBE_BTN"
@@ -62,7 +60,7 @@ import {AfterModalInit} from "../../../component/dialogs/modal.service";
                     Subscribe
                 </button>
                 <button
-                    (click)="activeModal.close()"
+                    (click)="activeModal.dismiss()"
                     class="btn btn-secondary"
                     type="button"
                 >
@@ -77,7 +75,8 @@ export class CreateSubscriptionComponent implements AfterModalInit {
     tenant: any;
     availableApps: any[] = [];
     selectedApp: any = null;
-    config: string = "";
+    saving = false;
+    errorMessage = '';
     availableAppsDataModel: StaticSource<any>;
 
     constructor(
@@ -91,8 +90,12 @@ export class CreateSubscriptionComponent implements AfterModalInit {
 
     async onModalInit() {
         // Get all available apps
-        const allApps: any[] = await this.appService.getAvailableApps();
-        this.availableAppsDataModel.setData(allApps);
+        try {
+            const allApps: any[] = await this.appService.getAvailableApps();
+            this.availableAppsDataModel.setData(allApps);
+        } catch (e) {
+            this.errorMessage = serverMessage(e, 'Could not load the available apps.');
+        }
     }
 
     selectApp(app: any) {
@@ -100,6 +103,11 @@ export class CreateSubscriptionComponent implements AfterModalInit {
     }
 
     async onSubscribe() {
+        if (this.saving) {
+            return;
+        }
+        this.saving = true;
+        this.errorMessage = '';
         try {
             await this.subscriptionService.subscribeToApp(this.selectedApp.id);
             this.messageService.add({
@@ -107,14 +115,11 @@ export class CreateSubscriptionComponent implements AfterModalInit {
                 summary: 'Success',
                 detail: 'Successfully subscribed to app'
             });
-        } catch (e) {
-            this.messageService.add({
-                severity: 'error',
-                summary: 'Error',
-                detail: 'Failed to subscribe to app'
-            });
-        } finally {
             this.activeModal.close(true);
+        } catch (e) {
+            this.errorMessage = serverMessage(e, 'Could not subscribe to the app.');
+        } finally {
+            this.saving = false;
         }
     }
 }

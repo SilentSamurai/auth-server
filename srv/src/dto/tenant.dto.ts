@@ -1,9 +1,20 @@
 import * as yup from "yup";
 import {SELECTABLE_SIGNING_ALGORITHMS, SUPPORTED_SIGNING_ALGORITHMS} from "../core/signing-algorithms";
 
+// A host name (RFC 1123 §2.1): labels of letters, digits and hyphens, separated by dots
+const HOST_NAME_REGEXP = /^(?!.{254})[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$/;
+
+/**
+ * The domain of a new tenant. It becomes part of the issuer URL ({base}/{domain}), which clients compare character by
+ * character (OpenID Connect Discovery §4.3), so upper case is refused rather than treated as the same domain.
+ */
+export const TenantDomainSchema = yup.string()
+    .required("Domain is required")
+    .matches(HOST_NAME_REGEXP, "Domain must be a valid host name in lower case, for example acme.example.com");
+
 export const CreateTenantSchema = yup.object().shape({
     name: yup.string().required("Name is required").max(20),
-    domain: yup.string().required("Domain is required").max(100),
+    domain: TenantDomainSchema.max(100),
 });
 
 export const UpdateTenantSchema = yup.object().shape({
@@ -26,6 +37,14 @@ export const RotateTenantKeysSchema = yup.object().shape({
 
 export const CreateTenantV1Schema = yup.object().shape({
     name: yup.string().max(20).required(),
+});
+
+/** Members to add. Removing uses MemberOperationSchema, so that a member with an odd email can still be removed. */
+export const AddMembersSchema = yup.object().shape({
+    emails: yup.array()
+        .of(yup.string().required("Email is required").email("${value} is not a valid email address").max(128))
+        .required("Email is required")
+        .min(1, "Email is required"),
 });
 
 export const MemberOperationSchema = yup.object().shape({

@@ -29,7 +29,7 @@ import {InjectRepository} from "@nestjs/typeorm";
 import {Repository} from "typeorm";
 import {CurrentPermission, CurrentTenantId, Permission} from "../auth/auth.decorator";
 import {TenantToken} from "../casl/token-types";
-import {MemberOperationSchema} from "../dto/tenant.dto";
+import {AddMembersSchema, MemberOperationSchema} from "../dto/tenant.dto";
 
 @Controller("api/tenant")
 @UseInterceptors(ClassSerializerInterceptor)
@@ -60,7 +60,7 @@ export class MemberController {
     async addMyMember(
         @CurrentPermission() permission: Permission,
         @CurrentTenantId() tenantId: string,
-        @Body(new ValidationPipe(MemberOperationSchema))
+        @Body(new ValidationPipe(AddMembersSchema))
         body: { emails: string[] },
     ): Promise<Tenant> {
         return this._addMember(permission, tenantId, body);
@@ -154,11 +154,7 @@ export class MemberController {
         @Body(new ValidationPipe(ValidationSchema.AppRoleOperationSchema))
         body: { roleNames: string[] },
     ): Promise<void> {
-        const adminPermission = this.securityService.createPermissionForMemberManagement(tenantId);
-        const user = await this.usersService.findById(adminPermission, userId);
-        if (!(await this.tenantService.isMember(permission, tenantId, user))) {
-            throw new NotFoundException("user is not a member of this tenant");
-        }
+        await this._findMember(permission, tenantId, userId);
         return this.roleService.addAppOwnedRoles(permission, userId, tenantId, body.roleNames);
     }
 
@@ -171,11 +167,7 @@ export class MemberController {
         @Body(new ValidationPipe(ValidationSchema.AppRoleOperationSchema))
         body: { roleNames: string[] },
     ): Promise<void> {
-        const adminPermission = this.securityService.createPermissionForMemberManagement(tenantId);
-        const user = await this.usersService.findById(adminPermission, userId);
-        if (!(await this.tenantService.isMember(permission, tenantId, user))) {
-            throw new NotFoundException("user is not a member of this tenant");
-        }
+        await this._findMember(permission, tenantId, userId);
         return this.roleService.removeAppOwnedRoles(permission, userId, tenantId, body.roleNames);
     }
 
@@ -189,6 +181,18 @@ export class MemberController {
     }
 
     // ─── Shared implementation methods ───
+
+    /**
+     * A member of the tenant. The lookup itself can read any account, so membership is checked first, and an
+     * account of another tenant is answered exactly like one that doesn't exist.
+     */
+    private async _findMember(permission: Permission, tenantId: string, userId: string): Promise<User> {
+        if (!(await this.tenantService.isMember(permission, tenantId, {id: userId}))) {
+            throw new NotFoundException("user is not a member of this tenant");
+        }
+        const adminPermission = this.securityService.createPermissionForMemberManagement(tenantId);
+        return this.usersService.findById(adminPermission, userId);
+    }
 
     private async _getTenantMembers(permission: Permission, tenantId: string): Promise<User[]> {
         let tenant = await this.tenantService.findById(permission, tenantId);
@@ -261,13 +265,13 @@ export class MemberController {
     }
 
     private async _getMember(permission: Permission, tenantId: string, userId: string): Promise<any> {
-        const user = await this.usersService.findById(permission, userId);
         const tenant = await this.tenantService.findById(permission, tenantId);
         permission.isAuthorized(
             Action.Read,
             SubjectEnum.TENANT,
             {id: tenant.id},
         );
+        const user = await this._findMember(permission, tenantId, userId);
         let roles = await this.tenantService.getMemberRoles(
             permission,
             tenantId,
@@ -276,6 +280,8 @@ export class MemberController {
         return {
             tenantId: tenant.id,
             userId: user.id,
+            email: user.email,
+            name: user.name,
             roles: roles,
         };
     }
@@ -283,13 +289,13 @@ export class MemberController {
     private async _setMemberRoles(permission: Permission, tenantId: string, userId: string, body: {
         roles: string[]
     }): Promise<Role[]> {
-        const user = await this.usersService.findById(permission, userId);
         let tenant = await this.tenantService.findById(permission, tenantId);
         permission.isAuthorized(
             Action.Update,
             SubjectEnum.TENANT,
             {id: tenant.id},
         );
+        const user = await this._findMember(permission, tenantId, userId);
         return this.tenantService.updateRolesOfMember(
             permission,
             body.roles,
@@ -301,13 +307,13 @@ export class MemberController {
     private async _addRolesToMember(permission: Permission, tenantId: string, userId: string, body: {
         roles: string[]
     }): Promise<Role[]> {
-        const user = await this.usersService.findById(permission, userId);
         const tenant = await this.tenantService.findById(permission, tenantId);
         permission.isAuthorized(
             Action.Update,
             SubjectEnum.TENANT,
             {id: tenant.id},
         );
+        const user = await this._findMember(permission, tenantId, userId);
         await this.roleService.addRoles(permission, user, tenant, body.roles);
         return this.roleService.getMemberRoles(permission, tenant, user);
     }
@@ -315,25 +321,25 @@ export class MemberController {
     private async _removeRolesFromMember(permission: Permission, tenantId: string, userId: string, body: {
         roles: string[]
     }): Promise<Role[]> {
-        const user = await this.usersService.findById(permission, userId);
         const tenant = await this.tenantService.findById(permission, tenantId);
         permission.isAuthorized(
             Action.Update,
             SubjectEnum.TENANT,
             {id: tenant.id},
         );
+        const user = await this._findMember(permission, tenantId, userId);
         await this.roleService.removeRoles(permission, user, tenant, body.roles);
         return this.roleService.getMemberRoles(permission, tenant, user);
     }
 
     private async _getMemberRoles(permission: Permission, tenantId: string, userId: string): Promise<any> {
-        const user = await this.usersService.findById(permission, userId);
         const tenant = await this.tenantService.findById(permission, tenantId);
         permission.isAuthorized(
             Action.Read,
             SubjectEnum.TENANT,
             {id: tenant.id},
         );
+        const user = await this._findMember(permission, tenantId, userId);
         let roles = await this.tenantService.getMemberRoles(
             permission,
             tenantId,
