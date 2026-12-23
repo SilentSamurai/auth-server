@@ -222,10 +222,12 @@ export class LoginComponent implements OnInit {
             });
         }
 
-        // Carry the originally requested path through the OAuth round trip.
-        const redirectUri = params.get('redirect_uri');
-        if (redirectUri) {
-            window.sessionStorage.setItem(RETURN_PATH_KEY, redirectUri);
+        // Carry the originally requested path through the OAuth round trip. Only a path of
+        // this app counts: the navbar's Login link keeps the query params of /authorize,
+        // where redirect_uri is the OAuth callback URL and not a page to return to.
+        const returnPath = params.get('redirect_uri');
+        if (returnPath?.startsWith('/') && !returnPath.startsWith('//')) {
+            window.sessionStorage.setItem(RETURN_PATH_KEY, returnPath);
         }
 
         const clientId = params.get('client_id') || '';
