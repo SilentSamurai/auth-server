@@ -169,7 +169,6 @@ describe('member roles and groups managed by a tenant admin', () => {
     });
 
     it('should leave the SUPER_ADMIN role to super admins', async () => {
-        await admin.createRole(tenantId, "SUPER_ADMIN");
         const adminId = (await admin.getTenantMembers(tenantId)).find((m: any) => m.email === `admin@${DOMAIN}`).id;
 
         for (const userId of [memberId, adminId]) {
