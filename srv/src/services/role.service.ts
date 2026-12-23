@@ -9,6 +9,7 @@ import {UserRole} from "../entity/user.roles.entity";
 import {Permission} from "../auth/auth.decorator";
 import {Action} from "../casl/actions.enum";
 import {SubjectEnum} from "../entity/subjectEnum";
+import {RoleEnum} from "../entity/roleEnum";
 import {App} from "../entity/app.entity";
 import {Subscription, SubscriptionStatus} from "../entity/subscription.entity";
 
@@ -345,6 +346,13 @@ export class RoleService {
         return this.getMemberRoles(permission, tenant, user);
     }
 
+    /** Administering a tenant is not enough to give or take SUPER_ADMIN: that needs a super admin */
+    assertMayAssign(permission: Permission, roles: (string | Role)[]): void {
+        if (roles.some((role) => (typeof role === "string" ? role : role.name) === RoleEnum.SUPER_ADMIN)) {
+            permission.isAuthorized(Action.Manage, "all");
+        }
+    }
+
     async removeRoles(
         permission: Permission,
         user: User,
@@ -357,6 +365,7 @@ export class RoleService {
             SubjectEnum.TENANT,
             {id: tenant.id},
         );
+        this.assertMayAssign(permission, roles);
 
         const results: void[] = [];
         for (const roleInput of roles) {
@@ -410,6 +419,7 @@ export class RoleService {
             SubjectEnum.TENANT,
             {id: tenant.id},
         );
+        this.assertMayAssign(permission, roles);
 
         return await Promise.all(
             roles.map(async (role: string | Role) => {

@@ -7,6 +7,7 @@
  *   - a TENANT_ADMIN reads and changes the roles and groups of any member of the tenant
  *   - a user who is not a member is answered with 404, whether or not the account exists
  *   - a TENANT_VIEWER reads members but changes nothing
+ *   - nobody but a super admin gives or takes SUPER_ADMIN
  */
 import {randomUUID} from "crypto";
 import {SharedTestFixture} from "../shared-test.fixture";
@@ -165,6 +166,26 @@ describe('member roles and groups managed by a tenant admin', () => {
             }
             expect((await otherGroups.getGroup(otherGroup.id)).users).toEqual([]);
         });
+    });
+
+    it('should leave the SUPER_ADMIN role to super admins', async () => {
+        await admin.createRole(tenantId, "SUPER_ADMIN");
+        const adminId = (await admin.getTenantMembers(tenantId)).find((m: any) => m.email === `admin@${DOMAIN}`).id;
+
+        for (const userId of [memberId, adminId]) {
+            const before = names(await admin.getMemberRoles(tenantId, userId));
+            for (const [method, path] of [['post', '/roles/add'], ['put', '/roles'], ['delete', '/roles/remove']] as const) {
+                const response = await send(adminToken, method, `/api/tenant/my/member/${userId}${path}`,
+                    {roles: [...before, "SUPER_ADMIN"]});
+                expect(response.status).toBe(403);
+            }
+            expect(names(await admin.getMemberRoles(tenantId, userId))).toEqual(before);
+        }
+
+        const group = await adminGroups.createGroup("MR Super Group", tenantId);
+        const response = await send(adminToken, 'post', `/api/group/${group.id}/add-roles`, {roles: ["SUPER_ADMIN"]});
+        expect(response.status).toBe(403);
+        expect((await adminGroups.getGroup(group.id)).roles).toEqual([]);
     });
 
     describe('users of another tenant', () => {

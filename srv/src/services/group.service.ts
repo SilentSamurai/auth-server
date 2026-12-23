@@ -295,6 +295,7 @@ export class GroupService {
                 tenantId: group.tenantId,
             },
         );
+        this.roleService.assertMayAssign(permission, roles);
 
         let oRole = [];
         let tenant = await this.tenantService.findById(
@@ -337,6 +338,7 @@ export class GroupService {
                 tenantId: group.tenantId,
             },
         );
+        this.roleService.assertMayAssign(permission, roles);
 
         let oRole = [];
         for (let role_name of roles) {
@@ -387,6 +389,9 @@ export class GroupService {
             },
         );
 
+        let roles = await this.findGroupRoles(permission, group);
+        this.roleService.assertMayAssign(permission, roles);
+
         // Only members of the tenant can join, and nobody is added if one of them isn't
         const members: User[] = [];
         for (let email of users) {
@@ -405,7 +410,6 @@ export class GroupService {
                 oUser.push(user);
             }
         }
-        let roles = await this.findGroupRoles(permission, group);
         for (let user of oUser) {
             await this.roleService.addRoles(
                 permission,
@@ -426,6 +430,9 @@ export class GroupService {
             },
         );
 
+        let roles = await this.findGroupRoles(permission, group);
+        this.roleService.assertMayAssign(permission, roles);
+
         let oUser = [];
         for (let user of await this.findGroupUsers(permission, group)) {
             if (users.includes(user.email)) {
@@ -434,7 +441,6 @@ export class GroupService {
                 oUser.push(user);
             }
         }
-        let roles = await this.findGroupRoles(permission, group);
         for (let user of oUser) {
             await this.roleService.removeRoles(
                 permission,

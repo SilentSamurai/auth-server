@@ -32,7 +32,8 @@ which tenant you are operating on.
 | `TENANT_ADMIN`  | Can list, add, and remove members; can read and update member roles         |
 | `TENANT_VIEWER` | Can list members and read member roles; cannot add, remove, or update roles |
 
-> **Note:** A `TENANT_ADMIN` cannot remove themselves from the tenant.
+> **Note:** A `TENANT_ADMIN` cannot remove themselves from the tenant. The `SUPER_ADMIN` role can be given and taken by
+> super admins only, also through a group.
 
 These endpoints reach members of the token's tenant only. A user who is not a member is answered with `404`
 `user is not a member of this tenant`, whether or not an account with that ID exists.

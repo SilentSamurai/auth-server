@@ -123,6 +123,7 @@ Returns the created group object.
 | `400`  | Invalid request body            |
 | `401`  | Missing or invalid access token |
 | `403`  | Insufficient permissions        |
+| `409`  | The tenant has a group with this name |
 
 ---
 
