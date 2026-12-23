@@ -10,9 +10,11 @@ describe('RP-Initiated Logout', () => {
     const DOMAIN = 'sign-out-test.local';
     const EMAIL = `admin@${DOMAIN}`;
     const PASSWORD = 'admin9000';
+    // Unique per run: a failed run leaves its app behind, and a retry must not trip over it
+    const ts = Date.now().toString(36);
     const APP = {
-        name: 'Sign Out Test App',
-        alias: 'sign-out-test-app',
+        name: `Sign Out Test App ${ts}`,
+        alias: `sign-out-test-app-${ts}`,
         url: 'http://localhost:3000/app-owned-roles.html',
         description: 'Test application for RP-initiated logout',
     };

@@ -8,7 +8,9 @@ describe('Subscribed App', () => {
     const OWNER = 'client-access-a-test.local';
     const SUBSCRIBER = 'client-access-b-test.local';
     const PASSWORD = 'admin9000';
-    const APP_NAME = 'Subscribed App Test';
+    // Unique per run: a failed run leaves its app behind, and a retry must not trip over it
+    const ts = Date.now().toString(36);
+    const APP_NAME = `Subscribed App Test ${ts}`;
     const APP_URL = 'http://localhost:3000/';
 
     /** Follows a click on View App: the test browser cannot switch to the new tab. */
@@ -32,7 +34,7 @@ describe('Subscribed App', () => {
     it('should setup the app and the subscription', () => {
         cy.login(`admin@${OWNER}`, PASSWORD, OWNER);
         cy.userOpenTenantOverview();
-        cy.addAppFromOverview(APP_NAME, 'subscribed-app-test', APP_URL, 'Test app', {onboardingEnabled: false});
+        cy.addAppFromOverview(APP_NAME, `subscribed-app-test-${ts}`, APP_URL, 'Test app', {onboardingEnabled: false});
         cy.userPublishApp(APP_NAME);
         cy.logout();
 
