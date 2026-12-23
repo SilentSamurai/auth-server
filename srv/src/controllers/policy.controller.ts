@@ -81,8 +81,9 @@ export class PolicyController {
             policies.push(...appOwnedPolicies);
         }
 
-        // Resolve policies for tenant-local roles from user's tenant
-        if (tenantLocalRoleNames.length > 0) {
+        // Resolve policies for tenant-local roles from user's tenant. The local roles in a subscriber's token
+        // are those of the subscriber, not of the tenant the token was issued for: the app gets no access to them.
+        if (tenantLocalRoleNames.length > 0 && !tenantToken.isSubscriberToken()) {
             const tenant = await this.tenantService.findById(permission, tenantToken.tenant.id);
 
             for (const roleName of tenantLocalRoleNames) {

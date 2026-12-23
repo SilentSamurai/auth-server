@@ -2,10 +2,11 @@
  * Token Revocation — UI Logout Flow Tests
  *
  * Validates that the Sign Out flow correctly calls /api/oauth/logout with the
- * refresh token, handles missing tokens gracefully, recovers from server errors,
- * and that the refresh token is persisted in sessionStorage after login.
+ * refresh token, handles missing tokens gracefully, and that the refresh token is persisted in sessionStorage after login.
  *
- * Requirements: 7.1, 7.2, 7.3, 7.4
+ * What happens when signing out fails is covered by sign-out.cy.ts.
+ *
+ * Requirements: 7.1, 7.2, 7.4
  */
 describe('Token Revocation — Sign Out', () => {
     const email = () => Cypress.env('shireTenantAdminEmail');
@@ -29,8 +30,8 @@ describe('Token Revocation — Sign Out', () => {
         cy.url().should('include', '/login');
     });
 
-    // 7.2 — Sign out without refresh token skips server call but still redirects
-    it('Sign out without refresh token skips logout API call', () => {
+    // 7.2 — A client may not issue refresh tokens. The session on the server ends all the same
+    it('Sign out without refresh token calls logout endpoint', () => {
         cy.login(email(), password(), domain());
 
         cy.window().then((win) => win.sessionStorage.removeItem('auth-refresh-token'));
@@ -40,38 +41,9 @@ describe('Token Revocation — Sign Out', () => {
         cy.get('#dropdownUser1').click();
         cy.contains('button.dropdown-item', 'Sign Out').click();
 
+        cy.wait('@logoutCall').its('response.statusCode').should('eq', 200);
         cy.url().should('include', '/login');
-
-        // The logout endpoint must not have been called
-        cy.get('@logoutCall.all').should('have.length', 0);
-    });
-
-    // 7.3 — Sign out with server error still clears session and redirects
-    it('Sign out with server error still redirects to login', () => {
-        cy.login(email(), password(), domain());
-
-        // The login session is gone and the access token is not valid any more: the server cannot
-        // tell whose session to end, so it answers the sign-out with an error
-        cy.clearAllCookies();
-        cy.window().then((win) => {
-            const [header, payload, signature] = win.sessionStorage.getItem('auth-token')!.split('.');
-            win.sessionStorage.setItem('auth-token', [header, payload, [...signature].reverse().join('')].join('.'));
-        });
-
-        cy.intercept('POST', '**/api/oauth/logout').as('logoutError');
-
-        cy.get('#dropdownUser1').click();
-        cy.contains('button.dropdown-item', 'Sign Out').click();
-
-        cy.wait('@logoutError').its('response.statusCode').should('eq', 400);
-
-        cy.url().should('include', '/login');
-
-        // Session must be cleared — access token should be gone
-        cy.window().then((win) => {
-            expect(win.sessionStorage.getItem('auth-token')).to.be.null;
-            expect(win.sessionStorage.getItem('auth-refresh-token')).to.be.null;
-        });
+        cy.getCookie('sid').should('not.exist');
     });
 
     // 7.4 — Refresh token is stored in sessionStorage after login

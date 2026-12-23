@@ -155,6 +155,14 @@ export class TenantToken implements Token {
         return token;
     }
 
+    /**
+     * True for a user who came through a subscription: `tenant` is the owner of the app, while `roles` are
+     * the user's roles in `userTenant`. They give no rights in `tenant`.
+     */
+    isSubscriberToken(): boolean {
+        return !!this.userTenant && this.userTenant.id !== this.tenant.id;
+    }
+
     isTechnicalToken(): boolean {
         return false;
     }

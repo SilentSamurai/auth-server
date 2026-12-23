@@ -33,8 +33,8 @@ A client object returned by the API has the following shape:
 }
 ```
 
-> **Note:** The `clientSecrets` array (containing hashed secrets) is included in the response but contains only hashed
-> values — the plain-text secret is never returned except at creation or rotation time.
+> **Note:** The stored secrets of a client, hashed as they are, are in no response of the API. The plain-text secret is
+> returned once, at creation or rotation time.
 
 ---
 
@@ -56,7 +56,7 @@ Creates a new OAuth client for a tenant. The caller must have permission to crea
 |---------------------------|----------|-------------------------|-------------------------------------------------------------------------------|
 | `tenantId`                | Yes      | —                       | UUID of the tenant to create the client in                                    |
 | `name`                    | Yes      | —                       | Display name for the client (max 128 characters)                              |
-| `redirectUris`            | No       | `[]`                    | Array of valid redirect URIs (must be valid URLs)                             |
+| `redirectUris`            | No       | `[]`                    | Array of redirect URIs (see [Redirect URIs](#redirect-uris))                  |
 | `allowedScopes`           | No       | `""` (empty)            | Space-delimited scope string (e.g., `"openid profile email"`)                 |
 | `grantTypes`              | No       | `"authorization_code"`  | Space-delimited grant types (e.g., `"authorization_code client_credentials"`) |
 | `responseTypes`           | No       | `"code"`                | Space-delimited response types (e.g., `"code"`)                               |
@@ -108,7 +108,8 @@ GET /api/clients/my/clients
 
 `protected`  `application/json`
 
-Returns all clients belonging to the tenant associated with the authenticated user's JWT token.
+Returns all clients belonging to the tenant associated with the authenticated user's JWT token. The caller must be able
+to read that tenant (its admins and viewers).
 
 **Response** `200 OK`
 
@@ -146,14 +147,14 @@ GET /api/clients/{clientId}
 
 `protected`  `application/json`
 
-Returns details for a specific client by its `clientId` (UUID). The client can also be looked up by its `alias` if one
-is set.
+Returns details for a specific client by its `clientId` (UUID). The caller must be able to read the client's tenant (its
+admins and viewers, and super admins), otherwise the answer is `403`.
 
 **Path Parameters**
 
-| Parameter  | Description                                   |
-|------------|-----------------------------------------------|
-| `clientId` | The client's UUID (`clientId` field) or alias |
+| Parameter  | Description                          |
+|------------|--------------------------------------|
+| `clientId` | The client's UUID (`clientId` field) |
 
 **Response** `200 OK`
 
@@ -191,8 +192,9 @@ POST /api/clients/{clientId}/rotate-secret
 
 `protected`  `application/json`
 
-Generates a new client secret. The existing secret remains valid for a 24-hour overlap window to allow zero-downtime
-rotation, after which only the new secret is accepted.
+Generates a new client secret. The caller must have permission to update clients in the client's tenant (its tenant
+admin or a super admin), otherwise the answer is `403`. The existing secret remains valid for a 24-hour overlap window
+to allow zero-downtime rotation, after which only the new secret is accepted. A public client becomes confidential.
 
 **Path Parameters**
 
@@ -255,7 +257,7 @@ the fields listed below can be updated — other fields (such as `grantTypes`, `
 | Parameter            | Type       | Description                                            |
 |----------------------|------------|--------------------------------------------------------|
 | `name`               | `string`   | New display name (max 128 characters)                  |
-| `redirectUris`       | `string[]` | Replacement list of redirect URIs (must be valid URLs) |
+| `redirectUris`       | `string[]` | Replacement list of [redirect URIs](#redirect-uris)    |
 | `requirePkce`        | `boolean`  | Enable or disable PKCE requirement                     |
 | `allowPasswordGrant` | `boolean`  | Enable or disable the resource owner password grant    |
 | `allowRefreshToken`  | `boolean`  | Enable or disable refresh token issuance               |
@@ -291,6 +293,20 @@ irreversible.
     "status": "success"
 }
 ```
+
+---
+
+## Redirect URIs
+
+Each redirect URI is one of these, without a fragment (RFC 6749 §3.1.2). Anything else is a `400`.
+
+| Kind                 | Example                                   | Rule                                                                                  |
+|----------------------|-------------------------------------------|---------------------------------------------------------------------------------------|
+| `https`              | `https://app.example.com/callback`        | Any host                                                                              |
+| Loopback `http`      | `http://127.0.0.1:3000/callback`          | `127.0.0.1`, `[::1]` or `localhost` only (RFC 8252 §7.3, RFC 9700 §2.6)               |
+| Native app's scheme  | `com.example.app:/oauth2redirect`         | A reversed domain name, so with a period, followed by a slash (RFC 8252 §7.1 and §8.4) |
+
+A redirect URI has to match a registered one exactly, port included.
 
 ---
 

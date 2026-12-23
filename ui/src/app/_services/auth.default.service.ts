@@ -1,3 +1,4 @@
+import {HttpErrorResponse} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 import {Router} from '@angular/router';
 import {SessionService} from './session.service';
@@ -9,6 +10,7 @@ import {AuthService} from './auth.service';
 })
 export class AuthDefaultService {
     public title: string = 'Home';
+    private endingSession = false;
 
     constructor(
         private router: Router,
@@ -18,11 +20,23 @@ export class AuthDefaultService {
     ) {
     }
 
+    /**
+     * Ends the session on the server, clears it in this tab and opens the login page.
+     *
+     * If the server could not end the session, the user is still signed in and is told so: nothing is cleared
+     * and the page stays. That does not hold for an expired session (`showSessionExpiredMessage`), whose tokens
+     * are of no use any more: the login page then shows who is still signed in.
+     */
     async signOut(
         redirect: string,
         showSessionExpiredMessage: boolean = false,
         client_id: string | null = null,
     ): Promise<void> {
+        // AuthInterceptor reports here too if it can't renew the token for the logout request below.
+        if (this.endingSession) {
+            return;
+        }
+
         if (showSessionExpiredMessage) {
             this.messageService.add({
                 severity: 'warn',
@@ -36,22 +50,13 @@ export class AuthDefaultService {
         // The JWT's client_id field is the internal UUID — using it in the next
         // authorize call makes isFirstParty=false and triggers the consent screen.
         const oauthClientAlias = window.sessionStorage.getItem('oauth-client-id');
-        const refreshToken = this.sessionService.getRefreshToken();
 
-        // Only call the logout API if we have a refresh token to revoke.
-        // If the token was already cleared or never set, skip the server call
-        // but still proceed with local cleanup and redirect.
-        if (refreshToken) {
-            // POST /api/oauth/logout:
-            //   - revokes the refresh token family
-            //   - invalidates the server-side login session (sid)
-            //   - clears the sid cookie via Set-Cookie in the response
-            // withCredentials is set on the request so the sid cookie is sent.
-            // Fire-and-forget — local cleanup proceeds regardless of server errors.
-            try {
-                await this.authService.logout(refreshToken);
-            } catch {
-                // proceed with local cleanup
+        // The route guards come here without a token to get to the login page: nothing to end then.
+        if (this.sessionService.isLoggedIn()) {
+            const failure = await this.endServerSession();
+            if (failure && !showSessionExpiredMessage) {
+                this.handleFailedSignOut(failure);
+                return;
             }
         }
 
@@ -63,6 +68,45 @@ export class AuthDefaultService {
         //   3. Nothing — /login will show the client_id form
         const resolvedClientId = client_id || oauthClientAlias || null;
         await this.navToLogin(redirect, resolvedClientId);
+    }
+
+    /**
+     * POST /api/oauth/logout:
+     *   - revokes the refresh token family
+     *   - invalidates the server-side login session (sid)
+     *   - clears the sid cookie via Set-Cookie in the response
+     * withCredentials is set on the request so the sid cookie is sent.
+     *
+     * Returns the error if the server did not do that.
+     */
+    private async endServerSession(): Promise<unknown | null> {
+        this.endingSession = true;
+        try {
+            await this.authService.logout(this.sessionService.getRefreshToken());
+            return null;
+        } catch (e) {
+            console.error('Logout failed:', e);
+            return e ?? new Error('Logout failed');
+        } finally {
+            this.endingSession = false;
+        }
+    }
+
+    private handleFailedSignOut(failure: unknown): void {
+        // 403: a session cookie is there but the token does not count. 400: neither of them is there.
+        const tokenRefused = failure instanceof HttpErrorResponse && [400, 403].includes(failure.status);
+        if (tokenRefused || this.sessionService.isTokenExpired()) {
+            // Trying again with this tab's token is of no use. The logout page ends the session of the cookie
+            // instead, or finds that there is none left, and clears the tab.
+            window.location.href = '/logout';
+            return;
+        }
+        this.messageService.add({
+            severity: 'error',
+            summary: 'You are still signed in',
+            detail: 'Signing out did not work. Please try again.',
+            life: 5000,
+        });
     }
 
     /**

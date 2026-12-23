@@ -100,19 +100,6 @@ export class AuthService {
         );
     }
 
-    /**
-     * Invalidate the server-side session and clear the sid cookie.
-     */
-    async sessionLogout(): Promise<void> {
-        await lastValueFrom(
-            this.http.post(
-                `${AUTH_API}/logout`,
-                {},
-                httpOptionsWithCredentials,
-            ),
-        );
-    }
-
     validateAuthCode(authCode: string, clientId: string): Promise<any> {
         return lastValueFrom(
             this.http.post(
@@ -180,11 +167,11 @@ export class AuthService {
         );
     }
 
-    async logout(refreshToken: string): Promise<void> {
+    async logout(refreshToken: string | null): Promise<void> {
         await lastValueFrom(
             this.http.post(
                 `${AUTH_API}/logout`,
-                {refresh_token: refreshToken},
+                refreshToken ? {refresh_token: refreshToken} : {},
                 httpOptionsWithCredentials,
             ),
         );

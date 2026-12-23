@@ -9,6 +9,7 @@ import {UserRole} from "../entity/user.roles.entity";
 import {Permission} from "../auth/auth.decorator";
 import {Action} from "../casl/actions.enum";
 import {SubjectEnum} from "../entity/subjectEnum";
+import {RoleEnum} from "../entity/roleEnum";
 import {App} from "../entity/app.entity";
 import {Subscription, SubscriptionStatus} from "../entity/subscription.entity";
 
@@ -37,6 +38,9 @@ export class RoleService {
             Action.Create,
             SubjectEnum.ROLE,
         );
+        if (removable) {
+            this.assertCustomRoleName(name);
+        }
 
         const role = this.roleRepository.create({
             name,
@@ -65,12 +69,14 @@ export class RoleService {
         if (newDescription) {
             role.description = newDescription;
         }
-        if (name) {
+        if (name && name !== role.name) {
+            this.assertCustomRoleName(name);
             role.name = name;
         }
         if (typeof appId !== 'undefined') {
             if (appId) {
-                role.app = await this.appRepository.findOne({where: {id: appId}});
+                // Only the owner of an app defines its roles: they name the app in tokens ({clientAlias}:{roleName}).
+                role.app = await this.appRepository.findOne({where: {id: appId, owner: {id: role.tenant.id}}});
                 if (!role.app) {
                     throw new BadRequestException("app not found");
                 }
@@ -79,6 +85,19 @@ export class RoleService {
             }
         }
         return this.roleRepository.save(role);
+    }
+
+    /**
+     * Applications tell a role's origin by its name in the token, so a tenant's own role can neither be named
+     * like an internal role nor like the role of an app ({clientAlias}:{roleName}).
+     */
+    private assertCustomRoleName(name: string): void {
+        if (name.includes(":")) {
+            throw new BadRequestException("A role name cannot contain ':'");
+        }
+        if (Object.values(RoleEnum).includes(name as RoleEnum)) {
+            throw new BadRequestException(`${name} is a built-in role`);
+        }
     }
 
     async findById(permission: Permission, id: string) {

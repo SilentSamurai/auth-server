@@ -1,4 +1,5 @@
 import {Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn} from "typeorm";
+import {Exclude} from "class-transformer"; // Used with ClassSerializerInterceptor to exclude from responses.
 import {Tenant} from "./tenant.entity";
 import {SigningAlgorithm} from "../core/signing-algorithms";
 
@@ -11,6 +12,7 @@ export class Client {
     clientId: string;
 
     @Column({type: "simple-json", nullable: true, name: "client_secrets"})
+    @Exclude() // Exclude from responses.
     clientSecrets: { secret: string; salt: string; created_at: string; expires_at: string | null }[];
 
     @Column({type: "simple-json", nullable: true, name: "redirect_uris"})

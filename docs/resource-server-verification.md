@@ -335,6 +335,10 @@ token also includes a `userTenant` claim identifying the user's home tenant:
 }
 ```
 
+`roles` are then the user's roles in `userTenant`, not in `tenant`: `TENANT_ADMIN` means an admin of the subscriber
+tenant. The auth server gives such a token no rights over either tenant in its own API, only over the user's own profile.
+Apps must read `roles` together with `userTenant` as well.
+
 ### Token Type Differences
 
 | Claim        | User Token (`TenantToken`)                           | Machine Token (`TechnicalToken`)  |

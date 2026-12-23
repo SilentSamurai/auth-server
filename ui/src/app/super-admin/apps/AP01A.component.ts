@@ -143,11 +143,11 @@ export class AP01AComponent implements OnInit {
                         detail: 'App Deleted'
                     });
                     return app;
-                } catch (e) {
+                } catch (e: any) {
                     this.messageService.add({
                         severity: 'error',
                         summary: 'Error',
-                        detail: 'App Deletion Failed'
+                        detail: e?.error?.message || 'App Deletion Failed'
                     });
                 }
                 return null;

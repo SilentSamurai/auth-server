@@ -1,25 +1,46 @@
-const LOCALHOST_HOSTNAMES = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
+const LOOPBACK_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]']);
 
-export function isValidRedirectUri(appUrl: string): boolean {
-    if (!appUrl || typeof appUrl !== 'string') return false;
-    const trimmed = appUrl.trim();
-    if (trimmed.length === 0) return false;
+/** Schemes whose address the browser runs or shows as part of the current page's origin or as local content. */
+const SCRIPT_SCHEMES = new Set(['javascript:', 'data:', 'vbscript:', 'blob:', 'file:', 'filesystem:', 'about:', 'view-source:']);
 
-    let url: URL;
+function parse(uri: string): URL | null {
+    if (!uri || typeof uri !== 'string' || /\s/.test(uri)) return null;
     try {
-        url = new URL(trimmed);
+        return new URL(uri);
     } catch {
-        return false;
+        return null;
     }
+}
 
-    if (url.protocol === 'https:') return !url.hash;
-    if (url.protocol === 'http:') {
-        if (!url.hostname) return false;
-        if (LOCALHOST_HOSTNAMES.has(url.hostname)) return !url.hash;
-        return false;
-    }
-    if (url.protocol && url.protocol !== ':') {
-        return !!url.hostname && !url.hash;
-    }
-    return false;
+/**
+ * An address to open in a browser or to call from the server: https, or http on the loopback interface
+ * (development). No fragment.
+ */
+export function isWebUrl(uri: string): boolean {
+    const url = parse(uri);
+    if (!url || uri.includes('#')) return false;
+    return url.protocol === 'https:' || (url.protocol === 'http:' && LOOPBACK_HOSTNAMES.has(url.hostname));
+}
+
+/**
+ * A redirect URI that a client may register:
+ *   - https;
+ *   - http on the loopback interface, for native apps and development (RFC 8252 §7.3, RFC 9700 §2.6);
+ *   - a private-use scheme of a native app, which is a reversed domain name such as com.example.app:/callback
+ *     (RFC 8252 §7.1). A scheme without a period is refused (§8.4), so none that a browser handles itself passes.
+ *
+ * Never with a fragment (RFC 6749 §3.1.2).
+ */
+export function isValidRedirectUri(uri: string): boolean {
+    if (isWebUrl(uri)) return true;
+    const url = parse(uri);
+    if (!url || uri.includes('#')) return false;
+    // "app.example.com:8080/callback" also parses as a scheme with a period: a private-use URI has a slash there.
+    return url.protocol.includes('.') && uri.slice(url.protocol.length).startsWith('/');
+}
+
+/** For addresses registered before {@link isValidRedirectUri} refused them: never send a browser to one of these. */
+export function isScriptUri(uri: string): boolean {
+    const url = parse(uri);
+    return !url || SCRIPT_SCHEMES.has(url.protocol);
 }

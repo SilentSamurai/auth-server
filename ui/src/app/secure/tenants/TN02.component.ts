@@ -728,11 +728,11 @@ export class TN02Component implements OnInit {
                         detail: 'App Deleted'
                     });
                     return app;
-                } catch (e) {
+                } catch (e: any) {
                     this.messageService.add({
                         severity: 'error',
                         summary: 'Error',
-                        detail: 'App Deletion Failed'
+                        detail: e?.error?.message || 'App Deletion Failed'
                     });
                 }
                 return null;
@@ -786,7 +786,17 @@ export class TN02Component implements OnInit {
     }
 
     onViewApp(subscription: any) {
-        window.open(subscription.app.appUrl, '_blank');
+        // Only a web page: an address of another kind could run as a script of this page.
+        const appUrl = String(subscription.app.appUrl ?? '');
+        if (!/^https?:\/\//i.test(appUrl)) {
+            this.messageService.add({
+                severity: 'error',
+                summary: 'Error',
+                detail: 'This app has no web address that can be opened.'
+            });
+            return;
+        }
+        window.open(appUrl, '_blank', 'noopener');
     }
 
     async onPublishApp(app: any) {

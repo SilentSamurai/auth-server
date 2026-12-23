@@ -109,7 +109,7 @@ describe('Per-App OAuth Client Identity', () => {
             await appClient.deleteApp(app.id);
             fail('Expected deleteApp to throw');
         } catch (e: any) {
-            expect(e.status).toBe(500);
+            expect(e.status).toBe(409);
             expect(e.body.message).toContain('Cannot delete app with subscriptions');
         }
     });
@@ -168,11 +168,18 @@ describe('Per-App OAuth Client Identity', () => {
         expect(app.id).toBeDefined();
     });
 
-    it('should allow appUrl with custom scheme', async () => {
-        const appName = `custom-scheme-${uuid()}`;
-        const app = await appClient.createApp(tenantId, appName, 'myapp://oauth/callback', generateAlias(appName));
-        expect(app.id).toBeDefined();
-    });
+    // The appUrl is opened in a browser. A native app registers its private-use scheme on a client.
+    it.each(['com.example.app:/oauth/callback', 'javascript:void(0)', 'data:text/html,x', 'vbscript:x', 'file:///etc'])(
+        'should reject appUrl %s', async (appUrl) => {
+            const appName = `scheme-reject-${uuid()}`;
+            await expect(appClient.createApp(tenantId, appName, appUrl, generateAlias(appName)))
+                .rejects.toMatchObject({status: 400});
+
+            const app = await appClient.createApp(tenantId, appName, 'https://example.com/callback', generateAlias(appName));
+            await expect(appClient.updateApp(app.id, appName, appUrl)).rejects.toMatchObject({status: 400});
+            expect((await appClient.getAppDetails(app.id)).appUrl).toBe('https://example.com/callback');
+        },
+    );
 
     // 17.10 Client update on App_Client
     it('should reject PATCH name on App_Client with HTTP 400', async () => {

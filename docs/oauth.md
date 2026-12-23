@@ -313,35 +313,40 @@ GET /api/oauth/logout
 
 `public`  `query parameters`
 
-Implements [OpenID Connect RP-Initiated Logout 1.0](https://openid.net/specs/openid-connect-rpinitiated-logout-1_0.html).
+Implements [OpenID Connect RP-Initiated Logout 1.0](https://openid.net/specs/openid-connect-rpinitiated-1_0.html).
 Ends the user's session and optionally redirects back to the client.
 
 **Query Parameters**
 
-| Parameter               | Required | Description                                                                 |
-|-------------------------|----------|-----------------------------------------------------------------------------|
-| `id_token_hint`         | No       | ID token previously issued to the client. Used to identify the session.     |
-| `client_id`             | No*      | Client identifier (required if `id_token_hint` is not provided).            |
-| `post_logout_redirect_uri` | No    | URI to redirect to after logout. Must be a registered redirect URI.         |
-| `state`                 | No       | Opaque value returned in the redirect for client-side state management.     |
+| Parameter                  | Required | Description                                                                                       |
+|----------------------------|----------|---------------------------------------------------------------------------------------------------|
+| `id_token_hint`            | No       | ID token previously issued to the client. Send it: without it the user is asked first             |
+| `client_id`                | No*      | Client identifier: `clientId` or alias                                                            |
+| `post_logout_redirect_uri` | No       | URI to redirect to after logout. Must be a registered redirect URI                                |
+| `state`                    | No       | Opaque value returned in the redirect for client-side state management                            |
 
-\* Either `id_token_hint` or `client_id` must be provided.
+\* `post_logout_redirect_uri` needs an `id_token_hint` or a `client_id`.
 
-**Success Response**
+**How it works**
 
-```
-HTTP/1.1 302 Found
-Location: https://app.example.com/logged-out?state=abc123
-```
+1. This endpoint validates the request and redirects to the auth server's logout page, with the `csrf_token` for the
+   next step.
+2. The page asks the user whether to sign out. It skips the question if the `id_token_hint` belongs to the current session,
+   or if there is no session.
+3. The page ends the session with [`POST /api/oauth/logout`](token-revocation.md#logout) and then sends the user to the
+   `post_logout_redirect_uri` with the `state`. Without one it shows that the user is signed out.
 
-If no `post_logout_redirect_uri` is specified, the user is redirected to a default logout confirmation page.
+If ending the session fails, the page says so and offers to try again.
 
 **Error Responses**
 
-| Status | Description                                      |
-|--------|--------------------------------------------------|
-| `400`  | Neither `id_token_hint` nor `client_id` provided |
-| `400`  | `post_logout_redirect_uri` not registered for client |
+A browser is sent to the logout page, which shows that the request is not valid. Other callers get:
+
+| Status | Description                                                              |
+|--------|--------------------------------------------------------------------------|
+| `400`  | Unknown `client_id`, or an `id_token_hint` that is not valid for it      |
+| `400`  | `post_logout_redirect_uri` with neither `id_token_hint` nor `client_id`  |
+| `400`  | `post_logout_redirect_uri` not registered for the client                 |
 
 > See also `POST /api/oauth/logout` in [Token Revocation](token-revocation.md) for programmatic logout.
 

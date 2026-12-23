@@ -621,8 +621,8 @@ export class TN02AComponent implements OnInit {
                     await this.appService.deleteApp(app.id);
                     this.messageService.add({severity: 'success', summary: 'Success', detail: 'App Deleted'});
                     return true;
-                } catch (e) {
-                    this.messageService.add({severity: 'error', summary: 'Error', detail: 'App Deletion Failed'});
+                } catch (e: any) {
+                    this.messageService.add({severity: 'error', summary: 'Error', detail: e?.error?.message || 'App Deletion Failed'});
                 }
                 return null;
             },
@@ -637,7 +637,17 @@ export class TN02AComponent implements OnInit {
     }
 
     onViewApp(subscription: any) {
-        window.open(subscription.app.appUrl, '_blank');
+        // Only a web page: an address of another kind could run as a script of this page.
+        const appUrl = String(subscription.app.appUrl ?? '');
+        if (!/^https?:\/\//i.test(appUrl)) {
+            this.messageService.add({
+                severity: 'error',
+                summary: 'Error',
+                detail: 'This app has no web address that can be opened.'
+            });
+            return;
+        }
+        window.open(appUrl, '_blank', 'noopener');
     }
 
     async onCreateClient() {

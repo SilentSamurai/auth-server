@@ -59,7 +59,7 @@ describe('CORS origin restriction', () => {
             redirectUris: [
                 "https://app.example.com/callback",
                 "https://app.example.com/silent-renew",
-                "http://dev.example.com:4200/callback"
+                "http://localhost:4200/callback"
             ],
         });
     });
@@ -220,7 +220,7 @@ describe('CORS origin restriction', () => {
 
     // ─── Non-default port in origin ───
 
-    it('should accept http://dev.example.com:4200 as origin for client with http://dev.example.com:4200/callback redirect URI', async () => {
+    it('should accept http://localhost:4200 as origin for client with http://localhost:4200/callback redirect URI', async () => {
         const res = await app.getHttpServer()
             .post('/api/oauth/token')
             .send({
@@ -228,11 +228,11 @@ describe('CORS origin restriction', () => {
                 client_id: tenantCredentials.clientId,
                 client_secret: tenantCredentials.clientSecret
             })
-            .set('Origin', 'http://dev.example.com:4200')
+            .set('Origin', 'http://localhost:4200')
             .set('Accept', 'application/json');
 
         expect2xx(res);
-        expect(res.headers['access-control-allow-origin']).toEqual('http://dev.example.com:4200');
+        expect(res.headers['access-control-allow-origin']).toEqual('http://localhost:4200');
     });
 
     // ─── Multiple redirect URIs same origin ───
