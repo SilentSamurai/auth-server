@@ -1,7 +1,7 @@
-import {AfterViewInit, booleanAttribute, Component, ContentChildren, Input, OnInit, QueryList,} from '@angular/core';
+import {AfterViewInit, booleanAttribute, Component, ContentChildren, Input, OnDestroy, OnInit, QueryList,} from '@angular/core';
 import {ConfirmationService, MessageService} from 'primeng/api';
 import {ActivatedRoute, Router} from '@angular/router';
-import {firstValueFrom} from 'rxjs';
+import {firstValueFrom, skip, Subscription} from 'rxjs';
 import {ObjectPageTabComponent} from './object-page-tab.component';
 
 @Component({
@@ -150,7 +150,7 @@ import {ObjectPageTabComponent} from './object-page-tab.component';
     ],
     providers: [],
 })
-export class ObjectPageComponent implements OnInit, AfterViewInit {
+export class ObjectPageComponent implements OnInit, AfterViewInit, OnDestroy {
 
     @Input({transform: booleanAttribute}) loading = false;
     @Input({transform: booleanAttribute}) singlePage = false;
@@ -159,6 +159,8 @@ export class ObjectPageComponent implements OnInit, AfterViewInit {
     tabs!: QueryList<ObjectPageTabComponent>;
 
     currentTab: ObjectPageTabComponent | undefined;
+
+    private fragmentChanges?: Subscription;
 
     constructor(
         private router: Router,
@@ -172,15 +174,27 @@ export class ObjectPageComponent implements OnInit, AfterViewInit {
     }
 
     async ngAfterViewInit(): Promise<void> {
+        // The browser's Back and Forward change the fragment: show the tab it names
+        this.fragmentChanges = this.actRoute.fragment.pipe(skip(1)).subscribe((fragment) => {
+            if (!this.singlePage) {
+                this.currentTab = this.findTab(fragment) ?? this.tabs.get(0);
+            }
+        });
+
         const fragment = await firstValueFrom(this.actRoute.fragment);
         if (fragment) {
-            const ftab = this.tabs.find(
-                (item) => item.name.toUpperCase() === fragment.toUpperCase(),
-            );
-            this.onNavButtonClick(ftab);
+            this.onNavButtonClick(this.findTab(fragment) ?? this.tabs.get(0));
         } else {
             this.currentTab = this.tabs.get(0);
         }
+    }
+
+    ngOnDestroy(): void {
+        this.fragmentChanges?.unsubscribe();
+    }
+
+    private findTab(fragment: string | null): ObjectPageTabComponent | undefined {
+        return this.tabs.find((item) => item.name.toUpperCase() === fragment?.toUpperCase());
     }
 
     onNavButtonClick(tab: ObjectPageTabComponent | undefined) {

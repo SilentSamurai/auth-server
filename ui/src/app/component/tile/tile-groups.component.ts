@@ -13,17 +13,18 @@ import {PermissionService} from '../../_services/permission.service';
             <ng-container *ngFor="let tile of tiles; index as i">
                 <div class="col py-1" *ngIf="tile.isAllowed()">
                     <ng-container *ngIf="tile.isCallbackThere">
-                        <a
+                        <button
+                            type="button"
                             (click)="tile.invokeCallback()"
-                            class="text-decoration-none"
+                            class="tile-link"
                         >
                             <app-tile [tile]="tile"></app-tile>
-                        </a>
+                        </button>
                     </ng-container>
                     <ng-container *ngIf="!tile.isCallbackThere">
                         <a
                             [routerLink]="tile.link"
-                            class="text-decoration-none"
+                            class="tile-link"
                         >
                             <app-tile [tile]="tile"></app-tile>
                         </a>
@@ -32,7 +33,26 @@ import {PermissionService} from '../../_services/permission.service';
             </ng-container>
         </div>
     `,
-    styles: [``],
+    styles: [
+        `
+            .tile-link {
+                display: block;
+                max-width: 100%;
+                padding: 0;
+                border: 0;
+                border-radius: 8px;
+                background: none;
+                font: inherit;
+                text-align: start;
+                text-decoration: none;
+            }
+
+            .tile-link:focus-visible {
+                outline: 3px solid var(--bs-primary);
+                outline-offset: 2px;
+            }
+        `,
+    ],
 })
 export class TileGroupsComponent implements OnInit {
     @Input()

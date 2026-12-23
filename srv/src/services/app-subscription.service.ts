@@ -1,4 +1,11 @@
-import {Injectable, Logger, NotFoundException} from '@nestjs/common';
+import {
+    BadGatewayException,
+    BadRequestException,
+    ConflictException,
+    Injectable,
+    Logger,
+    NotFoundException,
+} from '@nestjs/common';
 import {InjectRepository} from '@nestjs/typeorm';
 import {In, Repository} from 'typeorm';
 import {Subscription, SubscriptionStatus} from '../entity/subscription.entity';
@@ -63,7 +70,7 @@ export class AppSubscriptionService {
     ): Promise<Subscription> {
         // Prevent tenant from subscribing to their own app
         if (subscriberTenant.id === app.owner.id) {
-            throw new Error('A tenant cannot subscribe to their own application');
+            throw new BadRequestException('A tenant cannot subscribe to their own application');
         }
 
         // First check if there's an existing subscription
@@ -75,7 +82,7 @@ export class AppSubscriptionService {
         if (existingSub) {
             // If the subscription is in progress (PENDING), throw an error
             if (existingSub.status === SubscriptionStatus.PENDING) {
-                throw new Error('A subscription process is already in progress for this app');
+                throw new ConflictException('A subscription process is already in progress for this app');
             }
             // If the previous subscription failed, we can retry
             if (existingSub.status === SubscriptionStatus.FAILED) {
@@ -252,10 +259,6 @@ export class AppSubscriptionService {
         // Get technical token (use app owner's tenant)
         const ownerClient = await this.clientService.findByAlias(app.owner.domain);
         const token = await this.technicalTokenService.createTechnicalAccessToken(ownerClient, []);
-        logger.log(`Request headers:`, {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`
-        });
 
         const response = await fetch(endpoint, {
             method: 'POST',
@@ -264,12 +267,15 @@ export class AppSubscriptionService {
                 'Authorization': `Bearer ${token}`
             },
             body: JSON.stringify({tenantId: tenant.id}),
+        }).catch((error) => {
+            logger.warn(`Onboarding request for app "${app.name}" could not be sent: ${error.message}`);
+            throw new BadGatewayException(`Onboarding request failed for app "${app.name}": the app did not answer`);
         });
 
         if (!response.ok) {
             const errorMsg = `Onboarding request failed for app "${app.name}": ${response.status} ${response.statusText}`;
             logger.warn(errorMsg);
-            throw new Error(errorMsg);
+            throw new BadGatewayException(errorMsg);
         }
 
         let data: OnboardResponse = {};
@@ -323,10 +329,6 @@ export class AppSubscriptionService {
         // Get technical token (use app owner's tenant)
         const ownerClient = await this.clientService.findByAlias(app.owner.domain);
         const token = await this.technicalTokenService.createTechnicalAccessToken(ownerClient, []);
-        logger.log(`Request headers:`, {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`
-        });
 
         const response = await fetch(endpoint, {
             method: 'POST',
@@ -335,12 +337,15 @@ export class AppSubscriptionService {
                 'Authorization': `Bearer ${token}`
             },
             body: JSON.stringify({tenantId: tenant.id}),
+        }).catch((error) => {
+            logger.warn(`Offboarding request for app "${app.name}" could not be sent: ${error.message}`);
+            throw new BadGatewayException(`Offboarding request failed for app "${app.name}": the app did not answer`);
         });
 
         if (!response.ok) {
             const errorMsg = `Offboarding request failed for app "${app.name}": ${response.status} ${response.statusText}`;
             logger.warn(errorMsg);
-            throw new Error(errorMsg);
+            throw new BadGatewayException(errorMsg);
         }
 
         let data: OffboardResponse = {};

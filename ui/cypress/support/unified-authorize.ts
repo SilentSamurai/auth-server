@@ -3,17 +3,12 @@
 /**
  * Cypress support helper for the Unified OAuth Authorization UI.
  *
- * Provides three utilities that the `ui/cypress/e2e/unified-authorize/` specs
+ * Provides two utilities that the `ui/cypress/e2e/unified-authorize/` specs
  * rely on:
  *
  *   - `visitAuthorize(opts)`     — builds a `/authorize?...` URL from the
  *                                  supplied view + OAuth parameters + CSRF
  *                                  token and delegates to `cy.visit`.
- *   - `interceptAll()`           — registers `cy.intercept` handlers for every
- *                                  endpoint the unified component talks to and
- *                                  exposes them as aliases so individual tests
- *                                  can `cy.wait('@<alias>')` and inspect the
- *                                  captured request body.
  *   - `assertNoCredentialLeak(email, password)`
  *                                — checks every browser-side store the design
  *                                  forbids credentials from entering (see
@@ -41,19 +36,6 @@ export interface VisitAuthorizeOptions {
     params?: Partial<OAuthParameters>;
     /** Value for the `csrf_token` query parameter. */
     csrfToken?: string;
-}
-
-/**
- * Alias names registered by {@link interceptAll}. Tests can `cy.wait('@<name>')`
- * on any of these to block on the corresponding request and then inspect the
- * interception object's `request.body` / `request.url`.
- */
-export interface AuthorizeAliases {
-    readonly authorize: 'authorizeGet';
-    readonly login: 'loginPost';
-    readonly consent: 'consentPost';
-    readonly logout: 'logoutPost';
-    readonly sessionInfo: 'sessionInfoGet';
 }
 
 /**
@@ -128,58 +110,6 @@ export function visitAuthorize(opts: VisitAuthorizeOptions = {}): Cypress.Chaina
     const query = qs.toString();
     const url = query.length > 0 ? `/authorize?${query}` : '/authorize';
     return cy.visit(url);
-}
-
-/**
- * Register `cy.intercept` handlers for every endpoint the unified authorization
- * component talks to and expose them as aliases. Each handler uses a default
- * stub response that matches the design contract; individual tests can
- * override a handler by registering another `cy.intercept` for the same URL —
- * Cypress matches intercepts LIFO, so later registrations win.
- *
- * Returns the alias name map so tests can reference them without hard-coding
- * strings: `cy.wait(\`@\${aliases.login}\`)`.
- *
- * Aliases:
- *   - `@authorizeGet`   — `GET /api/oauth/authorize*`
- *   - `@loginPost`      — `POST /api/oauth/login`
- *   - `@consentPost`    — `POST /api/oauth/consent`
- *   - `@logoutPost`     — `POST /api/oauth/logout`
- *   - `@sessionInfoGet` — `GET /api/oauth/session-info`
- */
-export function interceptAll(): AuthorizeAliases {
-    // `GET /api/oauth/authorize*` — let it pass through to the real backend.
-    // The helper only captures the request so tests can inspect the URL it
-    // would have followed (used by param-preservation assertions).
-    cy.intercept('GET', '**/api/oauth/authorize*').as('authorizeGet');
-
-    cy.intercept('POST', '**/api/oauth/login', {
-        statusCode: 200,
-        body: {success: true},
-    }).as('loginPost');
-
-    cy.intercept('POST', '**/api/oauth/consent', {
-        statusCode: 200,
-        body: {success: true},
-    }).as('consentPost');
-
-    cy.intercept('POST', '**/api/oauth/logout', {
-        statusCode: 204,
-        body: '',
-    }).as('logoutPost');
-
-    cy.intercept('GET', '**/api/oauth/session-info', {
-        statusCode: 200,
-        body: {email: 'user@example.com'},
-    }).as('sessionInfoGet');
-
-    return {
-        authorize: 'authorizeGet',
-        login: 'loginPost',
-        consent: 'consentPost',
-        logout: 'logoutPost',
-        sessionInfo: 'sessionInfoGet',
-    } as const;
 }
 
 /**

@@ -12,9 +12,7 @@ function getQueryCacheKey(query: IQueryConfig): string {
         filters: query.filters
             ? [...query.filters].sort((a, b) => a.field.localeCompare(b.field))
             : [],
-        orderBy: query.orderBy
-            ? [...query.orderBy].sort((a, b) => a.field.localeCompare(b.field))
-            : [],
+        orderBy: query.orderBy ?? [], // the sequence matters: it is the sort priority
         expand: query.expand ? [...query.expand].sort() : [],
     };
     return JSON.stringify(keyObject);
@@ -23,6 +21,7 @@ function getQueryCacheKey(query: IQueryConfig): string {
 interface CachedValue<T> {
     data: T[];
     count: number;
+    totalCount: number | null;
     isLastPage: boolean;
 }
 
@@ -35,6 +34,7 @@ export class DataModel<T> implements IDataModel<T> {
     protected queryCache = new Map<string, CachedValue<T>>();
     protected maxCacheSize = 10;
     private subscription: Subscription;
+    private lastRequest = 0;
 
     public constructor(protected _dataSource: DataSource<T>) {
         this.subscription = this._dataSource.updates().subscribe((x) => {
@@ -95,14 +95,6 @@ export class DataModel<T> implements IDataModel<T> {
         this.subscription.unsubscribe();
     }
 
-    private isLastPage(pageNo: number, pageSize: number) {
-        if (this.totalCount != null && !isNaN(this.totalCount)) {
-            const pageCount = Math.ceil(this.totalCount / pageSize);
-            return pageNo + 1 >= pageCount;
-        }
-        return true;
-    }
-
     // Check if the result for a specific query is cached
     private isCached(queryKey: string): boolean {
         return this.queryCache.has(queryKey);
@@ -124,50 +116,53 @@ export class DataModel<T> implements IDataModel<T> {
         const queryKey = getQueryCacheKey(query);
         const page = query.pageNo ?? 0;
         const pageSize = query.pageSize ?? 10;
+        const request = ++this.lastRequest;
 
         if (this.isCached(queryKey)) {
-            // Return cached data, update status if needed
+            // The total belongs to the query too: another filter has another total
             const cachedResult = this.queryCache.get(queryKey)!;
+            this.totalCount = cachedResult.totalCount;
             this.status.isLastPageReached = cachedResult.isLastPage;
-            return cachedResult;
+            this.status.loading = false;
+            return this.toReturnedData(cachedResult);
         }
 
         this.status.loading = true;
 
         try {
             // Fetch the actual data
-            let rd = await this._dataSource.fetchData(query);
-            let data = rd.data;
-
+            const rd = await this._dataSource.fetchData(query);
+            const data = rd.data;
             // Use totalCount from response if available, otherwise fall back to separate count query
-            if (rd.totalCount != null) {
-                this.totalCount = rd.totalCount;
-            } else if (this.totalCount == null || isNaN(this.totalCount)) {
-                this.totalCount = await this._dataSource.totalCount(query);
-            }
-
-            // Determine if this is the last page based on fetched data and total count
-            const isEmpty = data.length === 0;
-            const isLastPageBasedOnFetch = isEmpty || data.length < pageSize;
-            const isLastPageBasedOnTotal = this.isLastPage(page, pageSize);
-            const isLastPage = isLastPageBasedOnFetch || isLastPageBasedOnTotal;
+            const totalCount = rd.totalCount ?? await this._dataSource.totalCount(query);
 
             const result: CachedValue<T> = {
                 data: data,
                 count: data.length,
-                isLastPage: isLastPage,
+                totalCount: totalCount ?? null,
+                isLastPage: data.length < pageSize || (page + 1) * pageSize >= (totalCount ?? 0),
             };
 
-            this.cacheQueryResult(queryKey, result);
-            this.status.isLastPageReached = isLastPage;
+            // A newer request was made in the meantime: this answer is out of date
+            if (request === this.lastRequest) {
+                this.totalCount = result.totalCount;
+                this.cacheQueryResult(queryKey, result);
+                this.status.isLastPageReached = result.isLastPage;
+            }
 
-            return result;
+            return this.toReturnedData(result);
         } catch (error: any) {
             console.error('Error executing query:', error);
             this.status.error = error.message || 'fetch error';
             throw error;
         } finally {
-            this.status.loading = false;
+            if (request === this.lastRequest) {
+                this.status.loading = false;
+            }
         }
+    }
+
+    private toReturnedData(result: CachedValue<T>): ReturnedData<T> {
+        return {data: result.data, count: result.count, totalCount: result.totalCount ?? undefined};
     }
 }

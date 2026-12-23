@@ -3,10 +3,8 @@ import {SharedTestFixture} from '../shared-test.fixture';
 describe('SMTP Adapter End-to-End', () => {
     let fixture: SharedTestFixture;
 
-    beforeAll(async () => {
+    beforeAll(() => {
         fixture = new SharedTestFixture();
-        // Clear any previously captured emails to avoid cross-test pollution
-        await fixture.smtp.clearEmails();
     });
 
     afterAll(async () => {

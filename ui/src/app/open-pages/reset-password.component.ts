@@ -2,7 +2,11 @@ import {Component, OnInit} from '@angular/core';
 import {FormBuilder, FormGroup, Validators} from '@angular/forms';
 import {MessageService} from 'primeng/api';
 import {HttpClient} from '@angular/common/http';
-import {ActivatedRoute, Router} from '@angular/router';
+import {ActivatedRoute, Params, Router} from '@angular/router';
+import {firstValueFrom} from 'rxjs';
+import {extractErrorMessage} from '../_helpers/extract-error-message';
+import {carriedParams} from './app-request';
+import {PASSWORD_PATTERN, PASSWORD_RULE} from './password-rule';
 
 const API_URL = '/api/oauth';
 
@@ -19,8 +23,16 @@ const API_URL = '/api/oauth';
                 </div>
             </div>
 
-            <div *ngIf="!isPasswordReset">
-                <h2 class="text-center mb-4">Reset Password</h2>
+            <div *ngIf="isLinkInvalid" class="alert alert-warning" role="alert">
+                <h1 class="h4 alert-heading">This link can’t be used any more</h1>
+                <p>It has expired or was used before. If you have set your new password already, log in with it.</p>
+                <a class="btn btn-primary" [routerLink]="['/forgot-password']" [queryParams]="linkParams">
+                    Send a new link
+                </a>
+            </div>
+
+            <div *ngIf="!isPasswordReset && !isLinkInvalid">
+                <h1 class="h2 text-center mb-4">Reset Password</h1>
                 <p class="text-center mb-4">Please enter your new password below.</p>
 
                 <form
@@ -37,9 +49,9 @@ const API_URL = '/api/oauth';
                                 class="form-control"
                                 formControlName="password"
                                 id="password"
-                                minlength="6"
+                                autocomplete="new-password"
                                 placeholder="Enter new password"
-                                aria-describedby="password-error"
+                                aria-describedby="password-rule password-error"
                             />
                             <button
                                 (click)="isPasswordVisible = !isPasswordVisible"
@@ -50,6 +62,7 @@ const API_URL = '/api/oauth';
                                 <i class="fa {{ !isPasswordVisible ? 'fa-eye' : 'fa-eye-slash' }}"></i>
                             </button>
                         </div>
+                        <div class="form-text" id="password-rule">{{ passwordRule }}</div>
                         <div
                             *ngIf="resetPasswordForm.get('password')?.errors && (resetPasswordForm.get('password')?.touched || resetPasswordForm.get('password')?.dirty)"
                             class="alert alert-danger mt-2"
@@ -58,8 +71,8 @@ const API_URL = '/api/oauth';
                             <div *ngIf="resetPasswordForm.get('password')?.errors?.['required']">
                                 Password is required
                             </div>
-                            <div *ngIf="resetPasswordForm.get('password')?.errors?.['minlength']">
-                                Password must be at least 6 characters
+                            <div *ngIf="resetPasswordForm.get('password')?.errors?.['pattern']">
+                                The password must have {{ passwordRule }}
                             </div>
                         </div>
                     </div>
@@ -72,6 +85,7 @@ const API_URL = '/api/oauth';
                                 class="form-control"
                                 formControlName="confirmPassword"
                                 id="confirmPassword"
+                                autocomplete="new-password"
                                 placeholder="Confirm new password"
                                 aria-describedby="confirmPassword-error"
                             />
@@ -99,7 +113,7 @@ const API_URL = '/api/oauth';
                     </div>
 
                     <div class="form-group d-grid gap-2 py-3">
-                        <button [disabled]="resetPasswordForm.invalid"
+                        <button [disabled]="resetPasswordForm.invalid || loading"
                                 class="btn btn-primary btn-block btn-lg">
                             Reset Password
                         </button>
@@ -111,14 +125,14 @@ const API_URL = '/api/oauth';
                 </form>
             </div>
 
-            <div *ngIf="isPasswordReset" class="alert alert-success">
-                <h4 class="alert-heading">Password Reset Successful!</h4>
+            <div *ngIf="isPasswordReset" class="alert alert-success" role="status">
+                <h1 class="h4 alert-heading">Password Reset Successful!</h1>
                 <p>Your password has been reset successfully.</p>
                 <p class="mb-0">You will be redirected to the login page in a few seconds...</p>
             </div>
 
             <div class="d-flex justify-content-center mt-3">
-                <a class="mt-1" routerLink="/login">
+                <a class="mt-1" routerLink="/login" [queryParams]="linkParams">
                     Back to Login
                 </a>
             </div>
@@ -225,6 +239,9 @@ export class ResetPasswordComponent implements OnInit {
     resetPasswordForm: FormGroup;
     loading = false;
     isPasswordReset = false;
+    isLinkInvalid = false;
+    linkParams: Params = {};
+    readonly passwordRule = PASSWORD_RULE;
     errorMessage = '';
     token: string = '';
     isPasswordVisible = false;
@@ -238,7 +255,7 @@ export class ResetPasswordComponent implements OnInit {
         private router: Router
     ) {
         this.resetPasswordForm = this.fb.group({
-            password: ['', [Validators.required, Validators.minLength(6)]],
+            password: ['', [Validators.required, Validators.pattern(PASSWORD_PATTERN)]],
             confirmPassword: ['', [Validators.required]]
         }, {
             validator: this.passwordMatchValidator
@@ -247,6 +264,7 @@ export class ResetPasswordComponent implements OnInit {
 
     ngOnInit(): void {
         this.token = this.route.snapshot.params['token'];
+        this.linkParams = carriedParams(this.route.snapshot.queryParamMap);
         if (!this.token) {
             this.router.navigate(['/login']);
         }
@@ -270,10 +288,10 @@ export class ResetPasswordComponent implements OnInit {
         this.errorMessage = '';
 
         try {
-            const response = await this.http.post(
+            await firstValueFrom(this.http.post(
                 `${API_URL}/reset-password/${this.token}`,
                 {password: this.resetPasswordForm.value.password}
-            ).toPromise();
+            ));
 
             this.isPasswordReset = true;
             this.messageService.add({
@@ -284,10 +302,14 @@ export class ResetPasswordComponent implements OnInit {
 
             // Redirect to login after 3 seconds
             setTimeout(() => {
-                this.router.navigate(['/login']);
+                this.router.navigate(['/login'], {queryParams: {...this.linkParams, notice: 'password-changed'}});
             }, 3000);
         } catch (error: any) {
-            this.errorMessage = error.error?.message || 'Failed to reset password';
+            if (error.status === 401) {
+                this.isLinkInvalid = true;
+                return;
+            }
+            this.errorMessage = extractErrorMessage(error, 'Failed to reset password');
             this.messageService.add({
                 severity: 'error',
                 summary: 'Error',

@@ -1,5 +1,4 @@
 import {Component, OnInit, ViewChild} from '@angular/core';
-import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {CreateTenantComponent} from './dialogs/create-tenant.component';
 import {UpdateTenantComponent} from './dialogs/update-tenant.component';
 import {AdminTenantService} from '../../_services/admin-tenant.service';
@@ -11,6 +10,8 @@ import {MessageService} from 'primeng/api';
 import {Actions, PermissionService, Subjects,} from '../../_services/permission.service';
 import {Filter} from '../../component/model/Filters';
 import {DataSource} from "../../component/model/DataSource";
+import {ModalService} from '../../component/dialogs/modal.service';
+import {errorMessage} from '../error-message';
 
 @Component({
     selector: 'app-TN01A',
@@ -42,13 +43,12 @@ import {DataSource} from "../../component/model/DataSource";
             <app-page-view-body>
                 <app-table
                     title="Tenant List"
-                    multi="true"
                     scrollHeight="75vh"
                     [dataSource]="dataSource"
                 >
                     <app-table-col label="Domain" name="domain"></app-table-col>
                     <app-table-col label="Name" name="name"></app-table-col>
-                    <app-table-col label="Active Keys" name="activeKeyCount"></app-table-col>
+                    <app-table-col label="Active Keys" name="activeKeyCount" sortable="false"></app-table-col>
                     <app-table-col>
                         <th style="max-width: 100px">Action</th>
                     </app-table-col>
@@ -108,7 +108,7 @@ export class TN01AComponent implements OnInit {
         private confirmationService: ConfirmationService,
         private messageService: MessageService,
         private permissionService: PermissionService,
-        private modalService: NgbModal,
+        private modalService: ModalService,
     ) {
         this.dataSource = this.adminTenantService.createDataModel();
     }
@@ -133,8 +133,16 @@ export class TN01AComponent implements OnInit {
             this.deleteAllowed = true;
         }
 
-        await this.refreshData();
+        await this.loadKeyCounts();
+    }
 
+    async refreshData() {
+        this.dataSource.refresh();
+        await this.loadKeyCounts();
+    }
+
+    /** The search API has no key counts; they come from the admin tenant API */
+    private async loadKeyCounts() {
         try {
             const tenants: any[] = await this.adminTenantService.getAllTenants();
             this.activeKeyCountMap = new Map(
@@ -145,53 +153,47 @@ export class TN01AComponent implements OnInit {
         }
     }
 
-    async refreshData() {
-        this.dataSource.refresh();
-    }
-
     async openCreateModal() {
-        const modalRef = this.modalService.open(CreateTenantComponent);
-        const tenant = await modalRef.result;
-        console.log('returned tenant', tenant);
-        await this.refreshData();
+        const result = await this.modalService.open(CreateTenantComponent);
+        if (result.is_ok()) {
+            await this.refreshData();
+        }
     }
 
     async openUpdateModal(tenant: any) {
-        const modalRef = this.modalService.open(UpdateTenantComponent);
-        modalRef.componentInstance.tenant = tenant;
-        const editedTenant = await modalRef.result;
-        console.log(editedTenant);
-        await this.refreshData();
+        const result = await this.modalService.open(UpdateTenantComponent, {initData: {tenant}});
+        if (result.is_ok()) {
+            await this.refreshData();
+        }
     }
 
     async openDeleteModal(tenant: any) {
-        const deletedTenant = await this.confirmationService.confirm({
-            message: `Are you sure you want to delete <b> ${tenant.domain} </b> ?`,
+        const deleted = await this.confirmationService.confirm({
+            message: `Are you sure you want to delete the tenant ${tenant.domain}?`,
             header: 'Confirmation',
             icon: 'pi pi-info-circle',
             accept: async () => {
                 try {
-                    let deletedTenant = await this.adminTenantService.deleteTenant(
-                        tenant.id,
-                    );
+                    await this.adminTenantService.deleteTenant(tenant.id);
                     this.messageService.add({
                         severity: 'success',
                         summary: 'Success',
                         detail: 'Tenant Deleted',
                     });
-                    return deletedTenant;
+                    return true;
                 } catch (e) {
                     this.messageService.add({
                         severity: 'error',
                         summary: 'Error',
-                        detail: 'Tenant Deletion Failed',
+                        detail: errorMessage(e, 'Tenant Deletion Failed'),
                     });
                 }
                 return null;
             },
         });
-        console.log(deletedTenant);
-        await this.refreshData();
+        if (deleted) {
+            await this.refreshData();
+        }
     }
 
     onFilter(event: Filter[]) {

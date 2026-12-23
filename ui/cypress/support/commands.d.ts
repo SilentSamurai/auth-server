@@ -36,7 +36,8 @@ declare namespace Cypress {
 
         // Context-neutral commands (work on whatever page you're already on)
         addAppFromOverview(appName: string, alias: string, appUrl: string, description: string, options?: {
-            onboardingEnabled?: boolean
+            onboardingEnabled?: boolean,
+            onboardingCallbackUrl?: string
         }): Chainable<any>;
 
         subscribeAppFromOverview(appName: string): Chainable<any>;

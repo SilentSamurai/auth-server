@@ -6,6 +6,7 @@ import {SessionService} from '../_services/session.service';
 import {StateService} from '../_services/state.service';
 import {NonceService} from '../_services/nonce.service';
 import {PKCEService} from '../_services/pkce.service';
+import {extractErrorMessage} from '../_helpers/extract-error-message';
 
 const RETURN_PATH_KEY = 'oauth-return-path';
 const CLIENT_ID_KEY = 'oauth-client-id';
@@ -36,10 +37,11 @@ const CLIENT_ID_KEY = 'oauth-client-id';
             </div>
 
             <div *ngIf="!loading && error" class="alert alert-danger mt-3" role="alert">
-                <strong>Sign-in failed.</strong>
+                <h1 class="h5">Sign-in failed</h1>
                 <div class="mt-2 small">{{ error }}</div>
                 <div class="mt-3">
-                    <a class="btn btn-outline-primary btn-sm" routerLink="/login">Back to login</a>
+                    <a class="btn btn-outline-primary btn-sm" routerLink="/login"
+                       [queryParams]="{client_id: clientId}">Back to login</a>
                 </div>
             </div>
         </app-centered-card>
@@ -54,6 +56,8 @@ const CLIENT_ID_KEY = 'oauth-client-id';
 export class OAuthCallbackComponent implements OnInit {
     loading = true;
     error = '';
+    /** The client of this attempt, so that the next one doesn't ask for it */
+    clientId = window.sessionStorage.getItem(CLIENT_ID_KEY);
 
     constructor(
         private route: ActivatedRoute,
@@ -92,7 +96,7 @@ export class OAuthCallbackComponent implements OnInit {
             return;
         }
 
-        const clientId = window.sessionStorage.getItem(CLIENT_ID_KEY);
+        const clientId = this.clientId;
         if (!clientId) {
             this.fail('Missing client context. Please start the sign-in flow again.');
             return;
@@ -141,6 +145,8 @@ export class OAuthCallbackComponent implements OnInit {
             const returnPath = window.sessionStorage.getItem(RETURN_PATH_KEY) || '/home';
             window.sessionStorage.removeItem(RETURN_PATH_KEY);
             window.sessionStorage.removeItem(CLIENT_ID_KEY);
+            // Not asked for again at the next login
+            this.sessionService.saveLoginClient(clientId);
 
             // 6. Scrub code/state from URL (RFC 9700 §6.3) before navigating.
             try {
@@ -153,7 +159,7 @@ export class OAuthCallbackComponent implements OnInit {
         } catch (e: any) {
             console.error('OAuth callback exchange failed', e);
             this.sessionService.clearSession();
-            this.fail('Failed to complete sign-in. Please try again.');
+            this.fail(extractErrorMessage(e, 'Failed to complete sign-in. Please try again.'));
         }
     }
 

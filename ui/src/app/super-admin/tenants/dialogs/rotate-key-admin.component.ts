@@ -2,6 +2,7 @@ import {Component, OnInit} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {MessageService} from 'primeng/api';
 import {AdminTenantService} from '../../../_services/admin-tenant.service';
+import {errorMessage} from '../../error-message';
 
 /**
  * Access-token signing algorithms the server accepts on key rotation
@@ -121,7 +122,7 @@ export class RotateKeyAdminComponent implements OnInit {
             this.activeModal.close(this.algorithm);
         } catch (e: any) {
             // e.g. 409: a client still signs its ID tokens with the algorithm being replaced
-            const detail = typeof e?.error?.message === 'string' ? e.error.message : 'Key rotation failed';
+            const detail = errorMessage(e, 'Key rotation failed');
             this.errorMessage = detail;
             this.messageService.add({severity: 'error', summary: 'Key rotation failed', detail});
         } finally {

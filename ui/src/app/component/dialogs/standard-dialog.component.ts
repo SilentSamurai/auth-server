@@ -1,4 +1,4 @@
-import {AfterViewInit, Component, ContentChild, ContentChildren, Input, QueryList,} from '@angular/core';
+import {Component, ContentChild, ContentChildren, Input, QueryList,} from '@angular/core';
 import {MessageService} from 'primeng/api';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {DialogActionsComponent} from './dialog-actions.component';
@@ -132,7 +132,7 @@ import {DialogFooterComponent} from './dialog-footer.component';
         `,
     ],
 })
-export class StandardDialogComponent implements AfterViewInit {
+export class StandardDialogComponent {
     @Input() title: string = '';
     @Input() subtitle: string = '';
 
@@ -153,10 +153,6 @@ export class StandardDialogComponent implements AfterViewInit {
     }
 
     async ngOnInit(): Promise<void> {
-    }
-
-    ngAfterViewInit(): void {
-        console.log(this.tabs);
     }
 
     isTabVisible(tab: DialogTabComponent): boolean {

@@ -5,27 +5,92 @@ on:
         branches: [ "main" ]
 
 jobs:
-    test:
-        name: Run Unit & E2E Tests
+    backend-tests:
+        name: Backend Tests
         runs-on: ubuntu-latest
 
         steps:
             -   name: Check out the repo
                 uses: actions/checkout@v4
 
-            -   name: Run Srv Test
+            -   name: Build and test the backend
                 working-directory: srv
                 run: |
                     npm ci
                     npm run release
 
-            -   name: Run UI Test
+    # The production build of the UI is checked by build-docker, which runs it for the image.
+    ui-unit-tests:
+        name: UI Unit Tests
+        runs-on: ubuntu-latest
+
+        steps:
+            -   name: Check out the repo
+                uses: actions/checkout@v4
+
+            -   name: Run the UI unit tests
                 working-directory: ui
+                env:
+                    CYPRESS_INSTALL_BINARY: "0" # not needed here
                 run: |
                     npm ci
-                    npm run build
                     npm run test -- --watch=false --browsers=ChromeHeadless
-                    npm run e2e:test
+
+    # The Cypress specs, spread over as many machines as the matrix lists.
+    # ui/cypress-parallel.js picks the specs of each one.
+    e2e-tests:
+        name: E2E Tests (shard ${{ matrix.shard }})
+        runs-on: ubuntu-latest
+        strategy:
+            fail-fast: false
+            matrix:
+                shard: [ 1, 2 ]
+
+        steps:
+            -   name: Check out the repo
+                uses: actions/checkout@v4
+
+            -   name: Install packages
+                run: |
+                    (cd srv && npm ci)
+                    (cd external-user-app && npm ci)
+                    (cd ui && npm ci)
+
+            -   name: Run the browser tests
+                working-directory: ui
+                env:
+                    E2E_SHARD: ${{ matrix.shard }}
+                    E2E_SHARD_COUNT: ${{ strategy.job-total }}
+                run: npm run e2e:test
+
+            # Cypress takes a screenshot only when a test fails, so there are none after a clean run.
+            # Those of a first attempt stay when the retry passes. The app under test runs with
+            # srv/envs/.env.testing and seeded users: the screenshots show test data only.
+            -   name: Keep the screenshots of failed tests
+                if: ${{ !cancelled() }}
+                uses: actions/upload-artifact@v4
+                with:
+                    name: cypress-screenshots-${{ matrix.shard }}
+                    path: ui/cypress/screenshots
+                    if-no-files-found: ignore
+                    retention-days: 7
+
+    # One result for all test jobs, under the name the single test job used to have.
+    test:
+        name: Run Unit & E2E Tests
+        runs-on: ubuntu-latest
+        needs: [ backend-tests, ui-unit-tests, e2e-tests ]
+        if: ${{ always() }}
+
+        steps:
+            -   name: Check that every test job passed
+                env:
+                    RESULTS: ${{ join(needs.*.result, ' ') }}
+                run: |
+                    echo "$RESULTS"
+                    for result in $RESULTS; do
+                        [ "$result" = "success" ] || exit 1
+                    done
 
     build-docker:
         name: Build Docker Image
@@ -44,8 +109,13 @@ jobs:
                     context: .
                     file: standalone.dockerfile
                     push: false
+                    load: true
+                    tags: auth-server:check
                     cache-from: type=gha
                     cache-to: type=gha,mode=max
+
+            -   name: Check the nginx configuration of the image
+                run: bash scripts/check-nginx.sh auth-server:check
 
     postgres-tests:
         name: PostgreSQL Backend Test Suite

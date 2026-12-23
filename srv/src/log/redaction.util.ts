@@ -14,6 +14,9 @@
  */
 export const SENSITIVE_FIELDS = new Set([
     'password',
+    'confirmPassword',
+    'currentPassword',
+    'newPassword',
     'client_secret',
     'code',
     'access_token',
@@ -21,7 +24,12 @@ export const SENSITIVE_FIELDS = new Set([
     'id_token',
     'token',
     'code_verifier',
+    'csrf_token',
+    'id_token_hint',
 ]);
+
+/** Addresses whose last path segment is a one-time token sent by email. */
+const TOKEN_PATHS = /(\/(?:reset-password|verify-email|change-email)\/)[^/?#]+/g;
 
 /**
  * Redacts sensitive field values in a request body object.
@@ -44,6 +52,31 @@ export function redactBody(body: Record<string, any>): Record<string, any> {
         redacted[key] = SENSITIVE_FIELDS.has(key) ? '[REDACTED]' : value;
     }
     return redacted;
+}
+
+/**
+ * Redacts a request URL for safe logging.
+ *
+ * Replaces one-time tokens in the path and the values of sensitive query parameters
+ * with "[REDACTED]". The rest of the URL is kept as it is.
+ *
+ * @param url - The request URL (path and query string) to redact
+ * @returns The URL without the credentials it carried
+ *
+ * @example
+ * ```typescript
+ * redactUrl('/api/oauth/verify-email/eyJhbGci...');
+ * // Returns: '/api/oauth/verify-email/[REDACTED]'
+ *
+ * redactUrl('/api/oauth/logout?client_id=abc&id_token_hint=eyJhbGci...');
+ * // Returns: '/api/oauth/logout?client_id=abc&id_token_hint=[REDACTED]'
+ * ```
+ */
+export function redactUrl(url: string): string {
+    return url
+        .replace(TOKEN_PATHS, '$1[REDACTED]')
+        .replace(/([?&])([^=&]+)=[^&]*/g, (parameter, separator, name) =>
+            SENSITIVE_FIELDS.has(name) ? `${separator}${name}=[REDACTED]` : parameter);
 }
 
 /**

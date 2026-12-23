@@ -60,7 +60,7 @@ import {randomId} from "../util/utils";
                         class="input-group-text btn btn-outline-secondary"
                         id="{{ test_id }}_{{ formControlName }}-input-vh-btn"
                         type="button"
-                        aria-label="Open value help"
+                        [attr.aria-label]="'Choose ' + label"
                     >
                         <i class="fa fa-clone"></i>
                     </button>
@@ -182,7 +182,6 @@ export class FormValueHelpInputComponent
         if (result.is_ok()) {
             const row = result.data;
             this.changeValue(row);
-            console.log(row);
         }
     }
 

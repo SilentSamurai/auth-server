@@ -55,7 +55,6 @@ import {ProfileComponent} from '../open-pages/profile.component';
                                 class="dropdown-menu dropdown-menu-end"
                                 ngbDropdownMenu
                             >
-                                <a class="dropdown-item" href="#">Settings</a>
                                 <button
                                     class="dropdown-item"
                                     (click)="openProfileModal()"
@@ -88,6 +87,12 @@ import {ProfileComponent} from '../open-pages/profile.component';
     `,
     styles: [
         `
+            /* Above the sticky bar of the home page (.sticky-top, 1020), which covered the first menu items */
+            .navbar {
+                position: relative;
+                z-index: 1030;
+            }
+
             .navbar-toggler:focus {
                 box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.5);
             }
@@ -123,11 +128,8 @@ export class SecureNavBarComponent implements OnInit {
         this.authDefaultService.signOut('/home');
     }
 
-    async openProfileModal() {
-        const modalRef = this.modalService.open(ProfileComponent);
-        const result = await modalRef.result;
-        console.log('returned result', result);
-        // await this.ngOnInit();
+    openProfileModal() {
+        this.modalService.open(ProfileComponent);
     }
 
     getTitle() {

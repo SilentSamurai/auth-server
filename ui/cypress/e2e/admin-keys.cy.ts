@@ -43,8 +43,9 @@ describe('Admin Key Management', () => {
     // ─── Helper: navigate to the test tenant's Keys tab ─────────────────────
 
     function goToKeysTab() {
-        cy.adminGoToTenantObjectPage(TENANT_DOMAIN);
+        // The page loads the keys together with everything else
         cy.intercept('GET', '**/api/admin/tenant/*/keys').as('getKeys');
+        cy.adminGoToTenantObjectPage(TENANT_DOMAIN);
         cy.get('#KEYS_SECTION_NAV').click();
         cy.wait('@getKeys').should(({response}) => {
             expect(response?.statusCode).to.be.oneOf([200, 304]);
@@ -225,22 +226,6 @@ describe('Admin Key Management', () => {
             });
         });
 
-        it('failed rotation returns error from API', () => {
-            goToKeysTab();
-
-            // Intercept the rotation call and force a 500 failure
-            cy.intercept('PUT', '**/api/admin/tenant/*/keys', {
-                statusCode: 500,
-                body: {message: 'Internal Server Error'},
-            }).as('rotateKeyFail');
-
-            cy.get('#ROTATE_KEY_BTN').click();
-            cy.get('#ROTATE_KEY_CONFIRM_BTN').click();
-
-            // Verify the API was called and returned 500
-            cy.wait('@rotateKeyFail').its('response.statusCode').should('eq', 500);
-        });
-
         it('rotates to the algorithm chosen in the picker, keeping a current RS256 key', () => {
             goToKeysTab();
 
@@ -263,7 +248,7 @@ describe('Admin Key Management', () => {
 
             // Two current keys: ES256 signs access tokens, RS256 signs ID tokens
             cy.get('app-table tbody tr').filter(':has(.badge.bg-success)').should('have.length', 2).then(($rows) => {
-                const algorithms = [...$rows].map((row) => row.querySelectorAll('td')[3].textContent!.trim()).sort();
+                const algorithms = [...$rows].map((row) => row.querySelectorAll('td')[2].textContent!.trim()).sort();
                 expect(algorithms).to.deep.equal(['ES256', 'RS256']);
             });
 
@@ -271,6 +256,41 @@ describe('Admin Key Management', () => {
             cy.get('#ROTATE_KEY_BTN').click();
             cy.get('#rotate\\.key\\.algorithm').should('have.value', 'ES256');
             cy.get('#ROTATE_KEY_CANCEL_BTN').click();
+        });
+
+        it('failed rotation shows the error from the API and keeps the dialog open', () => {
+            // A client that signs its ID tokens with ES256 needs the tenant's ES256 key,
+            // so the server refuses to replace that key with one of another algorithm
+            cy.adminGoToTenantObjectPage(TENANT_DOMAIN);
+            cy.get('#CLIENTS_SECTION_NAV').click();
+            cy.get('#CREATE_CLIENT_BTN').click();
+            cy.contains('#tenantSelect option', TENANT_DOMAIN).then(($option) => {
+                cy.get('#tenantSelect').select($option.text().trim());
+            });
+            cy.get('ngb-modal-window #name').type(`key-client-${ts}`);
+            cy.get('ngb-modal-window #alias').type(`key-client-${ts}`);
+            cy.get('#redirectUris').type('https://example.com/callback');
+            cy.get('#idTokenSignedResponseAlg').select('ES256');
+            cy.get('#isPublic').check();
+            cy.intercept('POST', '**/api/clients/create').as('createClient');
+            cy.get('.modal-footer').contains('button', 'Create').click();
+            cy.wait('@createClient').its('response.statusCode').should('be.oneOf', [200, 201]);
+            cy.get('ngb-modal-window').should('not.exist');
+
+            goToKeysTab();
+            cy.get('app-table tbody tr').its('length').then((countBefore) => {
+                cy.intercept('PUT', '**/api/admin/tenant/*/keys').as('rotateKeyFail');
+                cy.get('#ROTATE_KEY_BTN').click();
+                cy.get('#rotate\\.key\\.algorithm').select('Ed25519');
+                cy.get('#ROTATE_KEY_CONFIRM_BTN').click();
+
+                cy.wait('@rotateKeyFail').its('response.statusCode').should('eq', 409);
+                cy.get('#ROTATE_KEY_ERROR').should('be.visible').and('contain.text', `key-client-${ts}`);
+
+                cy.get('#ROTATE_KEY_CANCEL_BTN').click();
+                cy.get('#TENANT_SIGNING_ALGORITHM').should('have.text', 'ES256');
+                cy.get('app-table tbody tr').should('have.length', countBefore);
+            });
         });
     });
 
@@ -330,13 +350,13 @@ describe('Admin Key Management', () => {
             cy.get('#FILTER_FIELD_tenant').clear().type(TENANT_DOMAIN);
             cy.get('[id$="_FILTER_BAR_GO_BTN"]').click();
 
-            // Columns: checkbox, tenant, version, key id, algorithm
+            // Columns: tenant, version, key id, algorithm
             cy.get('app-table tbody tr').then(($rows) => {
-                const algorithms = new Set([...$rows].map((row) => row.querySelectorAll('td')[4].textContent!.trim()));
+                const algorithms = new Set([...$rows].map((row) => row.querySelectorAll('td')[3].textContent!.trim()));
                 expect([...algorithms].sort()).to.deep.equal(['ES256', 'RS256']);
             });
             cy.get('app-table tbody tr').filter(':has(.badge.bg-success)').then(($rows) => {
-                const current = [...$rows].map((row) => row.querySelectorAll('td')[4].textContent!.trim()).sort();
+                const current = [...$rows].map((row) => row.querySelectorAll('td')[3].textContent!.trim()).sort();
                 expect(current).to.deep.equal(['ES256', 'RS256']);
             });
         });
@@ -353,9 +373,8 @@ describe('Admin Key Management', () => {
             cy.get('[id$="_FILTER_BAR_GO_BTN"]').click();
 
             // All visible rows should belong to the test tenant
-            // Note: first td in each row is the checkbox column, tenant domain is in the second td (eq(1))
             cy.get('app-table tbody tr').each(($row) => {
-                cy.wrap($row).find('td').eq(1).should('contain.text', TENANT_DOMAIN);
+                cy.wrap($row).find('td').first().should('contain.text', TENANT_DOMAIN);
             });
         });
 

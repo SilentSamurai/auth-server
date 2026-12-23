@@ -1,0 +1,22 @@
+{
+    "name": "external-user-app",
+    "version": "1.0.0",
+    "description": "Mock external application for the browser tests. server.js serves the libraries below to its pages from node_modules.",
+    "private": true,
+    "license": "MIT",
+    "scripts": {
+        "start": "node server.js"
+    },
+    "dependencies": {
+        "bootstrap": "5.0.2",
+        "jose": "5.9.6",
+        "oauth4webapi": "3.5.0",
+        "openid-client": "6.8.4"
+    },
+    "overrides": {
+        "openid-client": {
+            "jose": "$jose",
+            "oauth4webapi": "$oauth4webapi"
+        }
+    }
+}

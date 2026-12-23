@@ -2,12 +2,14 @@ import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {MessageService} from 'primeng/api';
 import {TenantService} from '../../../_services/tenant.service';
+import {serverMessage} from '../../server-message';
 
 @Component({
     selector: 'app-add-member',
     template: `
         <app-standard-dialog title="Add Member">
             <app-dialog-tab>
+                <div *ngIf="errorMessage" class="alert alert-danger" role="alert">{{ errorMessage }}</div>
                 <form
                     #addMemberForm="ngForm"
                     (ngSubmit)="addMemberForm.form.valid && onSubmit()"
@@ -43,6 +45,7 @@ import {TenantService} from '../../../_services/tenant.service';
                     type="submit"
                     id="ADD_TENANT_MEMBER_BTN"
                     (click)="addMemberForm.onSubmit($event)"
+                    [disabled]="saving"
                 >
                     Add Member
                 </button>
@@ -59,6 +62,9 @@ export class AddMemberComponent implements OnInit {
         email: '',
     };
 
+    saving = false;
+    errorMessage = '';
+
     constructor(
         private tenantService: TenantService,
         private messageService: MessageService,
@@ -70,9 +76,14 @@ export class AddMemberComponent implements OnInit {
     }
 
     async onSubmit() {
+        if (this.saving) {
+            return;
+        }
+        this.saving = true;
+        this.errorMessage = '';
         try {
             const addedMember = await this.tenantService.addMember(
-                this.form.email,
+                this.form.email.trim(),
             );
             this.messageService.add({
                 severity: 'success',
@@ -82,11 +93,9 @@ export class AddMemberComponent implements OnInit {
             this.passEntry.emit(addedMember);
             this.activeModal.close(addedMember);
         } catch (e) {
-            this.messageService.add({
-                severity: 'error',
-                summary: 'Error',
-                detail: 'Failed to add member',
-            });
+            this.errorMessage = serverMessage(e, 'Could not add the member.');
+        } finally {
+            this.saving = false;
         }
     }
 }

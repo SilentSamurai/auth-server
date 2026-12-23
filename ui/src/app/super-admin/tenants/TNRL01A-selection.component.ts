@@ -13,16 +13,15 @@ import {DataSource} from "../../component/model/DataSource";
         <div class="container-fluid">
             <div class="row">
                 <div class="h5 py-2">Select Tenant & User:</div>
-                <div class="col-4">
+                <div class="col-12 col-md-6 col-lg-4">
                     <form class="form-group g-3">
-                        <label class="col-3 col-form-label" for="Tenant">
+                        <label class="col-form-label" for="Tenant">
                             Tenant:
                         </label>
 
                         <app-value-help-input
                             [dataSource]="tenantsDM"
                             [(selection)]="selectedTenant"
-                            class="col-3"
                             labelField="name"
                             name="Tenant"
                         >
@@ -46,16 +45,16 @@ import {DataSource} from "../../component/model/DataSource";
                             </ng-template>
                         </app-value-help-input>
 
-                        <label class="col-3 col-form-label" for="Email">
+                        <label class="col-form-label" for="Email">
                             Email:
                         </label>
                         <app-value-help-input
                             [dataSource]="usersDM"
                             [(selection)]="selectedUser"
-                            class="col-3"
                             labelField="email"
                             multi="false"
                             name="Email"
+                            label="user"
                         >
                             <app-fb-col name="email" label="Email"></app-fb-col>
                             <app-fb-col name="name" label="Name"></app-fb-col>
@@ -124,10 +123,6 @@ export class TNRL01ASelectionComponent implements OnInit {
     }
 
     async continue() {
-        console.log({
-            users: this.selectedUser,
-            tenant: this.selectedTenant,
-        });
         if (this.selectedTenant.length > 0 && this.selectedUser.length > 0) {
             const isMem = await this.isMember();
             if (isMem) {

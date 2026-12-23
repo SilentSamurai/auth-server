@@ -12,10 +12,10 @@ import {DataSource} from "../../component/model/DataSource";
     template: `
         <div class="container-fluid">
             <div class="row">
-                <div class="h4 py-2">Manage Roles</div>
-                <div class="col-4">
+                <div class="h4 py-2">Select Tenant</div>
+                <div class="col-12 col-md-6 col-lg-4">
                     <form class="form-group g-3">
-                        <label class="col-3 col-form-label" for="Tenant">
+                        <label class="col-form-label" for="Tenant">
                             Tenant
                         </label>
 
@@ -23,7 +23,6 @@ import {DataSource} from "../../component/model/DataSource";
                             id="select-tenant"
                             [dataSource]="tenantsDM"
                             [(selection)]="selectedTenant"
-                            class="col-3"
                             labelField="name"
                             name="Tenant"
                         >
@@ -87,9 +86,6 @@ export class TN02ASelectionComponent implements OnInit {
     }
 
     async continue() {
-        console.log({
-            tenant: this.selectedTenant,
-        });
         if (this.selectedTenant.length > 0) {
             await this.router.navigate(['/admin/TN02', this.selectedTenant[0].id]);
         }

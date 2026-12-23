@@ -1,4 +1,5 @@
 import * as yup from "yup";
+import {TenantDomainSchema} from "./tenant.dto";
 import {PASSWORD_MESSAGE, PASSWORD_REGEXP, USERNAME_MESSAGE, USERNAME_REGEXP} from "./validation-common";
 
 export const RegisterDomainSchema = yup.object().shape({
@@ -14,7 +15,7 @@ export const RegisterDomainSchema = yup.object().shape({
         .matches(PASSWORD_REGEXP, PASSWORD_MESSAGE),
     email: yup.string().email().required("Email is required").max(128),
     orgName: yup.string().required("Org name is required").max(128),
-    domain: yup.string().required("Domain is required").max(128),
+    domain: TenantDomainSchema.max(128),
 });
 
 export const SignUpSchema = yup.object().shape({

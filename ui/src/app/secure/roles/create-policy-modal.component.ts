@@ -4,6 +4,7 @@ import {FormBuilder, FormGroup, Validators} from '@angular/forms';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {MessageService} from 'primeng/api';
 import {PolicyService} from '../../_services/policy.service';
+import {serverMessage} from '../server-message';
 
 @Component({
     selector: 'app-create-policy-modal',
@@ -25,9 +26,10 @@ import {PolicyService} from '../../_services/policy.service';
             "
         >
             <app-dialog-tab name="Policy Details">
+                <div *ngIf="errorMessage" class="alert alert-danger" role="alert">{{ errorMessage }}</div>
                 <form [formGroup]="policyForm" novalidate>
                     <div class="mb-3">
-                        <label class="form-label">Effect</label>
+                        <label class="form-label" for="create.policy.effect">Effect</label>
                         <select class="form-select" formControlName="effect" id="create.policy.effect">
                             <option value="ALLOW">ALLOW</option>
                             <option value="DENY">DENY</option>
@@ -35,7 +37,7 @@ import {PolicyService} from '../../_services/policy.service';
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label">Action</label>
+                        <label class="form-label" for="create.policy.action">Action</label>
                         <select class="form-select" formControlName="action" id="create.policy.action">
                             <option *ngFor="let act of possibleActions" [value]="act">
                                 {{ act.toUpperCase() }}
@@ -52,11 +54,12 @@ import {PolicyService} from '../../_services/policy.service';
                     </div>
 
                     <div class="mb-3" *ngIf="actionCtrl?.value === 'OTHER'">
-                        <label class="form-label">Custom Action</label>
+                        <label class="form-label" for="create.policy.customAction">Custom Action</label>
                         <input
                             type="text"
                             class="form-control"
                             formControlName="customAction"
+                            id="create.policy.customAction"
                             placeholder="Enter a custom action (e.g., 'approve')"
                         />
                         <div
@@ -72,7 +75,7 @@ import {PolicyService} from '../../_services/policy.service';
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label">Subject</label>
+                        <label class="form-label" for="create.policy.subject">Subject</label>
                         <input
                             type="text"
                             class="form-control"
@@ -93,11 +96,12 @@ import {PolicyService} from '../../_services/policy.service';
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label">Conditions (JSON)</label>
+                        <label class="form-label" for="create.policy.conditions">Conditions (JSON)</label>
                         <textarea
                             class="form-control"
                             rows="3"
                             formControlName="conditions"
+                            id="create.policy.conditions"
                         ></textarea>
                     </div>
                 </form>
@@ -115,7 +119,7 @@ import {PolicyService} from '../../_services/policy.service';
                     *ngIf="!viewOnly"
                     class="btn btn-primary"
                     id="CREATE_POLICY_SUBMIT_BTN"
-                    [disabled]="policyForm.invalid"
+                    [disabled]="policyForm.invalid || saving"
                     (click)="onSave()"
                     form="createPolicyForm"
                 >
@@ -130,6 +134,8 @@ export class CreatePolicyModalComponent implements OnInit {
     @Input() policyId?: string;
     @Input() viewOnly: boolean = false;
     operation: string = 'CREATE';
+    saving = false;
+    errorMessage = '';
     public possibleActions: string[] = ['read', 'create', 'update', 'delete'];
     policyForm: FormGroup = this.fb.group({
         effect: ['ALLOW', Validators.required],
@@ -206,11 +212,7 @@ export class CreatePolicyModalComponent implements OnInit {
                 conditions: JSON.stringify(existingPolicy.conditions || {}),
             });
         } catch (err) {
-            this.messageService.add({
-                severity: 'error',
-                summary: 'Failed loading policy',
-                detail: 'Could not load existing policy data',
-            });
+            this.errorMessage = serverMessage(err, 'Could not load the policy.');
         }
     }
 
@@ -220,17 +222,26 @@ export class CreatePolicyModalComponent implements OnInit {
 
     async onSave(): Promise<void> {
         (this.policyForm as any).submitted = true;
-        if (this.policyForm.invalid) {
+        if (this.policyForm.invalid || this.saving) {
             return;
         }
 
+        this.errorMessage = '';
+        const formValues = this.policyForm.value;
+        let conditionsObj: any;
         try {
-            const formValues = this.policyForm.value;
+            conditionsObj = JSON.parse(formValues.conditions || '{}');
+        } catch {
+            this.errorMessage = 'Conditions must be valid JSON.';
+            return;
+        }
+
+        this.saving = true;
+        try {
             const chosenAction =
                 formValues.action === 'OTHER' && formValues.customAction
                     ? formValues.customAction
                     : formValues.action;
-            const conditionsObj = JSON.parse(formValues.conditions || '{}');
 
             if (this.operation === 'UPDATE') {
                 const updatedPolicy =
@@ -267,12 +278,10 @@ export class CreatePolicyModalComponent implements OnInit {
                 this.activeModal.close(createdPolicy);
             }
         } catch (err: any) {
-            this.messageService.add({
-                severity: 'error',
-                summary: 'Failed to create policy',
-                detail: err.message,
-            });
-            console.error('Error creating policy:', err);
+            this.errorMessage = serverMessage(err, 'Could not save the policy.');
+            console.error('Error saving policy:', err);
+        } finally {
+            this.saving = false;
         }
     }
 }

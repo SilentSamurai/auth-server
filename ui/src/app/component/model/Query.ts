@@ -62,7 +62,7 @@ export class Query {
     }
 
     set orderBy(value: SortConfig[]) {
-        this._orderBy = value;
+        this._orderBy = [...value];
     }
 
     private _expand: string[] = [];
@@ -72,7 +72,7 @@ export class Query {
     }
 
     set expand(value: string[]) {
-        this._expand = value;
+        this._expand = [...value];
     }
 
     public update(config: IQueryConfig) {

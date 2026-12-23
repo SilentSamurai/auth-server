@@ -3,6 +3,7 @@ import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {AppService} from '../../../_services/app.service';
 import {HttpClient, HttpHeaders} from '@angular/common/http';
 import {lastValueFrom} from 'rxjs';
+import {errorMessage} from '../../error-message';
 
 @Component({
     selector: 'app-create-app-admin',
@@ -78,11 +79,16 @@ import {lastValueFrom} from 'rxjs';
             </app-dialog-tab>
 
             <app-dialog-footer>
-                <button type="button" class="btn btn-primary" (click)="onSubmit()" [disabled]="!tenantId"
+                <div *ngIf="errorMessage" class="alert alert-danger w-100 mb-0" role="alert">
+                    {{ errorMessage }}
+                </div>
+                <button type="button" class="btn btn-primary" (click)="onSubmit()" [disabled]="!tenantId || submitting"
                         *ngIf="!createdApp">Create
                 </button>
                 <button type="button" class="btn btn-primary" (click)="close()" *ngIf="createdApp">Done</button>
-                <button type="button" class="btn btn-secondary" (click)="activeModal.close()">Cancel</button>
+                <button type="button" class="btn btn-secondary" (click)="activeModal.dismiss()"
+                        *ngIf="!createdApp">Cancel
+                </button>
             </app-dialog-footer>
         </app-standard-dialog>
     `
@@ -94,6 +100,10 @@ export class CreateAppAdminComponent implements OnInit {
     tenantId?: string = undefined;
     tenants: any[] = [];
     createdApp: any = null;
+
+    submitting = false;
+    /** Why the last attempt was refused; shown in the dialog, which stays open */
+    errorMessage = '';
 
     constructor(
         public activeModal: NgbActiveModal,
@@ -111,12 +121,13 @@ export class CreateAppAdminComponent implements OnInit {
     }
 
     async onSubmit() {
+        if (!this.tenantId || this.submitting) {
+            return;
+        }
+        this.submitting = true;
+        this.errorMessage = '';
         try {
-            if (!this.tenantId) {
-                return;
-            }
-
-            const result = await this.appService.createApp(
+            this.createdApp = await this.appService.createApp(
                 this.tenantId,
                 this.app.name,
                 this.app.alias,
@@ -125,10 +136,10 @@ export class CreateAppAdminComponent implements OnInit {
                 this.app.onboardingEnabled,
                 this.app.onboardingCallbackUrl || undefined
             );
-            this.createdApp = result;
-        } catch (error) {
-            console.error('Error creating app:', error);
-            this.activeModal.dismiss();
+        } catch (e) {
+            this.errorMessage = errorMessage(e, 'The app could not be created. The tenant may already have an app with this name.');
+        } finally {
+            this.submitting = false;
         }
     }
 
@@ -143,7 +154,7 @@ export class CreateAppAdminComponent implements OnInit {
                     pageNo: 0,
                     pageSize: 1000,
                     where: [],
-                    orderBy: [],
+                    orderBy: [{field: 'name', order: 'asc'}],
                     expand: [],
                 }, {headers: new HttpHeaders({'Content-Type': 'application/json'})})
             );

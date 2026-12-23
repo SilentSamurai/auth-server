@@ -51,7 +51,7 @@ export class PasswordResetController {
         }
 
         if (user) {
-            await this.sendResetPasswordMailSafely(user);
+            await this.sendResetPasswordMailSafely(user, body.client_id);
         }
 
         return {status: true};
@@ -62,11 +62,12 @@ export class PasswordResetController {
      * the caller's response — a failed or rate-limited send must not reveal
      * whether the account exists (see {@link forgotPassword}).
      */
-    private async sendResetPasswordMailSafely(user: User): Promise<void> {
+    private async sendResetPasswordMailSafely(user: User, clientId?: string): Promise<void> {
         try {
             const token: string = await this.authService.createResetPasswordToken(user);
             const baseUrl = this.configService.get("BASE_URL");
-            const link = `${baseUrl}/reset-password/${token}`;
+            const alias = await this.authService.knownClientAlias(clientId);
+            const link = `${baseUrl}/reset-password/${token}${alias ? `?client_id=${encodeURIComponent(alias)}` : ""}`;
 
             const sent: boolean = await this.mailService.sendResetPasswordMail(user, link);
             if (!sent) {

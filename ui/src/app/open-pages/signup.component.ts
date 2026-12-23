@@ -1,36 +1,47 @@
 import {Component, OnInit} from '@angular/core';
 import {FormBuilder, FormGroup, Validators} from '@angular/forms';
-import {ActivatedRoute} from '@angular/router';
+import {ActivatedRoute, Params} from '@angular/router';
 import {MessageService} from 'primeng/api';
 import {AuthService} from '../_services/auth.service';
-
+import {extractErrorMessage} from '../_helpers/extract-error-message';
+import {carriedParams, loginUrl} from './app-request';
+import {ClientInfo, ClientInfoService} from './client-info.service';
+import {PASSWORD_PATTERN, PASSWORD_RULE} from './password-rule';
 
 @Component({
     selector: 'app-signup',
     template: `
         <app-open-navbar></app-open-navbar>
-        <app-centered-card [title]="signupForm.get('client_id')?.value" imageUrl="/assets/logo.svg">
+        <app-centered-card imageUrl="/assets/logo.svg">
+            <h1 class="h4 text-center mt-3">Sign up</h1>
+            <app-client-name *ngIf="client" [client]="client"></app-client-name>
+
             <div *ngIf="loading" class="align-middle text-center" style="padding-top:25%">
                 <div class="spinner-border m-5" role="status">
                     <span class="visually-hidden">Loading...</span>
                 </div>
             </div>
 
-            <div *ngIf="!loading && error" class="alert alert-danger mt-3" role="alert">
-                {{ error }}
+            <div *ngIf="!loading && !client" class="mt-3" data-no-client>
+                <p>Open the app you want to use and choose “Sign Up” on its login page.</p>
+                <p>To use this service for your own organization, register its domain.</p>
+                <div class="d-grid py-2">
+                    <a class="btn btn-primary btn-lg" routerLink="/register">Register Domain</a>
+                </div>
             </div>
 
-            <form *ngIf="!isSuccessful && !loading && !error" (ngSubmit)="onSubmit()" [formGroup]="signupForm"
+            <form *ngIf="!isSuccessful && !loading && client" (ngSubmit)="onSubmit()" [formGroup]="signupForm"
                   class="mt-3" novalidate>
                 <!-- Details -->
                 <div class="form-group mt-3">
                     <label for="name">Name</label>
                     <div class="input-group">
                         <input class="form-control" formControlName="name" id="name" placeholder="Name" type="text"
+                               autocomplete="name"
                                aria-describedby="name-error"/>
                     </div>
                     <div
-                        *ngIf="signupForm.get('name')?.errors && (signupForm.get('name')?.touched || signupForm.get('name')?.dirty)"
+                        *ngIf="signupForm.get('name')?.errors && signupForm.get('name')?.touched && signupForm.get('name')?.dirty"
                         class="alert alert-danger mt-2" role="alert" id="name-error">
                         <div *ngIf="signupForm.get('name')?.errors?.['required']">Name is required</div>
                         <div *ngIf="signupForm.get('name')?.errors?.['minlength']">Name must be at least 3
@@ -45,10 +56,10 @@ import {AuthService} from '../_services/auth.service';
                     <label for="email">Email</label>
                     <div class="input-group">
                         <input class="form-control" formControlName="email" id="email" placeholder="Email"
-                               type="email" aria-describedby="email-error"/>
+                               type="email" autocomplete="username" aria-describedby="email-error"/>
                     </div>
                     <div
-                        *ngIf="signupForm.get('email')?.errors && (signupForm.get('email')?.touched || signupForm.get('email')?.dirty)"
+                        *ngIf="signupForm.get('email')?.errors && signupForm.get('email')?.touched && signupForm.get('email')?.dirty"
                         class="alert alert-danger mt-2" role="alert" id="email-error">
                         <div *ngIf="signupForm.get('email')?.errors?.['required']">Email is required</div>
                         <div *ngIf="signupForm.get('email')?.errors?.['email']">Must be a valid email address</div>
@@ -58,15 +69,16 @@ import {AuthService} from '../_services/auth.service';
                     <label for="password">Password</label>
                     <div class="input-group">
                         <input [type]="'password'" class="form-control" formControlName="password" id="password"
-                               minlength="6"
-                               placeholder="Password" aria-describedby="password-error"/>
+                               autocomplete="new-password"
+                               placeholder="Password" aria-describedby="password-rule password-error"/>
                     </div>
+                    <div class="form-text" id="password-rule">{{ passwordRule }}</div>
                     <div
-                        *ngIf="signupForm.get('password')?.errors && (signupForm.get('password')?.touched || signupForm.get('password')?.dirty)"
+                        *ngIf="signupForm.get('password')?.errors && signupForm.get('password')?.touched && signupForm.get('password')?.dirty"
                         class="alert alert-danger mt-2" role="alert" id="password-error">
                         <div *ngIf="signupForm.get('password')?.errors?.['required']">Password is required</div>
-                        <div *ngIf="signupForm.get('password')?.errors?.['minlength']">Password must be at least 6
-                            characters
+                        <div *ngIf="signupForm.get('password')?.errors?.['pattern']">
+                            The password must have {{ passwordRule }}
                         </div>
                     </div>
                 </div>
@@ -77,17 +89,18 @@ import {AuthService} from '../_services/auth.service';
                     </button>
                 </div>
 
-                <div *ngIf="isSignUpFailed" class="alert alert-warning">
+                <div *ngIf="isSignUpFailed" class="alert alert-warning" role="alert">
                     Signup failed!<br/>
                     {{ errorMessage }}
                 </div>
             </form>
 
-            <div *ngIf="isSuccessful" class="alert alert-success mt-3">
+            <div *ngIf="isSuccessful" class="alert alert-success mt-3" role="status">
                 Sign up successful! Please verify your email, then try logging in again.
             </div>
             <div class="d-flex justify-content-evenly">
-                <a class="mt-1" [routerLink]="['/login']">Login</a>
+                <a class="mt-1" [href]="loginUrl">Login</a>
+                <a class="mt-1" routerLink="/forgot-password" [queryParams]="linkParams">Forgot Password</a>
             </div>
         </app-centered-card>
     `,
@@ -182,55 +195,47 @@ export class SignUpComponent implements OnInit {
     signupForm!: FormGroup;
     isSignUpFailed = false;
     errorMessage = '';
-    loading = false;
+    loading = true;
     isSuccessful = false;
-    error = '';
+    /** The app to sign up for, once the server has confirmed it */
+    client: ClientInfo | null = null;
+    loginUrl = '/login';
+    linkParams: Params = {};
+    readonly passwordRule = PASSWORD_RULE;
 
     constructor(
         private fb: FormBuilder,
         private actRoute: ActivatedRoute,
         private authService: AuthService,
-        private messageService: MessageService
+        private messageService: MessageService,
+        private clientInfoService: ClientInfoService,
     ) {
     }
 
-    ngOnInit(): void {
-        this.loading = true;
+    async ngOnInit(): Promise<void> {
+        const params = this.actRoute.snapshot.queryParamMap;
+        this.loginUrl = loginUrl(params);
+        this.linkParams = carriedParams(params);
         this.signupForm = this.fb.group({
             name: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(20)]],
             email: ['', [Validators.required, Validators.email]],
-            password: ['', [Validators.required, Validators.minLength(6)]],
-            client_id: ['', [Validators.required]]
+            password: ['', [Validators.required, Validators.pattern(PASSWORD_PATTERN)]],
         });
 
-        const clientIdParam = this.actRoute.snapshot.queryParamMap.get('client_id');
-        if (clientIdParam && clientIdParam.length > 0) {
-            this.signupForm.patchValue({client_id: clientIdParam});
-            this.error = '';
-        } else {
-            this.error = 'Invalid client_id || client_id not found';
-        }
+        const clientId = params.get('client_id');
+        this.client = clientId ? await this.clientInfoService.find(clientId) : null;
         this.loading = false;
     }
 
     async onSubmit(): Promise<void> {
-        // ensure client_id present; otherwise show error like authorize page
-        const ctrl = this.signupForm.get('client_id');
-        const clientId = ctrl?.value;
-        if (!clientId) {
-            this.error = 'Invalid client_id || client_id not found';
-            ctrl?.markAsTouched();
-            return;
-        }
-
-        if (this.signupForm.invalid) return;
+        if (!this.client || this.signupForm.invalid) return;
 
         const {name, email, password} = this.signupForm.value;
         this.isSignUpFailed = false;
         this.loading = true;
 
         try {
-            await this.authService.signUp(name, email, password, clientId);
+            await this.authService.signUp(name, email, password, this.client.client_id);
 
             this.messageService.add({
                 severity: 'success',
@@ -240,7 +245,11 @@ export class SignUpComponent implements OnInit {
             this.isSuccessful = true;
         } catch (e: any) {
             console.error(e);
-            const msg = e?.error?.message || e?.message || 'Registration failed. Please try again.';
+            // The server checks the password of an address that has an account. The message must not
+            // tell that there is one.
+            const msg = e.status === 401
+                ? 'These details can’t be used to sign up. If you have an account already, enter its password.'
+                : extractErrorMessage(e, 'Registration failed. Please try again.');
             this.isSignUpFailed = true;
             this.errorMessage = msg;
             this.messageService.add({severity: 'error', summary: 'Error', detail: msg});

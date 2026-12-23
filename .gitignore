@@ -119,6 +119,7 @@ nginx/temp
 
 .qodo
 /ui/cypress/screenshots
+/ui/cypress/downloads
 .vscode/settings.json
 .kiro/specs/
 

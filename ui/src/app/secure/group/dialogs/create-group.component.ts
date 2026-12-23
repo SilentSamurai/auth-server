@@ -2,12 +2,14 @@ import {Component, OnInit} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {MessageService} from 'primeng/api';
 import {GroupService} from '../../../_services/group.service';
+import {serverMessage} from '../../server-message';
 
 @Component({
     selector: 'app-create-group',
     template: `
         <app-standard-dialog title="Create Group">
             <app-dialog-tab>
+                <div *ngIf="errorMessage" class="alert alert-danger" role="alert">{{ errorMessage }}</div>
                 <form
                     #createGroupForm="ngForm"
                     (ngSubmit)="createGroupForm.form.valid && onSubmit()"
@@ -40,6 +42,7 @@ import {GroupService} from '../../../_services/group.service';
                     class="btn btn-primary"
                     type="submit"
                     (click)="createGroupForm.onSubmit($event)"
+                    [disabled]="saving"
                 >
                     Create
                 </button>
@@ -51,6 +54,8 @@ import {GroupService} from '../../../_services/group.service';
 export class CreateGroupComponent implements OnInit {
     tenantId: string = '';
     form = {name: ''};
+    saving = false;
+    errorMessage = '';
 
     constructor(
         private groupService: GroupService,
@@ -63,12 +68,19 @@ export class CreateGroupComponent implements OnInit {
     }
 
     async onSubmit() {
+        if (this.saving) {
+            return;
+        }
+        this.saving = true;
+        this.errorMessage = '';
         try {
             const createdGroup = await this.groupService.createGroup(this.form.name, this.tenantId);
             this.messageService.add({severity: 'success', summary: 'Success', detail: 'Group Created'});
             this.activeModal.close(createdGroup);
         } catch (e) {
-            this.messageService.add({severity: 'error', summary: 'Error', detail: 'Group Creation Failed'});
+            this.errorMessage = serverMessage(e, 'Could not create the group.');
+        } finally {
+            this.saving = false;
         }
     }
 }

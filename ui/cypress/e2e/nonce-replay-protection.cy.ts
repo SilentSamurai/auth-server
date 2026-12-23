@@ -1,3 +1,5 @@
+import {finishLoginAtApp} from '../support/helpers';
+
 /**
  * Nonce Replay Protection — Cypress Integration Tests
  *
@@ -92,6 +94,7 @@ describe('Nonce Replay Protection', () => {
         cy.get('#login-btn').click();
 
         cy.wait('@loginCall').its('response.statusCode').should('be.oneOf', [200, 201]);
+        finishLoginAtApp(REDIRECT_URI);
     });
 
     // 3.4 — No nonce stored when RP does not provide one
@@ -111,6 +114,7 @@ describe('Nonce Replay Protection', () => {
         cy.get('#login-btn').click();
 
         cy.wait('@loginCall').its('response.statusCode').should('be.oneOf', [200, 201]);
+        finishLoginAtApp(REDIRECT_URI);
     });
 
     // 3.4b — No nonce stored without openid scope
@@ -130,6 +134,7 @@ describe('Nonce Replay Protection', () => {
         cy.get('#login-btn').click();
 
         cy.wait('@loginCall').its('response.statusCode').should('be.oneOf', [200, 201]);
+        finishLoginAtApp(REDIRECT_URI);
     });
 
     // 4.3 — Nonce present in login flow for successful token exchange
@@ -152,42 +157,32 @@ describe('Nonce Replay Protection', () => {
         cy.wait('@loginCall').then((interception) => {
             expect(interception.response?.statusCode).to.be.oneOf([200, 201]);
         });
+        finishLoginAtApp(REDIRECT_URI);
     });
 
-    // 4.1, 4.2 — Nonce mismatch rejection: tampered ID token causes error and session clear
+    // 4.1, 4.2 — Nonce mismatch rejection: an ID token issued for another login is refused
     it('rejects token response when nonce in ID token does not match', () => {
-        // Use the /login page (not /authorize) since it does the full token exchange in-app.
-        // The login component validates nonce after token exchange.
+        // Use the /login page: there the UI is the client, so it exchanges the code and checks the nonce
         cy.visit(`/login?client_id=${clientId()}`);
+        cy.get('app-authorize[data-view="login"]').should('exist');
 
-        // Manually set a nonce in sessionStorage to simulate an openid flow
+        // The browser now expects another nonce than the one this login was started with, so the
+        // real ID token of this login is one that belongs to a different login
         cy.window().then((win) => {
-            win.sessionStorage.setItem(NONCE_KEY, 'expected-nonce-value');
+            expect(win.sessionStorage.getItem(NONCE_KEY), 'nonce of this login').to.be.a('string').and.not.be.empty;
+            win.sessionStorage.setItem(NONCE_KEY, 'nonce-of-another-login');
         });
 
-        // Intercept the token endpoint and inject a fake id_token with a wrong nonce
-        cy.intercept('POST', '**/api/oauth/token*', (req) => {
-            req.continue((res) => {
-                // Build a fake ID token with a wrong nonce claim
-                const header = btoa(JSON.stringify({alg: 'none', typ: 'JWT'}))
-                    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-                const payload = btoa(JSON.stringify({
-                    sub: 'fake-user',
-                    nonce: 'wrong-nonce-value',
-                    aud: clientId(),
-                    exp: Math.floor(Date.now() / 1000) + 3600,
-                })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-                const fakeIdToken = `${header}.${payload}.fakesignature`;
-
-                res.body.id_token = fakeIdToken;
-            });
-        }).as('tokenCall');
+        cy.intercept('POST', '**/api/oauth/token*').as('tokenCall');
 
         cy.get('#username').should('be.visible').type(email());
         cy.get('#password').should('be.visible').type(password());
         cy.get('#login-btn').click();
 
-        cy.wait('@tokenCall');
+        cy.wait('@tokenCall').should(({response}) => {
+            expect(response?.statusCode).to.be.oneOf([200, 201]);
+            expect(response?.body.id_token, 'ID token').to.be.a('string').and.not.be.empty;
+        });
 
         // The UI should show an authentication error (via Bootstrap alert)
         cy.get('.alert-danger').should('be.visible')

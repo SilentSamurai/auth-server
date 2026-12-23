@@ -2,6 +2,10 @@ import {Component, OnInit} from '@angular/core';
 import {FormBuilder, FormGroup, Validators} from '@angular/forms';
 import {MessageService} from 'primeng/api';
 import {HttpClient} from '@angular/common/http';
+import {ActivatedRoute} from '@angular/router';
+import {firstValueFrom} from 'rxjs';
+import {extractErrorMessage} from '../_helpers/extract-error-message';
+import {loginUrl} from './app-request';
 
 const API_URL = '/api/oauth';
 
@@ -19,7 +23,7 @@ const API_URL = '/api/oauth';
             </div>
 
             <div *ngIf="!isEmailSent">
-                <h2 class="text-center mb-4">Forgot Password</h2>
+                <h1 class="h2 text-center mb-4">Forgot Password</h1>
                 <p class="text-center mb-4">Enter your email address and we'll send you instructions to reset your
                     password.</p>
 
@@ -39,11 +43,12 @@ const API_URL = '/api/oauth';
                                 id="email"
                                 placeholder="Enter your email"
                                 type="email"
+                                autocomplete="username"
                                 aria-describedby="email-error"
                             />
                         </div>
                         <div
-                            *ngIf="forgotPasswordForm.get('email')?.errors && (forgotPasswordForm.get('email')?.touched || forgotPasswordForm.get('email')?.dirty)"
+                            *ngIf="forgotPasswordForm.get('email')?.errors && forgotPasswordForm.get('email')?.touched && forgotPasswordForm.get('email')?.dirty"
                             class="alert alert-danger mt-2"
                             role="alert"
                             id="email-error">
@@ -57,7 +62,7 @@ const API_URL = '/api/oauth';
                     </div>
 
                     <div class="form-group d-grid gap-2 py-3">
-                        <button [disabled]="forgotPasswordForm.invalid"
+                        <button [disabled]="forgotPasswordForm.invalid || loading"
                                 class="btn btn-primary btn-block btn-lg">
                             Send Reset Instructions
                         </button>
@@ -69,14 +74,16 @@ const API_URL = '/api/oauth';
                 </form>
             </div>
 
-            <div *ngIf="isEmailSent" class="alert alert-success">
-                <h4 class="alert-heading">Check Your Email</h4>
-                <p>We've sent password reset instructions to your email address.</p>
-                <p class="mb-0">Please check your inbox and follow the instructions to reset your password.</p>
+            <div *ngIf="isEmailSent" class="alert alert-success" role="status">
+                <h1 class="h4 alert-heading">Check Your Email</h1>
+                <p>If there is an account for {{ forgotPasswordForm.value.email }}, we have sent password reset
+                    instructions to it.</p>
+                <p class="mb-0">Open the link in the email to set a new password. No email? Check the address and your
+                    spam folder.</p>
             </div>
 
             <div class="d-flex justify-content-center mt-3">
-                <a class="mt-1" routerLink="/login">
+                <a class="mt-1" [href]="loginUrl">
                     Back to Login
                 </a>
             </div>
@@ -180,11 +187,13 @@ export class ForgotPasswordComponent implements OnInit {
     loading = false;
     isEmailSent = false;
     errorMessage = '';
+    loginUrl = '/login';
 
     constructor(
         private fb: FormBuilder,
         private http: HttpClient,
-        private messageService: MessageService
+        private messageService: MessageService,
+        private route: ActivatedRoute,
     ) {
         this.forgotPasswordForm = this.fb.group({
             email: ['', [Validators.required, Validators.email]]
@@ -192,6 +201,7 @@ export class ForgotPasswordComponent implements OnInit {
     }
 
     ngOnInit(): void {
+        this.loginUrl = loginUrl(this.route.snapshot.queryParamMap);
     }
 
     async onSubmit() {
@@ -201,10 +211,12 @@ export class ForgotPasswordComponent implements OnInit {
         this.errorMessage = '';
 
         try {
-            const response = await this.http.post(
+            // The emailed link opens in a new tab: it has to say where to log in afterwards
+            const client_id = this.route.snapshot.queryParamMap.get('client_id') ?? undefined;
+            await firstValueFrom(this.http.post(
                 `${API_URL}/forgot-password`,
-                this.forgotPasswordForm.value
-            ).toPromise();
+                {...this.forgotPasswordForm.value, client_id}
+            ));
 
             this.isEmailSent = true;
             this.messageService.add({
@@ -213,7 +225,7 @@ export class ForgotPasswordComponent implements OnInit {
                 detail: 'Password reset instructions have been sent to your email'
             });
         } catch (error: any) {
-            this.errorMessage = error.error?.message || 'Failed to send reset email';
+            this.errorMessage = extractErrorMessage(error, 'Failed to send reset email');
             this.messageService.add({
                 severity: 'error',
                 summary: 'Error',

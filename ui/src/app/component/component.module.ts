@@ -1,15 +1,10 @@
 import {NgModule} from '@angular/core';
-import {TableModule} from 'primeng/table';
 import {RouterModule} from '@angular/router';
 import {CommonModule} from '@angular/common';
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
-import {MultiSelectModule} from 'primeng/multiselect';
 import {ChipModule} from 'primeng/chip';
-import {MenuModule} from 'primeng/menu';
-import {PanelMenuModule} from 'primeng/panelmenu';
-import {NgbCollapseModule, NgbDropdownModule, NgbNavModule,} from '@ng-bootstrap/ng-bootstrap';
+import {NgbDropdownModule} from '@ng-bootstrap/ng-bootstrap';
 import {TileComponent} from './tile/tile.component';
-import {CardModule} from 'primeng/card';
 import {ValueHelpComponent} from './value-help/value-help.component';
 import {ValueHelpInputComponent} from './value-help-input/value-help-input.component';
 import {SkeletonModule} from 'primeng/skeleton';
@@ -24,7 +19,6 @@ import {TableColumnComponent} from './table/app-table-column.component';
 import {FilterFieldComponent} from './filter-bar/filter-field.component';
 import {FilterSelectFieldComponent} from './filter-bar/filter-select-field.component';
 import {FilterValueHelpComponent} from './filter-bar/filter-value-help.component';
-import {ButtonModule} from 'primeng/button';
 import {RippleModule} from 'primeng/ripple';
 import {AttributeComponent} from './fields/attribute.component';
 import {StandardDialogComponent} from './dialogs/standard-dialog.component';
@@ -34,8 +28,6 @@ import {DialogFooterComponent} from './dialogs/dialog-footer.component';
 import {ConfirmationDialogComponent, ConfirmationService,} from './dialogs/confirmation.service';
 import {TextInputComponent} from './inputs/text-input.component';
 import {ButtonLinkComponent} from './button/button-link.component';
-import {CheckboxModule} from 'primeng/checkbox';
-import {RadioButtonModule} from 'primeng/radiobutton';
 import {InputErrorComponent} from './inputs/input-error.component';
 import {FormValueHelpInputComponent} from './inputs/form-value-help-input.component';
 import {ModalService} from './dialogs/modal.service';
@@ -86,24 +78,14 @@ import {PasswordInputComponent} from './inputs/password-input.component';
         PasswordInputComponent
     ],
     imports: [
-        TableModule,
         RouterModule,
         CommonModule,
         FormsModule,
-        MultiSelectModule,
         ChipModule,
-        MenuModule,
-        PanelMenuModule,
-        NgbNavModule,
-        NgbCollapseModule,
         NgbDropdownModule,
-        CardModule,
         SkeletonModule,
-        ButtonModule,
         RippleModule,
         ReactiveFormsModule,
-        CheckboxModule,
-        RadioButtonModule,
     ],
     providers: [ConfirmationService, ModalService],
     exports: [

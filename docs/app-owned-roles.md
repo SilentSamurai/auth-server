@@ -29,7 +29,8 @@ factory. They control access to the auth server's own endpoints and are unaffect
 are fetched from the tenant where the role is defined.
 
 **App-owned roles** have `app_id` set to the owning application's ID. They reside in the owner tenant
-(`role.tenant_id = owner_tenant.id`) and are never copied to subscriber tenants.
+(`role.tenant_id = owner_tenant.id`) and are never copied to subscriber tenants. A role can only be linked to an app of
+its own tenant.
 
 ---
 
@@ -112,7 +113,8 @@ different apps would receive a token with:
 | App-owned    | `{clientAlias}:{roleName}`   | `client-todo-abc:editor`   |
 
 The `:` character is the separator. Internal and tenant-local role names never contain `:`, so the presence of a colon
-reliably identifies an app-owned role.
+reliably identifies an app-owned role. The auth server refuses a role name with a `:` and a custom role named like an
+internal one.
 
 ---
 
@@ -137,7 +139,9 @@ When this endpoint processes the token's `roles` array, it separates roles by ty
 3. **App-owned roles** (contains `:` separator) — the `PolicyResolutionService` parses the app name, looks up the app
    to find the owner tenant, then fetches policies from the owner tenant where `policy.tenant_id = owner_tenant.id`.
 
-The endpoint returns the combined set of policies from both tenant-local and app-owned roles.
+The endpoint returns the combined set of policies from both tenant-local and app-owned roles. For a
+[subscribed user's token](resource-server-verification.md#subscribed-user-tokens) it returns the app-owned ones only: the
+tenant-local roles in such a token belong to the subscriber tenant, which the app gets no access to.
 
 ### `/tenant-user/permissions` Endpoint
 

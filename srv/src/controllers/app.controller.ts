@@ -5,7 +5,6 @@ import {
     Delete,
     ForbiddenException,
     Get,
-    NotFoundException,
     Param,
     ParseUUIDPipe,
     Patch,
@@ -24,6 +23,10 @@ import {CurrentPermission, CurrentTenantId, Permission} from "../auth/auth.decor
 import {SecurityService} from "../casl/security.service";
 import {OnboardingService} from "../services/onboarding.service";
 import {OnboardCustomerDto, OnboardCustomerSchema} from "../dto/onboard-customer.dto";
+import {subject} from "@casl/ability";
+import {Action} from "../casl/actions.enum";
+import {SubjectEnum} from "../entity/subjectEnum";
+import {App} from "../entity/app.entity";
 
 @Controller('/api/apps')
 @UseInterceptors(ClassSerializerInterceptor)
@@ -106,15 +109,23 @@ export class AppController {
         @CurrentPermission() permission: Permission,
         @CurrentTenantId() tenantId: string,
     ) {
-        return this.subscriptionService.findByTenantId(tenantId);
+        permission.isAuthorized(Action.Read, SubjectEnum.TENANT, {id: tenantId});
+        const subscriptions = await this.subscriptionService.findByTenantId(tenantId);
+        // The webhook address is the app owner's business
+        return subscriptions.map(({app: {onboardingCallbackUrl, ...app}, ...subscription}) => ({...subscription, app}));
     }
 
     @Get('/:appId')
     @UseGuards(JwtAuthGuard)
     async getAppDetail(
+        @CurrentPermission() permission: Permission,
         @Param('appId', ParseUUIDPipe) appId: string,
     ) {
         const app = await this.appService.getAppById(appId);
+        if (app.isPublic && !this.canReadOwner(permission, app)) {
+            return this.mapPublishedAppResponse(app);
+        }
+        permission.isAuthorized(Action.Read, SubjectEnum.TENANT, {id: app.owner.id});
         return this.mapAppDetailResponse(app);
     }
 
@@ -124,6 +135,7 @@ export class AppController {
         @CurrentPermission() permission: Permission,
         @CurrentTenantId() tenantId: string,
     ) {
+        permission.isAuthorized(Action.Read, SubjectEnum.TENANT, {id: tenantId});
         const apps = await this.appService.findByTenantId(tenantId);
         return apps.map(a => this.mapAppResponse(a));
     }
@@ -135,14 +147,17 @@ export class AppController {
         @CurrentTenantId() tenantId: string,
     ) {
         const apps = await this.appService.findAllApps(tenantId);
-        return apps.map(a => this.mapAppResponse(a));
+        return apps.map(a => this.mapPublishedAppResponse(a));
     }
 
     @Get('/subscriptions/:appId')
     @UseGuards(JwtAuthGuard)
     async getAllSubscriptions(
+        @CurrentPermission() permission: Permission,
         @Param('appId', ParseUUIDPipe) appId: string
     ) {
+        const app = await this.appService.getAppById(appId);
+        permission.isAuthorized(Action.Read, SubjectEnum.TENANT, {id: app.owner.id});
         return this.subscriptionService.findAllByAppId(appId);
     }
 
@@ -176,12 +191,7 @@ export class AppController {
         const technicalToken = this.securityService.getTechnicalToken(permission.authContext);
 
         // Get the app with owner relation
-        let app;
-        try {
-            app = await this.appService.getAppById(appId);
-        } catch (error) {
-            throw new NotFoundException('App not found');
-        }
+        const app = await this.appService.getAppById(appId);
 
         // Verify token is TechnicalToken (client_credentials grant) and belongs to app owner
         if (technicalToken.tenant.id !== app.owner.id) {
@@ -223,17 +233,30 @@ export class AppController {
         return base;
     }
 
+    /** What every tenant may know about a published app: the app without its owner's configuration. */
+    private mapPublishedAppResponse(app: App): any {
+        const {onboardingEnabled, onboardingCallbackUrl, ...published} = this.mapAppResponse(app);
+        return published;
+    }
+
+    private canReadOwner(permission: Permission, app: App): boolean {
+        return permission.authContext.SCOPE_ABILITIES.can(Action.Read, subject(SubjectEnum.TENANT, {id: app.owner.id}));
+    }
+
     // ─── Shared implementation methods ───
 
     private async _subscribeToApp(permission: Permission, appId: string, tenantId: string) {
-        await this.subscriptionService.subscribeApp(
-            await this.tenantService.findById(permission, tenantId),
-            await this.appService.getAppById(appId)
-        );
+        permission.isAuthorized(Action.Update, SubjectEnum.TENANT, {id: tenantId});
+        const app = await this.appService.getAppById(appId);
+        if (!app.isPublic && app.owner.id !== tenantId) {
+            throw new ForbiddenException('This app is not published');
+        }
+        await this.subscriptionService.subscribeApp(await this.tenantService.findById(permission, tenantId), app);
         return {status: "success"};
     }
 
     private async _unsubscribeFromApp(permission: Permission, appId: string, tenantId: string) {
+        permission.isAuthorized(Action.Update, SubjectEnum.TENANT, {id: tenantId});
         await this.subscriptionService.unsubscribe(
             await this.tenantService.findById(permission, tenantId),
             await this.appService.getAppById(appId)

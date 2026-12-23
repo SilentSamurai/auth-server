@@ -121,7 +121,8 @@ Cypress.Commands.add('adminAddAppToTenant', (domain: string, appName: string, al
 });
 
 Cypress.Commands.add('addAppFromOverview', (appName: string, alias: string, appUrl: string, description: string, options?: {
-    onboardingEnabled?: boolean
+    onboardingEnabled?: boolean,
+    onboardingCallbackUrl?: string
 }) => {
     cy.contains('button', 'Apps').click();
     cy.contains('button', 'Create').click();
@@ -135,6 +136,9 @@ Cypress.Commands.add('addAppFromOverview', (appName: string, alias: string, appU
     if (options?.onboardingEnabled === false) {
         // Uncheck the onboarding checkbox (it's checked by default)
         cy.get('input#onboardingEnabled').uncheck();
+    }
+    if (options?.onboardingCallbackUrl) {
+        cy.get('input#onboardingCallbackUrl').type(options.onboardingCallbackUrl);
     }
 
     cy.intercept('POST', '**/api/apps/create').as('CreateApp');

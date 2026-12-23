@@ -82,9 +82,8 @@ export class RegisterController {
         });
         user = await this.usersRepository.save(user);
 
-        const token = await this.authService.createVerificationToken(user);
-        const baseBackendUrl = this.configService.get('BASE_BACKEND_URL');
-        const link = `${baseBackendUrl}/api/oauth/verify-email/${token}`;
+        // The tenant's default client, created below, has the domain as its alias
+        const link = await this.verificationLink(user, body.domain);
 
         const sent = await this.mailService.sendVerificationMail(user, link);
         if (!sent) {
@@ -116,11 +115,14 @@ export class RegisterController {
     ): Promise<{ success: boolean }> {
         const permission = this.securityService.createPermissionForRegistration();
         let tenant;
+        let clientAlias: string;
         try {
             const client = await this.clientService.findByClientIdOrAlias(body.client_id);
             tenant = client.tenant;
+            clientAlias = client.alias;
         } catch {
             tenant = await this.tenantService.findByDomain(permission, body.client_id);
+            clientAlias = tenant.domain;
         }
         if (!tenant.allowSignUp) {
             throw new BadRequestException("Sign up not allowed by admin");
@@ -138,9 +140,7 @@ export class RegisterController {
             });
             user = await this.usersRepository.save(user);
 
-            const token = await this.authService.createVerificationToken(user);
-            const baseBackendUrl = this.configService.get('BASE_BACKEND_URL');
-            const link = `${baseBackendUrl}/api/oauth/verify-email/${token}`;
+            const link = await this.verificationLink(user, clientAlias);
 
             const sent = await this.mailService.sendVerificationMail(
                 user,
@@ -165,6 +165,13 @@ export class RegisterController {
         }
 
         return {success: true};
+    }
+
+    /** The link of the verification mail. It leads on to the login of the given client. */
+    private async verificationLink(user: User, clientAlias: string): Promise<string> {
+        const token = await this.authService.createVerificationToken(user);
+        const baseBackendUrl = this.configService.get('BASE_BACKEND_URL');
+        return `${baseBackendUrl}/api/oauth/verify-email/${token}?client_id=${encodeURIComponent(clientAlias)}`;
     }
 
     @Post("/signdown")

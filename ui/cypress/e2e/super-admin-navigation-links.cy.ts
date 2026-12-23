@@ -46,7 +46,7 @@ describe('Super Admin — Admin Navigation Links', () => {
         cy.get('app-table tbody tr', {timeout: 10000}).should('have.length.greaterThan', 0);
 
         // The first <a> in each row is the role name link (routes to /admin/RL02/)
-        cy.get('app-table tbody tr').first().find('td').eq(1).find('a').click();
+        cy.get('app-table tbody tr').first().find('td').eq(0).find('a').click();
 
         // Assert the URL contains /admin/RL02/
         cy.url().should('include', '/admin/RL02/');
@@ -58,7 +58,7 @@ describe('Super Admin — Admin Navigation Links', () => {
         cy.get('app-table tbody tr', {timeout: 10000}).should('have.length.greaterThan', 0);
 
         // The second <a> in each row is the tenant domain link (routes to /admin/TN02/)
-        cy.get('app-table tbody tr').first().find('td').eq(2).find('a').click();
+        cy.get('app-table tbody tr').first().find('td').eq(1).find('a').click();
 
         // Assert the URL contains /admin/TN02/
         cy.url().should('include', '/admin/TN02/');

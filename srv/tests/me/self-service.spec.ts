@@ -67,9 +67,9 @@ describe('UsersController (e2e)', () => {
             // Extract the verification URL from the email body
             let urlMatch = app.smtp.extractPaths(verificationEmail);
             expect(urlMatch).toBeDefined();
-            expect(urlMatch.length).toBeGreaterThan(1);
+            expect(urlMatch.length).toBeGreaterThan(0);
 
-            const verificationPath = urlMatch[1];
+            const verificationPath = urlMatch[0];
             console.log('Verification path:', verificationPath);
 
             // Call the verification endpoint
@@ -138,18 +138,18 @@ describe('UsersController (e2e)', () => {
             // Extract the verification URL from the email body
             let urlMatch = app.smtp.extractPaths(verificationEmail);
             expect(urlMatch).toBeDefined();
-            expect(urlMatch.length).toBeGreaterThan(1);
+            expect(urlMatch.length).toBeGreaterThan(0);
 
-            const verificationPath = urlMatch[1];
+            const verificationPath = urlMatch[0];
             console.log('Verification path:', verificationPath);
 
             // Call the verification endpoint
             const response = await app.getHttpServer().get(verificationPath);
 
-            // Verify the response - should redirect to profile page with success flag
+            // Verify the response - should redirect to the login page, which says that the email was changed
             expect(response.status).toBe(302);
             expect(response.headers.location).toBeDefined();
-            expect(response.headers.location).toContain('/profile');
+            expect(response.headers.location).toContain('/login');
             expect(response.headers.location).toContain('emailChanged=true');
 
             console.log('User verified successfully');

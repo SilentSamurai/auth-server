@@ -27,6 +27,8 @@ Authorization: Bearer <access_token>
 | `TENANT_ADMIN`  | Create, update, delete, publish apps; manage subscriptions; onboard customers        |
 | `TENANT_VIEWER` | View app details and subscriptions (read-only)                                      |
 
+These roles count in the tenant that owns the app. For subscribing and unsubscribing they count in the subscriber tenant.
+
 ---
 
 ## Create App
@@ -58,10 +60,10 @@ Creates a new application in the current tenant.
 | `tenantId`              | Yes      | string  | UUID of the tenant that owns this app                            |
 | `name`                  | Yes      | string  | Display name of the application                                  |
 | `alias`                 | Yes      | string  | Unique alias for the app (used as namespace for app-owned roles) |
-| `appUrl`                | Yes      | string  | The application's URL                                            |
+| `appUrl`                | Yes      | string  | The application's URL, opened in the browser: `https`, or `http` on localhost |
 | `description`           | No       | string  | Description of the application                                   |
 | `onboardingEnabled`     | No       | boolean | Whether tenant onboarding is enabled (default false)             |
-| `onboardingCallbackUrl` | No       | string  | Webhook URL called after successful onboarding                   |
+| `onboardingCallbackUrl` | No       | string  | Webhook URL called after successful onboarding: `https`, or `http` on localhost |
 
 **Response**
 
@@ -136,7 +138,8 @@ DELETE /api/apps/:appId
 
 `protected`  `application/json`
 
-Permanently deletes an application. Existing subscriptions are removed but subscriber tenant data is not affected.
+Permanently deletes an application. An app that tenants still subscribe to cannot be deleted: they have to unsubscribe
+first.
 
 **Path Parameters**
 
@@ -148,7 +151,7 @@ Permanently deletes an application. Existing subscriptions are removed but subsc
 
 ```json
 {
-    "success": true
+    "status": "success"
 }
 ```
 
@@ -159,6 +162,7 @@ Permanently deletes an application. Existing subscriptions are removed but subsc
 | `401`  | Missing or invalid access token |
 | `403`  | Insufficient permissions        |
 | `404`  | App not found                   |
+| `409`  | Tenants still subscribe to it   |
 
 ---
 
@@ -170,7 +174,8 @@ GET /api/apps/:appId
 
 `protected`  `application/json`
 
-Returns full details for a specific app.
+Returns details for a specific app: all of them to the tenant that owns it and to super admins, and what is public about
+it to everyone else if the app is published.
 
 **Path Parameters**
 
@@ -180,7 +185,15 @@ Returns full details for a specific app.
 
 **Response**
 
-Returns the app object including its roles, subscribers count, and publish status.
+Returns the app object and its publish status. The owner also gets the app's `client`, `onboardingEnabled` and
+`onboardingCallbackUrl`.
+
+**Error Responses**
+
+| Status | Description                                         |
+|--------|-----------------------------------------------------|
+| `403`  | An app of another tenant that is not published      |
+| `404`  | App not found                                       |
 
 ---
 
@@ -226,7 +239,8 @@ POST /api/apps/:appId/my/subscribe
 
 `protected`  `application/json`
 
-Subscribes the current tenant to an app. Once subscribed, the tenant can assign the app's roles to its members.
+Subscribes the current tenant to a published app. Once subscribed, the tenant can assign the app's roles to its members.
+The caller must be an admin of the current tenant.
 
 **Path Parameters**
 
@@ -238,6 +252,16 @@ Subscribes the current tenant to an app. Once subscribed, the tenant can assign 
 
 Returns the subscription object.
 
+**Error Responses**
+
+| Status | Description                                                                          |
+|--------|--------------------------------------------------------------------------------------|
+| `400`  | The app belongs to the current tenant                                                |
+| `403`  | The caller is not an admin of the current tenant, or the app is not published        |
+| `404`  | App not found                                                                        |
+| `409`  | A subscription to this app is already in progress                                    |
+| `502`  | The app's onboarding webhook did not answer or answered with an error                |
+
 ### Unsubscribe from App
 
 ```http
@@ -247,7 +271,7 @@ POST /api/apps/:appId/my/unsubscribe
 `protected`  `application/json`
 
 Removes the current tenant's subscription to an app. App-owned roles assigned to members within the tenant are also
-removed.
+removed. The caller must be an admin of the current tenant.
 
 **Path Parameters**
 
@@ -285,7 +309,7 @@ GET /api/apps/subscriptions/:appId
 
 `protected`  `application/json`
 
-Returns all tenants subscribed to an app.
+Returns all tenants subscribed to an app. Only the tenant that owns the app and super admins can list them.
 
 **Path Parameters**
 
@@ -380,7 +404,7 @@ for the full flow description.
 | Parameter      | Required | Type   | Description                                   |
 |----------------|----------|--------|-----------------------------------------------|
 | `tenantName`   | Yes      | string | Display name for the new tenant               |
-| `tenantDomain` | Yes      | string | Unique domain for the new tenant              |
+| `tenantDomain` | Yes      | string | Unique domain for the new tenant: a valid host name in lower case |
 | `userEmail`    | No       | string | Email for the initial admin user              |
 | `userName`     | No       | string | Display name for the initial admin user       |
 

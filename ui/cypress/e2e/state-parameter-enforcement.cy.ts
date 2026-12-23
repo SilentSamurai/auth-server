@@ -1,4 +1,5 @@
-import {interceptAll, visitAuthorize} from '../support/unified-authorize';
+import {finishLoginAtApp} from '../support/helpers';
+import {visitAuthorize} from '../support/unified-authorize';
 
 describe('State Parameter Enforcement', () => {
     const email = () => Cypress.env('shireTenantAdminEmail');
@@ -19,38 +20,50 @@ describe('State Parameter Enforcement', () => {
     // ─────────────────────────────────────────────────────────────────────────────
 
     describe('UI State Handling', () => {
-        it('accepts state from query params and preserves it through login', () => {
-            const testState = 'test-state-value-12345';
-            interceptAll();
-
-            visitAuthorize({
-                view: 'login',
-                csrfToken: 'test-csrf-token',
-                params: {
-                    client_id: clientId(),
-                    redirect_uri: REDIRECT_URI,
-                    response_type: 'code',
-                    state: testState,
-                    code_challenge: CODE_CHALLENGE,
-                    code_challenge_method: 'S256',
-                    scope: 'openid profile email',
-                },
+        /** Opens the login page the way an app does: through the backend, which adds the CSRF token. */
+        function openLoginPage(state: string) {
+            const params = new URLSearchParams({
+                client_id: clientId(),
+                redirect_uri: REDIRECT_URI,
+                response_type: 'code',
+                state,
+                code_challenge: CODE_CHALLENGE,
+                code_challenge_method: 'S256',
+                scope: 'openid profile email',
             });
+            cy.visit(`/api/oauth/authorize?${params.toString()}`);
+            cy.get('app-authorize[data-view="login"]').should('exist');
 
-            cy.get('.h5').should('contain', clientId());
+            // Only watched, never answered here
+            cy.intercept('POST', '**/api/oauth/login').as('loginPost');
+            cy.intercept('GET', '**/api/oauth/authorize*').as('authorizeGet');
+        }
 
+        function submitLogin() {
             cy.get('#username').type(email());
             cy.get('#password').type(password());
             cy.get('#login-btn').click();
+            cy.wait('@loginPost').its('response.statusCode').should('be.oneOf', [200, 201]);
+        }
 
-            cy.wait('@loginPost').then((interception) => {
-                expect(interception.response?.statusCode).to.eq(200);
-            });
+        /** The backend sends the browser back to the app with a code and the app's own state. */
+        function expectBackAtAppWith(state: string) {
+            finishLoginAtApp(REDIRECT_URI);
+            cy.url().then((url) => expect(new URL(url).searchParams.get('state')).to.eq(state));
+        }
+
+        it('accepts state from query params and preserves it through login', () => {
+            const testState = 'test-state-value-12345';
+            openLoginPage(testState);
+            cy.get('.h5').should('contain', clientId());
+
+            submitLogin();
 
             cy.wait('@authorizeGet').then((interception) => {
                 const url = new URL(interception.request.url);
                 expect(url.searchParams.get('state')).to.eq(testState);
             });
+            expectBackAtAppWith(testState);
         });
 
         it('accepts state values in base64url format', () => {
@@ -75,64 +88,31 @@ describe('State Parameter Enforcement', () => {
 
         it('includes state in redirect URL after successful login', () => {
             const testState = 'redirect-test-state-xyz';
-            interceptAll();
+            openLoginPage(testState);
 
-            visitAuthorize({
-                view: 'login',
-                csrfToken: 'test-csrf',
-                params: {
-                    client_id: clientId(),
-                    redirect_uri: REDIRECT_URI,
-                    response_type: 'code',
-                    state: testState,
-                    code_challenge: CODE_CHALLENGE,
-                    code_challenge_method: 'S256',
-                    scope: 'openid profile email',
-                },
-            });
-
-            cy.get('#username').type(email());
-            cy.get('#password').type(password());
-            cy.get('#login-btn').click();
-
-            cy.wait('@loginPost');
+            submitLogin();
 
             cy.wait('@authorizeGet').then((interception) => {
                 const url = new URL(interception.request.url);
                 expect(url.searchParams.get('state')).to.eq(testState);
                 expect(url.searchParams.get('session_confirmed')).to.eq('true');
             });
+            expectBackAtAppWith(testState);
         });
 
         it('preserves state through the login flow without modification', () => {
-            const testState = 'preservation-test-state';
-            interceptAll();
+            // Characters that need encoding in a URL must come back as they were sent
+            const testState = 'preservation+test/state=& 100%';
+            openLoginPage(testState);
+            cy.url().then((url) => expect(new URL(url).searchParams.get('state')).to.eq(testState));
 
-            visitAuthorize({
-                view: 'login',
-                csrfToken: 'test-csrf',
-                params: {
-                    client_id: clientId(),
-                    redirect_uri: REDIRECT_URI,
-                    response_type: 'code',
-                    state: testState,
-                    code_challenge: CODE_CHALLENGE,
-                    code_challenge_method: 'S256',
-                },
-            });
-
-            cy.url().should('include', `state=${testState}`);
-
-            cy.get('#username').type(email());
-            cy.get('#password').type(password());
-            cy.get('#login-btn').click();
-
-            cy.wait('@loginPost');
+            submitLogin();
 
             cy.wait('@authorizeGet').then((interception) => {
                 const url = new URL(interception.request.url);
                 expect(url.searchParams.get('state')).to.eq(testState);
             });
+            expectBackAtAppWith(testState);
         });
     });
 

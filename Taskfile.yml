@@ -44,6 +44,7 @@ tasks:
         desc: Start the external user application (dev mode)
         dir: ./external-user-app
         cmds:
+            - npm i
             - node server.js
 
     # ─── Backend (srv) ───

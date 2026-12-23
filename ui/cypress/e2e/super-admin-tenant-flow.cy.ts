@@ -6,9 +6,11 @@
  * manage apps, and delete. All operations go through /admin/* routes.
  */
 describe('Super Admin — Tenant CRUD Flow', () => {
-    const TENANT_NAME = 'Test Tenant';
-    const TENANT_DOMAIN = "test-tenant.com"
-    const TenantUpdateName = 'Test Updated Tenant';
+    // Unique per run: a failed run leaves its tenant behind, and a retry must not trip over it
+    const ts = Date.now().toString(36);
+    const TENANT_NAME = `Test Tenant ${ts}`;
+    const TENANT_DOMAIN = `test-tenant-${ts}.com`;
+    const TenantUpdateName = `Updated ${ts}`;
     const TENANT_MEMBER = 'boromir@mail.com';
     const ROLE_NAME = 'TEST_ROLE';
 
@@ -39,8 +41,16 @@ describe('Super Admin — Tenant CRUD Flow', () => {
         cy.get('#update\\.tenant\\.name').clear();
         cy.get('#update\\.tenant\\.name').type(TenantUpdateName);
 
+        cy.intercept('PATCH', '**/api/admin/tenant/*').as('UpdateTenant');
         cy.get('#UPDATE_TENANT_SAVE_BTN').click();
 
+        cy.wait('@UpdateTenant').its('response.statusCode').should('eq', 200);
+        cy.get('ngb-modal-window').should('not.exist');
+        cy.contains('app-attribute', 'Tenant Name').should('contain.text', TenantUpdateName);
+
+        // Stored, not just shown
+        cy.reload();
+        cy.contains('app-attribute', 'Tenant Name').should('contain.text', TenantUpdateName);
     })
 
     // Opens the tenant, navigates to Members tab, and adds a new member by email
@@ -52,8 +62,12 @@ describe('Super Admin — Tenant CRUD Flow', () => {
         cy.get('#OPEN_ADD_MEMBER_DIALOG_BTN').click();
 
         cy.get('#add\\.member\\.name').type(TENANT_MEMBER);
+        cy.intercept('POST', '**/api/admin/tenant/*/members/add').as('AddMember');
         cy.get('#ADD_TENANT_MEMBER_BTN').click();
 
+        cy.wait('@AddMember').its('response.statusCode').should('eq', 201);
+        cy.get('ngb-modal-window').should('not.exist');
+        cy.contains('td', TENANT_MEMBER).should('be.visible');
     })
 
     // Opens the tenant, navigates to Members tab, removes the member, and verifies the API call

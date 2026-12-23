@@ -86,9 +86,9 @@ describe('UsersController (e2e)', () => {
             // Extract the verification URL from the email body
             let urlMatch = app.smtp.extractPaths(verificationEmail);
             expect(urlMatch).toBeDefined();
-            expect(urlMatch.length).toBeGreaterThan(1);
+            expect(urlMatch.length).toBeGreaterThan(0);
 
-            const verificationPath = urlMatch[1];
+            const verificationPath = urlMatch[0];
             console.log('Verification path:', verificationPath);
 
             // Call the verification endpoint

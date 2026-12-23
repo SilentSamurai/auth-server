@@ -29,6 +29,7 @@ import {
 import {KeyManagementService} from "./key-management.service";
 import {Client} from "../entity/client.entity";
 import {UserRole} from "../entity/user.roles.entity";
+import {GroupUser} from "../entity/group.users.entity";
 import {randomUUID} from "crypto";
 
 @Injectable()
@@ -55,6 +56,8 @@ export class TenantService implements OnModuleInit {
         @InjectRepository(Client) private clientRepository: Repository<Client>,
         @InjectRepository(UserRole)
         private userRoleRepository: Repository<UserRole>,
+        @InjectRepository(GroupUser)
+        private groupUserRepository: Repository<GroupUser>,
     ) {
     }
 
@@ -463,8 +466,8 @@ export class TenantService implements OnModuleInit {
 
         let tenant: Tenant = await this.findById(permission, tenantId);
         let tenantMember = await this.findMembership(permission, tenant, user);
-        await this.updateRolesOfMember(permission, [], tenantId, user);
         await this.userRoleRepository.delete({tenantId: tenant.id, userId: user.id});
+        await this.groupUserRepository.delete({tenantId: tenant.id, userId: user.id});
         await this.tenantMemberRepository.remove(tenantMember);
         return tenant;
     }
@@ -472,7 +475,7 @@ export class TenantService implements OnModuleInit {
     async isMember(
         permission: Permission,
         tenantId: string,
-        user: User,
+        user: Pick<User, 'id'>,
     ): Promise<boolean> {
         permission.isAuthorized(
             Action.Read,

@@ -80,7 +80,7 @@ export class OnboardingService {
     ): Promise<OnboardCustomerResponse> {
         const app = await this.appRepository.findOne({
             where: {id: appId},
-            relations: ['owner', 'roles'],
+            relations: ['owner', 'roles', 'client'],
         });
         if (!app) {
             throw new NotFoundException('App not found');
@@ -142,7 +142,7 @@ export class OnboardingService {
         // Send email notification for newly created users (after transaction)
         // Requirements: 9.1, 9.3
         if (newUserCreated && result.userId) {
-            await this.sendOnboardingEmail(result.userId, request.userEmail);
+            await this.sendOnboardingEmail(result.userId, request.userEmail, app);
         }
 
         return result;
@@ -245,7 +245,7 @@ export class OnboardingService {
             if (isNew) {
                 // The caller checks newUserCreated flag — but for existing subscribed tenant,
                 // we handle email here since the caller's newUserCreated won't be set
-                await this.sendOnboardingEmail(user.id, request.userEmail);
+                await this.sendOnboardingEmail(user.id, request.userEmail, app);
             }
         }
 
@@ -282,7 +282,7 @@ export class OnboardingService {
             response.roleNames = appRoles.map(r => r.name);
 
             if (isNew) {
-                await this.sendOnboardingEmail(user.id, request.userEmail);
+                await this.sendOnboardingEmail(user.id, request.userEmail, app);
             }
         }
 
@@ -386,10 +386,11 @@ export class OnboardingService {
     /**
      * Send a password reset email to a newly onboarded user.
      * Failures are logged but do not roll back the onboarding.
+     * The link names the app's client, so the page knows where the user goes on.
      *
      * Requirements: 9.1, 9.3
      */
-    private async sendOnboardingEmail(userId: string, email: string): Promise<void> {
+    private async sendOnboardingEmail(userId: string, email: string, app: App): Promise<void> {
         try {
             const user = await this.userRepository.findOne({where: {id: userId}});
             if (!user) {
@@ -399,7 +400,7 @@ export class OnboardingService {
 
             const token = await this.authService.createResetPasswordToken(user);
             const baseUrl = this.configService.get('BASE_URL');
-            const link = `${baseUrl}/reset-password/${token}`;
+            const link = `${baseUrl}/reset-password/${token}?client_id=${encodeURIComponent(app.client.alias)}`;
 
             const sent = await this.mailService.sendResetPasswordMail(user, link);
             if (!sent) {

@@ -1,3 +1,4 @@
+import {HttpErrorResponse} from '@angular/common/http';
 import {
     booleanAttribute,
     Component,
@@ -21,6 +22,9 @@ import {SortModel} from './sort-model';
 import {TableState} from './table-state';
 import {exportToCsv} from './csv-export';
 
+/** Rows per request of a CSV export; the search API allows up to 1000 */
+const EXPORT_PAGE_SIZE = 500;
+
 @Component({
     selector: 'app-table',
     template: `
@@ -35,11 +39,13 @@ import {exportToCsv} from './csv-export';
                     <button type="button" class="btn btn-sm" (click)="refresh()" pRipple aria-label="Refresh">
                         <i class="pi pi-refresh"></i>
                     </button>
-                    <button type="button" class="btn btn-sm" (click)="onExportCsv()" pRipple aria-label="Export CSV">
+                    <button type="button" class="btn btn-sm" (click)="onExportCsv()" [disabled]="exporting"
+                            pRipple aria-label="Export CSV">
                         <i class="pi pi-download"></i>
                     </button>
                 </div>
             </div>
+            <div *ngIf="exportError" class="small text-danger text-end" role="alert">{{ exportError }}</div>
         </div>
 
         <!-- Error state -->
@@ -60,12 +66,13 @@ import {exportToCsv} from './csv-export';
             <table class="table a-table table-striped table-hover table-sm">
                 <thead class="sticky-top top-0 bg-body">
                 <tr style="min-height:35px">
-                    <th style="width:40px">
+                    <th *ngIf="selectable" style="width:40px">
                         <input *ngIf="multi"
                                class="form-check-input"
                                type="checkbox"
                                value=""
-                               [checked]="selectionModel.isAllSelected ? true : null"
+                               aria-label="Select all rows"
+                               [checked]="state.kind === 'data' && selectionModel.areAllSelected(state.rows)"
                                (click)="onSelectAll()"/>
                     </th>
                     <ng-container *ngFor="let col of columns">
@@ -76,16 +83,21 @@ import {exportToCsv} from './csv-export';
                         <ng-container *ngIf="!col.isTemplateProvided">
                             <th
                                 scope="col"
-                                [class.sortable]="col.sortable"
-                                (click)="col.sortable && onSort(col.name)"
+                                [attr.aria-sort]="canSort(col) ? sortModel.getAriaSort(col.name) : null"
                                 [style.min-width.px]="col.width || 150"
                             >
-                                <div class="d-flex align-items-center">
+                                <button
+                                    *ngIf="canSort(col); else plainHeader"
+                                    type="button"
+                                    class="sort-button"
+                                    (click)="onSort(col.name)"
+                                >
                                     {{ col.label }}
-                                    <i *ngIf="col.sortable"
-                                       [class]="sortModel.getIcon(col.name)"
-                                       class="ms-1"></i>
-                                </div>
+                                    <i [class]="sortModel.getIcon(col.name)"
+                                       class="ms-1"
+                                       aria-hidden="true"></i>
+                                </button>
+                                <ng-template #plainHeader>{{ col.label }}</ng-template>
                             </th>
                         </ng-container>
                     </ng-container>
@@ -96,17 +108,19 @@ import {exportToCsv} from './csv-export';
                     <tr *ngFor="let row of state.rows"
                         class="a-table-row"
                         style="height:35px"
-                        (click)="onRowSelect(row)">
-                        <td style="width:40px">
+                        (click)="selectable && onRowSelect(row)">
+                        <td *ngIf="selectable" style="width:40px">
                             <input *ngIf="multi"
                                    class="form-check-input"
                                    type="checkbox" value="" readonly
-                                   [checked]="selectionModel.isSelected(row) ? true : null"/>
+                                   [attr.aria-label]="'Select ' + getRowName(row)"
+                                   [checked]="selectionModel.isSelected(row)"/>
                             <input *ngIf="!multi"
                                    class="form-check-input"
                                    name="table-selection"
                                    type="radio" value="" readonly
-                                   [checked]="selectionModel.isSelected(row) ? true : null"/>
+                                   [attr.aria-label]="'Select ' + getRowName(row)"
+                                   [checked]="selectionModel.isSelected(row)"/>
                         </td>
                         <ng-container *ngIf="body">
                             <ng-container
@@ -119,7 +133,7 @@ import {exportToCsv} from './csv-export';
 
                 <!-- Empty state -->
                 <tr *ngIf="state.kind === 'empty'">
-                    <td [attr.colspan]="(columns.length || 0) + 1" class="text-center text-muted p-4">
+                    <td [attr.colspan]="(columns.length || 0) + (selectable ? 1 : 0)" class="text-center text-muted p-4">
                         No data available.
                     </td>
                 </tr>
@@ -127,7 +141,7 @@ import {exportToCsv} from './csv-export';
                 <!-- Loading indicator -->
                 <tr style="height:40px"
                     *ngIf="state.kind === 'loading' || (state.kind === 'data' && state.loadingMore)">
-                    <td>
+                    <td *ngIf="selectable">
                         <div class="loading-text"></div>
                         <p-skeleton [ngStyle]="{width: '100%'}"></p-skeleton>
                     </td>
@@ -179,12 +193,17 @@ import {exportToCsv} from './csv-export';
                 color: var(--bs-body-color);
             }
 
-            .sortable {
-                cursor: pointer;
+            .sort-button {
+                padding: 0;
+                border: 0;
+                background: none;
+                color: inherit;
+                font: inherit;
+                text-align: start;
                 user-select: none;
             }
 
-            .sortable:hover {
+            .sort-button:hover {
                 background-color: var(
                     --bs-table-hover-bg,
                     rgba(var(--bs-primary-rgb, 13, 110, 253), 0.1)
@@ -235,6 +254,8 @@ import {exportToCsv} from './csv-export';
 export class AppTableComponent implements OnInit, OnDestroy {
     @Input() title: string = '';
     @Input() scrollHeight: string = '65vh';
+    /** Shows a checkbox (or, without multi, a radio button) in each row; for pickers */
+    @Input({transform: booleanAttribute}) selectable: boolean = false;
     @Input({transform: booleanAttribute}) multi: boolean = true;
 
     @Input() selection: any[] = [];
@@ -247,8 +268,11 @@ export class AppTableComponent implements OnInit, OnDestroy {
     selectionModel!: SelectionModel;
     sortModel = new SortModel();
 
+    exporting = false;
+    exportError = '';
+
     private idFields: string[] = [];
-    private pagesInProgress = new Set<number>();
+    private lastRequest = 0;
     private query = new Query({});
     private _subscriptions = new Subscription();
 
@@ -305,9 +329,6 @@ export class AppTableComponent implements OnInit, OnDestroy {
 
     selectRow(row: any): void {
         this.selectionModel.toggle(row);
-        if (this.multi && this.state.kind === 'data') {
-            this.selectionModel.updateAllSelectedState(this.state.rows);
-        }
     }
 
     // --- Template event handlers ---
@@ -319,34 +340,84 @@ export class AppTableComponent implements OnInit, OnDestroy {
 
     onRowSelect(row: any): void {
         this.selectRow(row);
-        if (this.state.kind === 'data') {
-            this.selection = this.selectionModel.getSelectedRows(this.state.rows);
-            this.selectionChange.emit(this.selection);
-        }
+        this.selection = this.selectionModel.getSelectedRows();
+        this.selectionChange.emit(this.selection);
     }
 
     onSelectAll(): void {
         if (this.state.kind === 'data') {
             this.selectionModel.toggleAll(this.state.rows);
-            this.selection = this.selectionModel.getSelectedRows(this.state.rows);
+            this.selection = this.selectionModel.getSelectedRows();
             this.selectionChange.emit(this.selection);
         }
     }
 
+    canSort(column: TableColumnComponent): boolean {
+        return column.sortable && !column.isActions;
+    }
+
+    /** What the checkbox of a row is about, for screen readers */
+    getRowName(row: any): string {
+        return [row.name, row.email ?? row.domain].filter(Boolean).join(' ') || this.getKeyValue(row);
+    }
+
     onLoadMore(): void {
-        if (this.pagesInProgress.size < 1 && this.state.kind === 'data') {
+        if (this.state.kind === 'data' && !this.state.loadingMore) {
             this.fetchData(this.query, true);
         }
     }
 
-    onExportCsv(): void {
-        if (this.state.kind === 'data') {
-            const cols = this.columns.map(c => ({label: c.label, name: c.name}));
-            exportToCsv(cols, this.state.rows, `${this.title || 'table'}_export.csv`);
+    /** Exports every row that matches the current filter, with the text the table shows */
+    async onExportCsv(): Promise<void> {
+        this.exporting = true;
+        this.exportError = '';
+        try {
+            const columns = this.columns.toArray();
+            const isExported = (_: any, index: number) =>
+                columns[index] && columns[index].exportable && !columns[index].isActions;
+            const rows = await this.fetchAllRows();
+            exportToCsv(
+                columns.filter(isExported).map(column => column.label),
+                rows.map(row => this.renderCells(row).filter(isExported)),
+                `${this.title || 'table'}_export.csv`,
+            );
+        } catch (error) {
+            console.error('CSV export error:', error);
+            this.exportError = 'The export failed. Please try again.';
+        } finally {
+            this.exporting = false;
         }
     }
 
     // --- Internal ---
+
+    /** Reads the pages with queries of its own, so what the table has loaded stays as it is */
+    private async fetchAllRows(): Promise<any[]> {
+        const {filters, orderBy} = this.query;
+        const rows: any[] = [];
+        for (let pageNo = 0; ; pageNo++) {
+            const page = await this._dataModel.dataSource().fetchData(
+                new Query({filters, orderBy, pageNo, pageSize: EXPORT_PAGE_SIZE}),
+            );
+            rows.push(...page.data);
+            if (page.data.length < EXPORT_PAGE_SIZE) {
+                return rows;
+            }
+        }
+    }
+
+    /** The text of a row's cells, from the same template as the rows on screen */
+    private renderCells(row: any): string[] {
+        const view = this.body!.createEmbeddedView({$implicit: row});
+        try {
+            view.detectChanges();
+            return view.rootNodes
+                .filter((node: Node) => node.nodeName === 'TD')
+                .map((cell: Node) => (cell.textContent ?? '').replace(/\s+/g, ' ').trim());
+        } finally {
+            view.destroy();
+        }
+    }
 
     private getKeyValue(row: any): string {
         return this.idFields
@@ -355,21 +426,11 @@ export class AppTableComponent implements OnInit, OnDestroy {
     }
 
     private fetchData(query: Query, append: boolean): void {
-        if (!append) {
-            this.pagesInProgress.clear();
-            query.pageNo = 0;
-        } else {
-            query.pageNo += 1;
-        }
-
-        if (
-            this.pagesInProgress.has(query.pageNo) ||
-            !this.dataModel.hasPage(query.pageNo, query.pageSize)
-        ) {
+        const pageNo = append ? query.pageNo + 1 : 0;
+        if (!this.dataModel.hasPage(pageNo, query.pageSize)) {
             return;
         }
-
-        this.pagesInProgress.add(query.pageNo);
+        query.pageNo = pageNo;
 
         if (!append) {
             this.state = {kind: 'loading'};
@@ -377,14 +438,15 @@ export class AppTableComponent implements OnInit, OnDestroy {
             this.state = {...this.state, loadingMore: true};
         }
 
+        // Answers can arrive in another order than the requests: only the last one counts
+        const request = ++this.lastRequest;
         this.dataModel.execute(query).then(
             (response) => {
-                this.pagesInProgress.delete(query.pageNo);
+                if (request !== this.lastRequest) {
+                    return;
+                }
                 if (append && this.state.kind === 'data') {
-                    const rows = response.data.length > 0
-                        ? [...this.state.rows, ...response.data]
-                        : this.state.rows;
-                    this.state = {kind: 'data', rows, loadingMore: false};
+                    this.state = {kind: 'data', rows: [...this.state.rows, ...response.data], loadingMore: false};
                 } else {
                     this.state = response.data.length > 0
                         ? {kind: 'data', rows: response.data, loadingMore: false}
@@ -392,9 +454,13 @@ export class AppTableComponent implements OnInit, OnDestroy {
                 }
             },
             (error) => {
-                this.pagesInProgress.delete(query.pageNo);
+                if (request !== this.lastRequest) {
+                    return;
+                }
                 console.error('Table fetch error:', error);
-                this.state = {kind: 'error', message: error?.message || 'Failed to load data'};
+                // Angular's own text for an HTTP error is not for the user
+                const reason = error instanceof HttpErrorResponse ? error.error?.message : error?.message;
+                this.state = {kind: 'error', message: reason || 'The list could not be loaded.'};
             },
         );
     }

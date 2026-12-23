@@ -19,8 +19,8 @@
  */
 
 import {HttpErrorResponse} from '@angular/common/http';
-import {Component, OnDestroy, OnInit} from '@angular/core';
-import {ActivatedRoute} from '@angular/router';
+import {Component, HostListener, OnDestroy, OnInit} from '@angular/core';
+import {ActivatedRoute, Params} from '@angular/router';
 import {from, Subject, takeUntil} from 'rxjs';
 
 import {AuthorizeRedirectBuilder} from './authorize/authorize-redirect.builder';
@@ -28,6 +28,9 @@ import {AuthorizeApi, MissingCsrfTokenError, RequestTimeoutError} from './author
 import {parseOAuthParametersFromUrl} from './authorize/oauth-params.util';
 import {OAuthParameters, TenantInfo, ViewKind} from './authorize/authorize.types';
 import {NonceService} from '../_services/nonce.service';
+import {extractErrorMessage} from '../_helpers/extract-error-message';
+import {carriedParams} from './app-request';
+import {ClientInfo, ClientInfoService} from './client-info.service';
 
 /**
  * Maps an `OAuthParseError` discriminant to the human-readable message shown
@@ -69,29 +72,22 @@ const NON_RECOVERABLE_ERRORS = new Set([
 ]);
 
 /**
- * Extracts a human-readable error message from an unknown thrown value.
- *
- * Handles `HttpErrorResponse` (Angular HTTP errors) and plain `Error`
- * objects. Returns `null` when no message can be extracted so callers can
- * fall back to a default string.
- *
- * Used by `onLoginSubmit` and `onTenantSelect` to surface backend 4xx/5xx
- * messages inline on the current view (Req 8.5, 13.2).
+ * Whether the server refused a login because the sign-in it belongs to is over: the `flow_id`
+ * cookie, which lives for 15 minutes, is gone or belongs to a later sign-in.
  */
-function extractErrorMessage(err: unknown): string | null {
-    if (err instanceof HttpErrorResponse) {
-        // Angular wraps backend JSON error bodies in `error.message` or `error.error`.
-        return (
-            (err.error as { message?: string })?.message ??
-            err.message ??
-            null
-        );
-    }
-    if (err instanceof Error) {
-        return err.message || null;
-    }
-    return null;
+function isTimedOut(err: unknown): boolean {
+    return err instanceof HttpErrorResponse && err.status === 403;
 }
+
+/** Whether the password was right but the address is not confirmed yet. */
+function isEmailUnverified(err: unknown): boolean {
+    return err instanceof HttpErrorResponse && err.error?.error === 'email_not_verified';
+}
+
+const EMAIL_NOT_VERIFIED =
+    'Your email address is not confirmed yet. Open the link in the email we sent you when you signed up. ' +
+    'If you can’t find it or it has expired, choose “Forgot Password” below: ' +
+    'setting a new password also confirms your address.';
 
 @Component({
     selector: 'app-authorize',
@@ -104,7 +100,8 @@ function extractErrorMessage(err: unknown): string | null {
 
                 <app-login-view
                     *ngSwitchCase="'login'"
-                    [clientId]="clientId"
+                    [client]="client"
+                    [linkParams]="linkParams"
                     [inflight]="inflight.login"
                     [errorMessage]="errorMessage"
                     (loginSubmit)="onLoginSubmit($event)"
@@ -112,7 +109,7 @@ function extractErrorMessage(err: unknown): string | null {
 
                 <app-consent-view
                     *ngSwitchCase="'consent'"
-                    [clientId]="clientId"
+                    [client]="client"
                     [scope]="scope"
                     [userEmail]="userEmail"
                     [inflightGrant]="inflight.consentGrant"
@@ -142,6 +139,7 @@ function extractErrorMessage(err: unknown): string | null {
 
                 <app-error-view
                     *ngSwitchCase="'error'"
+                    [title]="errorTitle"
                     [message]="errorMessage ?? ''"
                     [recoverable]="errorRecoverable"
                     (startOver)="onStartOver()"
@@ -176,6 +174,7 @@ export class AuthorizeComponent implements OnInit, OnDestroy {
     viewKind: ViewKind = 'loading';
     /** Error message rendered by `<app-error-view>`. */
     errorMessage: string | null = null;
+    errorTitle = 'Authorization error';
     /**
      * Whether the current error view should show a "Start Over" button.
      * False for errors where `oauthParams` is null (no valid redirect URL).
@@ -187,6 +186,13 @@ export class AuthorizeComponent implements OnInit, OnDestroy {
      * sub-views render a placeholder and keep their buttons disabled (Req 11.8).
      */
     userEmail: string | null = null;
+    /**
+     * The app of `client_id`. Its name comes from the server and not from the
+     * address, where it could be anybody's. Until then the ID stands for it.
+     */
+    client: ClientInfo | null = null;
+    /** Query params for the links to sign-up and forgot password. */
+    linkParams: Params = {};
 
     // -----------------------------------------------------------------------
     // Template-visible state
@@ -256,6 +262,7 @@ export class AuthorizeComponent implements OnInit, OnDestroy {
         private readonly api: AuthorizeApi,
         private readonly redirectBuilder: AuthorizeRedirectBuilder,
         private readonly nonceService: NonceService,
+        private readonly clientInfoService: ClientInfoService,
     ) {
     }
 
@@ -357,6 +364,12 @@ export class AuthorizeComponent implements OnInit, OnDestroy {
             this.nonceService.store(this.oauthParams.nonce);
         }
 
+        this.linkParams = carriedParams(queryMap);
+        this.client = {client_id: this.clientId, name: this.clientId, login_here: true};
+        from(this.clientInfoService.find(this.clientId))
+            .pipe(takeUntil(this.destroy$))
+            .subscribe((client) => this.client = client ?? this.client);
+
         const view = result.view as ViewKind;
         if (view === 'tenant-selection') {
             this._pickForSession = true;
@@ -412,6 +425,24 @@ export class AuthorizeComponent implements OnInit, OnDestroy {
         this.viewKind = 'loading';
     }
 
+    /**
+     * Browser Back can bring this page back as it was left, with a request in
+     * flight. That request is over, so the buttons work again.
+     */
+    @HostListener('window:pageshow', ['$event'])
+    onPageShow(event: PageTransitionEvent): void {
+        if (event.persisted) {
+            this.inflight = {
+                login: false,
+                tenantPick: false,
+                consentGrant: false,
+                consentDeny: false,
+                logout: false,
+                continue: false,
+            };
+        }
+    }
+
     // -----------------------------------------------------------------------
     // Error handling
     // -----------------------------------------------------------------------
@@ -449,6 +480,8 @@ export class AuthorizeComponent implements OnInit, OnDestroy {
      *
      * On backend error: keeps `csrfToken` unchanged (P6), re-enables the
      * submit button, and renders the error message on the login view (Req 8.5).
+     * If the sign-in itself has timed out, no password can work any more: shows
+     * the error view with "Start Over".
      *
      * On timeout: shows the error view via `showError` (Req 6.7).
      *
@@ -527,11 +560,15 @@ export class AuthorizeComponent implements OnInit, OnDestroy {
                     'The server is not responding. Please try again.',
                     /* recoverable */ !!this.oauthParams,
                 );
+            } else if (isTimedOut(err)) {
+                this.showTimedOut();
             } else {
                 // Req 8.5: backend 4xx/5xx — keep csrfToken unchanged (P6),
                 // render the error message on the current login view rather
                 // than switching to the error view.
-                this.errorMessage = extractErrorMessage(err) ?? 'Login failed. Please try again.';
+                this.errorMessage = isEmailUnverified(err)
+                    ? EMAIL_NOT_VERIFIED
+                    : extractErrorMessage(err, 'Login failed. Please try again.');
                 // viewKind stays as 'login' so the error renders inline.
             }
         }
@@ -644,10 +681,12 @@ export class AuthorizeComponent implements OnInit, OnDestroy {
                     'The server is not responding. Please try again.',
                     /* recoverable */ !!this.oauthParams,
                 );
+            } else if (isTimedOut(err)) {
+                this.showTimedOut();
             } else {
                 // Req 8.5: backend 4xx/5xx — render error inline on the
                 // tenant-selection view; csrfToken stays unchanged (P6).
-                this.errorMessage = extractErrorMessage(err) ?? 'Login failed. Please try again.';
+                this.errorMessage = extractErrorMessage(err, 'Login failed. Please try again.');
                 // viewKind stays as 'tenant-selection'.
             }
         }
@@ -756,17 +795,16 @@ export class AuthorizeComponent implements OnInit, OnDestroy {
                 );
             } else {
                 // 403 CSRF failure or other 4xx/5xx (Req 13.2, 13.3)
-                const httpErr = err as { status?: number; error?: { message?: string } };
-                if (httpErr?.status === 403) {
+                if (isTimedOut(err)) {
                     this.showError(
                         'Your session has expired or been tampered with. Start over to continue.',
                         /* recoverable */ true,
                     );
                 } else {
-                    const message =
-                        httpErr?.error?.message ??
-                        'An unexpected error occurred. Please try again.';
-                    this.showError(message, /* recoverable */ true);
+                    this.showError(
+                        extractErrorMessage(err, 'An unexpected error occurred. Please try again.'),
+                        /* recoverable */ true,
+                    );
                 }
             }
         }
@@ -826,6 +864,11 @@ export class AuthorizeComponent implements OnInit, OnDestroy {
         this.viewKind = 'error';
         this.errorMessage = message;
         this.errorRecoverable = recoverable;
+    }
+
+    private showTimedOut(): void {
+        this.errorTitle = 'This sign-in has timed out';
+        this.showError('It was open for too long. Start over to log in.', /* recoverable */ true);
     }
 
     /**
@@ -923,9 +966,10 @@ export class AuthorizeComponent implements OnInit, OnDestroy {
                         return;
                     }
 
-                    if (err instanceof HttpErrorResponse && err.status === 403) {
-                        // Backend rejected the CSRF token — show the full
-                        // error view with "Start Over" (Req 13.3).
+                    if (err instanceof HttpErrorResponse && (err.status === 403 || err.status === 401)) {
+                        // Backend rejected the CSRF token, or the login session
+                        // has ended — show the full error view with "Start Over"
+                        // (Req 13.3).
                         this.showError(
                             'Your session has expired or been tampered with. Start over to continue.',
                             /* recoverable */ true,
@@ -942,14 +986,8 @@ export class AuthorizeComponent implements OnInit, OnDestroy {
                     }
 
                     // Any other HTTP error — show inline error on the consent
-                    // view (Req 6.6, 13.2). Extract the backend message when
-                    // available, otherwise fall back to a generic string.
-                    if (err instanceof HttpErrorResponse && err.error?.message) {
-                        this.errorMessage = err.error.message;
-                    } else {
-                        this.errorMessage =
-                            'Something went wrong. Please try again or start over.';
-                    }
+                    // view (Req 6.6, 13.2).
+                    this.errorMessage = extractErrorMessage(err, 'Something went wrong. Please try again.');
                 },
             });
     }

@@ -18,7 +18,6 @@ describe('External Sign Up', () => {
     const SMTP_SERVER = 'http://127.0.0.1:8899/__test__/emails';
 
     beforeEach(() => {
-        cy.request('POST', `${SMTP_SERVER}/clear`);
         cy.visit('/');
     });
 

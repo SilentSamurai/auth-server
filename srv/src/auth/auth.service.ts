@@ -10,8 +10,9 @@
  * It implements OAuth 2.0 token validation per RFC 6749 and JWT token handling.
  */
 import {randomUUID} from "crypto";
-import {HttpException, Inject, Injectable, Logger, NotFoundException, UnauthorizedException} from "@nestjs/common";
+import {HttpException, Inject, Injectable, Logger, UnauthorizedException} from "@nestjs/common";
 import {OAuthException} from "../exceptions/oauth-exception";
+import {ExpiredTokenException} from "../exceptions/expired-token.exception";
 import {Environment} from "../config/environment.service";
 import {UsersService} from "../services/users.service";
 import {User} from "../entity/user.entity";
@@ -398,19 +399,18 @@ export class AuthService {
     }
 
     /**
-     * Verify the user's email.
+     * Verify the user's email. A good link may be opened again: the address is verified, so that
+     * is a success too, even after the link has expired.
      */
     async verifyEmail(token: string): Promise<boolean> {
-        let payload: EmailVerificationToken;
+        let payload: EmailVerificationToken & { exp?: number };
         try {
             payload = this.hs256TokenGenerator.decode(token) as EmailVerificationToken;
             const user: User = await this.authUserService.findUserByEmail(payload.sub);
-            if (!user) {
-                throw new NotFoundException("User not found");
-            }
             payload = await this.hs256TokenGenerator.verify(token, {
-                secret: user.password
-            }) as EmailVerificationToken;
+                secret: user.password,
+                ignoreExpiration: true,
+            }) as EmailVerificationToken & { exp?: number };
         } catch (exception: any) {
             throw new UnauthorizedException('Invalid token');
         }
@@ -425,12 +425,46 @@ export class AuthService {
             payload.sub,
         );
         if (user.verified) {
-            return false;
+            return true;
+        }
+        if (!payload.exp || payload.exp <= Math.floor(Date.now() / 1000)) {
+            throw new ExpiredTokenException();
         }
 
         await this.userService.updateVerified(permission, user.id, true);
 
         return true;
+    }
+
+    /**
+     * The alias of the client an email link is for, or null if the server doesn't know the client.
+     * The value comes from an address or a request body, so only a known one goes on into an email
+     * or a redirect.
+     */
+    async knownClientAlias(clientId: unknown): Promise<string | null> {
+        if (typeof clientId !== 'string' || !clientId) {
+            return null;
+        }
+        try {
+            return (await this.clientService.findByClientIdOrAlias(clientId)).alias;
+        } catch {
+            return null;
+        }
+    }
+
+    /**
+     * The user an emailed token names, before its signature is checked. An address without an
+     * account gives the same error as a wrong token: anyone can write an address into a token.
+     */
+    private async findUserOfToken(payload: { sub?: string } | null): Promise<User> {
+        if (!payload?.sub) {
+            throw new UnauthorizedException('Invalid token');
+        }
+        try {
+            return await this.authUserService.findUserByEmail(payload.sub);
+        } catch {
+            throw new UnauthorizedException('Invalid token');
+        }
     }
 
     /**
@@ -461,16 +495,7 @@ export class AuthService {
         } catch {
             payload = null;
         }
-        if (!payload?.sub) {
-            throw new UnauthorizedException('Invalid token');
-        }
-
-        const user: User = await this.authUserService.findUserByEmail(
-            payload.sub,
-        );
-        if (!user) {
-            throw new NotFoundException("User not found");
-        }
+        const user: User = await this.findUserOfToken(payload);
 
         // The token is signed with the user's current password's hash.
         // A successful password change will invalidate the token.
@@ -537,16 +562,7 @@ export class AuthService {
         } catch {
             payload = null;
         }
-        if (!payload?.sub) {
-            throw new UnauthorizedException('Invalid token');
-        }
-
-        const user: User = await this.authUserService.findUserByEmail(
-            payload.sub,
-        );
-        if (!user) {
-            throw new NotFoundException("User not found");
-        }
+        const user: User = await this.findUserOfToken(payload);
 
         payload = null;
         try {

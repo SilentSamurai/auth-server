@@ -8,7 +8,8 @@
 describe('Super Admin — User CRUD Flow', () => {
 
     const USER_NAME = "TEST USER"
-    const USER_EMAIL = "test-user@mail.com"
+    // Unique per run: a failed run leaves its user behind, and a retry must not trip over it
+    const USER_EMAIL = `test-user-${Date.now().toString(36)}@mail.com`;
     const USER_PASSWORD = "test9000"
 
     beforeEach(() => {

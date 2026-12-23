@@ -211,8 +211,8 @@ describe('App-Owned Roles & Customer Onboarding', () => {
 
         // The super admin sees the tenant's signing key: one current RS256 key (TOKEN_SIGNING_ALGORITHM)
         cy.adminLogin(SUPER_ADMIN_EMAIL, SUPER_ADMIN_PASSWORD);
-        cy.adminGoToTenantObjectPage(CUSTOMER_C_DOMAIN);
         cy.intercept('GET', '**/api/admin/tenant/*/keys').as('getKeys');
+        cy.adminGoToTenantObjectPage(CUSTOMER_C_DOMAIN);
         cy.get('#KEYS_SECTION_NAV').click();
         cy.wait('@getKeys');
         cy.get('#ACTIVE_KEY_COUNT_RS256').should('contain.text', 'RS256: 1 of');

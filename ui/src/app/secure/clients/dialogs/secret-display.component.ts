@@ -1,4 +1,4 @@
-import {Component} from '@angular/core';
+import {Component, ElementRef, ViewChild} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 
 @Component({
@@ -11,7 +11,7 @@ import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
                     This secret will not be shown again. Please copy and store it securely before closing this dialog.
                 </div>
                 <code>
-                    <pre class="text-wrap text-break p-3 bg-body-secondary rounded">{{ clientSecret }}</pre>
+                    <pre #secretText class="text-wrap text-break p-3 bg-body-secondary rounded">{{ clientSecret }}</pre>
                 </code>
                 <button
                     class="btn btn-outline-primary btn-sm"
@@ -39,6 +39,8 @@ export class SecretDisplayComponent {
     clientSecret: string = '';
     copyLabel: string = 'Copy to Clipboard';
 
+    @ViewChild('secretText') secretText!: ElementRef<HTMLElement>;
+
     constructor(public activeModal: NgbActiveModal) {
     }
 
@@ -51,14 +53,11 @@ export class SecretDisplayComponent {
             }, 2000);
         } catch (e) {
             // Fallback: select text for manual copy
-            const pre = document.querySelector('pre');
-            if (pre) {
-                const range = document.createRange();
-                range.selectNodeContents(pre);
-                const selection = window.getSelection();
-                selection?.removeAllRanges();
-                selection?.addRange(range);
-            }
+            const range = document.createRange();
+            range.selectNodeContents(this.secretText.nativeElement);
+            const selection = window.getSelection();
+            selection?.removeAllRanges();
+            selection?.addRange(range);
         }
     }
 }

@@ -105,7 +105,7 @@ export class ClientService {
 
     async getDiscoveryDocument(domain: string): Promise<any> {
         return lastValueFrom(
-            this.http.get(`/${domain}/.well-known/openid-configuration`)
+            this.http.get(`/${encodeURIComponent(domain)}/.well-known/openid-configuration`)
         );
     }
 }

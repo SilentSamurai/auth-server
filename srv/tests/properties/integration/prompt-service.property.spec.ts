@@ -753,10 +753,14 @@ describe('Feature: oidc-prompt-max-age, Property 8: auth_time claim inclusion wh
                 codeChallenge: CODE_CHALLENGE,
                 codeChallengeMethod: 'plain',
             });
+            // max_age=0: the server notes in a cookie that this request needs a login
+            const noted = ([] as string[]).concat(authorizeRes.headers['set-cookie'] ?? [])
+                .filter(cookie => cookie.startsWith('fresh_login='))
+                .map(cookie => cookie.split(';')[0]);
             const retry = await app.getHttpServer()
                 .get('/api/oauth/authorize')
                 .query(authorizeQuery)
-                .set('Cookie', freshCookie)
+                .set('Cookie', [freshCookie, ...noted].join('; '))
                 .redirects(0);
             expect(retry.status).toEqual(302);
             const retryUrl = new URL(retry.headers['location'] as string, 'http://localhost');

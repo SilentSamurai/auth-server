@@ -29,6 +29,7 @@ import {Component, EventEmitter, Input, Output} from '@angular/core';
     selector: 'app-session-confirm-view',
     template: `
         <div [attr.data-view]="'session-confirm'" class="session-confirm-view">
+            <h1 class="h4 text-center mt-3">Continue your login</h1>
             <div class="text-center">Logged in as</div>
 
             <div class="text-center py-2">

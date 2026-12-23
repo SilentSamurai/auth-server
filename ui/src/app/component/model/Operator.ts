@@ -23,14 +23,14 @@ export class Operator {
                 return a !== b;
             case 'contains':
                 if (typeof a === 'string' && typeof b === 'string') {
-                    return a.includes(b);
+                    return a.toLowerCase().includes(b.toLowerCase());
                 }
                 if (Array.isArray(a)) {
                     return a.includes(b);
                 }
                 return false;
             case 'matches':
-                return false;
+                return matchesWildcard(String(a), String(b));
             default:
                 return false;
         }
@@ -79,4 +79,10 @@ export class Operators {
         }
         return Operators.MATCHES;
     }
+}
+
+/** Whether the whole text matches the pattern, in which * stands for any text */
+function matchesWildcard(text: string, pattern: string): boolean {
+    const parts = pattern.split('*').map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&'));
+    return new RegExp(`^${parts.join('.*')}$`, 'is').test(text);
 }

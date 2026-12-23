@@ -10,7 +10,7 @@ import {Condition, InternalFilter} from './filter-field.component';
             title="Filter {{ internalFilter.label }}"
             subtitle="Define additional filters for {{ internalFilter.label }}"
         >
-            <app-dialog-tab name="Define Conditons">
+            <app-dialog-tab name="Define Conditions">
                 <div
                     class="row my-2"
                     *ngFor="
@@ -19,35 +19,23 @@ import {Condition, InternalFilter} from './filter-field.component';
                     "
                 >
                     <div class="col-3">
-                        <button
-                            aria-expanded="false"
-                            class="btn btn-outline-secondary dropdown-toggle text-start"
-                            ngbDropdown
-                            ngbDropdownToggle
-                            type="button"
+                        <select
+                            class="form-select"
+                            [attr.aria-label]="'Operator of condition ' + (i + 1)"
+                            [(ngModel)]="condition.operator"
                         >
-                            <b class="">
-                                {{ condition.operator.symbol }}
-                            </b>
-                            <ul class="dropdown-menu " ngbDropdownMenu>
-                                <li
-                                    *ngFor="let opr of Operators.ALL_OPERATORS"
-                                    (click)="condition.operator = opr"
-                                >
-                                    <a class="dropdown-item ">
-                                        {{ opr.label }}
-                                    </a>
-                                </li>
-                            </ul>
-                        </button>
+                            <option *ngFor="let opr of Operators.ALL_OPERATORS" [ngValue]="opr">
+                                {{ opr.label }}
+                            </option>
+                        </select>
                     </div>
 
                     <div class="col-8">
                         <input
                             type="text"
+                            [attr.aria-label]="'Value of condition ' + (i + 1)"
                             [(ngModel)]="condition.value"
                             class="form-control"
-                            placeholder=""
                         />
                     </div>
 
@@ -55,7 +43,8 @@ import {Condition, InternalFilter} from './filter-field.component';
                         <button
                             class="btn btn-sm py-0"
                             (click)="removeFilter(i)"
-                            aria-label="Remove filter"
+                            type="button"
+                            [attr.aria-label]="'Remove condition ' + (i + 1)"
                         >
                             <i class="fa fa-close"></i>
                         </button>
@@ -102,7 +91,7 @@ export class FilterValueHelpComponent implements OnInit {
     }
 
     addFilter() {
-        this.editConditions.push(new Condition(Operators.MATCHES, ''));
+        this.editConditions.push(new Condition());
     }
 
     removeFilter(index: number) {

@@ -21,6 +21,7 @@ import {DataSource} from "../model/DataSource";
         <button
             type="button"
             class="btn btn-primary {{ classStyle }}"
+            [disabled]="disabled"
             (click)="openValueHelp()"
         >
             <ng-content select="app-btn-content"></ng-content>
@@ -32,6 +33,7 @@ export class ValueHelpButtonComponent implements OnInit {
     @Input({required: true}) dataSource!: DataSource<any>;
 
     @Input() multi: boolean = false;
+    @Input() disabled: boolean = false;
     @Input() classStyle: string = '';
 
     @Input() name: string = 'Value Help';

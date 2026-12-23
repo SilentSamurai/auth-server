@@ -38,7 +38,8 @@ export class ConfirmationService {
         modalRef.componentInstance.acceptIcon = options.acceptIcon
             ? options.acceptIcon
             : null;
-        const modalResult = await modalRef.result;
+        // Escape dismisses the dialog, which rejects the promise: same as "No"
+        const modalResult = await modalRef.result.catch(() => 'NO');
         if (modalResult === 'YES') {
             if (options.accept) {
                 return await options.accept();
@@ -55,7 +56,7 @@ export class ConfirmationService {
 @Component({
     selector: 'app-confirmation-dialog',
     template: `
-        <app-standard-dialog title="{{ header }}" subtitle="------ xxx ------">
+        <app-standard-dialog title="{{ header }}">
             <app-dialog-tab name="Content">
                 <p><i class="{{ icon }} pe-2 pt-2"></i> {{ message }}</p>
             </app-dialog-tab>

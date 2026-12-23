@@ -1,4 +1,4 @@
-import {BadRequestException, Injectable, NotFoundException} from "@nestjs/common";
+import {BadRequestException, ConflictException, Injectable, NotFoundException} from "@nestjs/common";
 import {Environment} from "../config/environment.service";
 import {InjectRepository} from "@nestjs/typeorm";
 import {Repository} from "typeorm";
@@ -9,6 +9,7 @@ import {UserRole} from "../entity/user.roles.entity";
 import {Permission} from "../auth/auth.decorator";
 import {Action} from "../casl/actions.enum";
 import {SubjectEnum} from "../entity/subjectEnum";
+import {RoleEnum} from "../entity/roleEnum";
 import {App} from "../entity/app.entity";
 import {Subscription, SubscriptionStatus} from "../entity/subscription.entity";
 
@@ -37,6 +38,10 @@ export class RoleService {
             Action.Create,
             SubjectEnum.ROLE,
         );
+        if (removable) {
+            this.assertCustomRoleName(name);
+        }
+        await this.assertNameIsUsable(name, tenant.id);
 
         const role = this.roleRepository.create({
             name,
@@ -45,6 +50,22 @@ export class RoleService {
             description: null,
         });
         return this.roleRepository.save(role);
+    }
+
+    /**
+     * Role names are part of the role addresses (/role/:name). Browsers resolve "." and ".." there as folder steps,
+     * so a role with such a name could not be addressed, and a request meant for it would reach something else.
+     */
+    private async assertNameIsUsable(name: string, tenantId: string): Promise<void> {
+        if (!name.trim()) {
+            throw new BadRequestException("Role name is required");
+        }
+        if (name === "." || name === "..") {
+            throw new BadRequestException(`"${name}" can't be used as a role name`);
+        }
+        if (await this.roleRepository.exists({where: {name, tenant: {id: tenantId}}})) {
+            throw new ConflictException(`A role named "${name}" already exists`);
+        }
     }
 
     async updateRole(
@@ -62,15 +83,22 @@ export class RoleService {
             {id: role.tenant.id},
         );
 
-        if (newDescription) {
+        if (newDescription !== undefined && newDescription !== null) {
             role.description = newDescription;
         }
-        if (name) {
+        if (name && name !== role.name) {
+            if (!role.removable) {
+                // Permissions depend on these names
+                throw new BadRequestException(`The built-in role ${role.name} can't be renamed`);
+            }
+            this.assertCustomRoleName(name);
+            await this.assertNameIsUsable(name, role.tenant.id);
             role.name = name;
         }
         if (typeof appId !== 'undefined') {
             if (appId) {
-                role.app = await this.appRepository.findOne({where: {id: appId}});
+                // Only the owner of an app defines its roles: they name the app in tokens ({clientAlias}:{roleName}).
+                role.app = await this.appRepository.findOne({where: {id: appId, owner: {id: role.tenant.id}}});
                 if (!role.app) {
                     throw new BadRequestException("app not found");
                 }
@@ -79,6 +107,19 @@ export class RoleService {
             }
         }
         return this.roleRepository.save(role);
+    }
+
+    /**
+     * Applications tell a role's origin by its name in the token, so a tenant's own role can neither be named
+     * like an internal role nor like the role of an app ({clientAlias}:{roleName}).
+     */
+    private assertCustomRoleName(name: string): void {
+        if (name.includes(":")) {
+            throw new BadRequestException("A role name cannot contain ':'");
+        }
+        if (Object.values(RoleEnum).includes(name as RoleEnum)) {
+            throw new BadRequestException(`${name} is a built-in role`);
+        }
     }
 
     async findById(permission: Permission, id: string) {
@@ -323,6 +364,13 @@ export class RoleService {
         return this.getMemberRoles(permission, tenant, user);
     }
 
+    /** Administering a tenant is not enough to give or take SUPER_ADMIN: that needs a super admin */
+    assertMayAssign(permission: Permission, roles: (string | Role)[]): void {
+        if (roles.some((role) => (typeof role === "string" ? role : role.name) === RoleEnum.SUPER_ADMIN)) {
+            permission.isAuthorized(Action.Manage, "all");
+        }
+    }
+
     async removeRoles(
         permission: Permission,
         user: User,
@@ -335,6 +383,7 @@ export class RoleService {
             SubjectEnum.TENANT,
             {id: tenant.id},
         );
+        this.assertMayAssign(permission, roles);
 
         const results: void[] = [];
         for (const roleInput of roles) {
@@ -352,15 +401,24 @@ export class RoleService {
                 });
             }
             if (role !== null) {
+                const roleId = (role as Role).id;
                 let userRole = await this.userRoleRepository.findOne({
                     where: {
                         tenantId: tenant.id,
                         userId: user.id,
-                        roleId: (role as Role).id,
+                        roleId,
                         from_group: from_group,
                     },
                 });
-                await this.userRoleRepository.remove(userRole);
+                if (userRole) {
+                    await this.userRoleRepository.remove(userRole);
+                } else if (!from_group && await this.userRoleRepository.exists({
+                    where: {tenantId: tenant.id, userId: user.id, roleId, from_group: true},
+                })) {
+                    throw new BadRequestException(
+                        `Role ${(role as Role).name} comes from a group. Remove the member from that group instead.`,
+                    );
+                }
             }
             results.push(undefined);
         }
@@ -379,6 +437,7 @@ export class RoleService {
             SubjectEnum.TENANT,
             {id: tenant.id},
         );
+        this.assertMayAssign(permission, roles);
 
         return await Promise.all(
             roles.map(async (role: string | Role) => {

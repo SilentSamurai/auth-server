@@ -22,5 +22,9 @@ MAINTAINER "Sourav Das"
 
 COPY nginx/mime.types /etc/nginx/mime.types
 COPY nginx/templates /etc/nginx/templates
+# This image keeps the nginx.conf of its base. Let its access log leave out tokens and codes too:
+# $log_uri and $log_referer are defined in templates/default.conf.template.
+RUN sed -i -e 's/\$request"/$request_method $log_uri $server_protocol"/' -e 's/\$http_referer/$log_referer/' /etc/nginx/nginx.conf \
+    && grep -q 'log_uri' /etc/nginx/nginx.conf && grep -q 'log_referer' /etc/nginx/nginx.conf
 
 COPY --from=build  /home/app/dist /home/static

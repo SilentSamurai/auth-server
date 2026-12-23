@@ -102,6 +102,10 @@ The E2E test command (`npm run e2e:test`) uses `start-server-and-test` which:
 5. Runs Cypress tests
 6. Tears down all services on completion
 
+In CI the specs are split over two machines, each with an app of its own (`E2E_SHARD` and `E2E_SHARD_COUNT`, see
+`ui/cypress-parallel.js`). A failed spec is retried once against the same app. So a spec must not rely on another spec
+having run before it, and must give what it creates a name that is unique per run.
+
 ### Adding Test Tenants
 
 Fixture helpers like `HelperFixture.enablePasswordGrant()` simplify token acquisition for tests:

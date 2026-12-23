@@ -39,7 +39,8 @@ export class TenantBitsController {
         const technicalToken = this.securityService.getTechnicalToken(req);
         const ownerTenantId = technicalToken.tenant.id;
         const kv = await this.bitsService.addOrUpdateKey(body.tenantId, ownerTenantId, body.key, body.value);
-        return {success: true, kv};
+        // Without the tenants the entity refers to: the caller only knows their ids
+        return {success: true, kv: {id: kv.id, key: kv.key, value: kv.value}};
     }
 
     @Delete()

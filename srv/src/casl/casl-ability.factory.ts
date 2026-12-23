@@ -41,7 +41,8 @@ export class CaslAbilityFactory {
             });
         } else if (token.isTenantToken()) {
             const tenantToken = token as TenantToken;
-            const roles = tenantToken.roles;
+            // The roles of a subscriber's token belong to another tenant than the one it was issued for.
+            const roles = tenantToken.isSubscriberToken() ? [] : tenantToken.roles;
             // User Permissions
             cannot(Action.Manage, SubjectEnum.USER);
             can(Action.Manage, SubjectEnum.USER, {

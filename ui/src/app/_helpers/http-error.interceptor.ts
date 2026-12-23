@@ -9,6 +9,7 @@ import {
 } from '@angular/common/http';
 import {catchError, Observable, throwError} from 'rxjs';
 import {MessageService} from 'primeng/api';
+import {extractErrorMessage} from './extract-error-message';
 
 @Injectable()
 export class HttpErrorInterceptor implements HttpInterceptor {
@@ -21,11 +22,10 @@ export class HttpErrorInterceptor implements HttpInterceptor {
         return next.handle(req).pipe(
             catchError((error: HttpErrorResponse) => {
                 if (error.status >= 500) {
-                    const message = error.error?.message || 'A server error occurred. Please try again later.';
                     this.messageService.add({
                         severity: 'error',
                         summary: 'Server Error',
-                        detail: message,
+                        detail: extractErrorMessage(error),
                     });
                 }
                 return throwError(() => error);

@@ -11,6 +11,7 @@ const ID_TOKEN_KEY = 'auth-id-token';
 const PERMISSIONS_KEY = 'auth-permissions';
 const REFRESH_TOKEN_KEY = 'auth-refresh-token';
 const USER_PROFILE_KEY = 'auth-user-profile';
+const LOGIN_CLIENT_KEY = 'last-login-client';
 
 export interface UserProfile {
     email: string;
@@ -67,6 +68,10 @@ export class SessionService {
         return window.sessionStorage.getItem(ID_TOKEN_KEY);
     }
 
+    /**
+     * Who is signed in. The token may have expired: the session goes on, and the next request
+     * renews it (SessionRenewalService). isTokenExpired() tells whether that is due.
+     */
     public getDecodedToken(): DecodedToken | null {
         const token = this.getToken();
         if (!token) {
@@ -74,10 +79,6 @@ export class SessionService {
         }
         try {
             const decodedToken = new DecodedToken(jwtDecode(token));
-            if (tokenExpired(decodedToken)) {
-                this.clearSession();
-                return null;
-            }
             // Merge stored user profile (email, name) into decoded token
             const profile = this.getUserProfile();
             if (profile) {
@@ -90,6 +91,24 @@ export class SessionService {
             this.clearSession();
             return null;
         }
+    }
+
+    /** The client the access token was issued to. The refresh token works only with that client. */
+    public getTokenClientId(): string | null {
+        const token = this.getDecodedToken();
+        return token?.client_id || token?.tenant.client_id || null;
+    }
+
+    /**
+     * The client_id of the last login in this tab. Unlike the rest it stays after the session has
+     * ended, so that the user is not asked for it at the next login.
+     */
+    public saveLoginClient(clientId: string): void {
+        window.sessionStorage.setItem(LOGIN_CLIENT_KEY, clientId);
+    }
+
+    public getLoginClient(): string | null {
+        return window.sessionStorage.getItem(LOGIN_CLIENT_KEY);
     }
 
     /**

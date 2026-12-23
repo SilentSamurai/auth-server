@@ -2,6 +2,7 @@ import {Component, Input} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {RoleService} from '../../_services/role.service';
 import {MessageService} from 'primeng/api';
+import {errorMessage} from '../error-message';
 
 /**
  * Updated version of UpdateRoleModalComponent that uses StandardDialogComponent
@@ -40,6 +41,9 @@ import {MessageService} from 'primeng/api';
             </app-dialog-tab>
 
             <app-dialog-footer>
+                <div *ngIf="errorMessage" class="alert alert-danger w-100 mb-0" role="alert">
+                    {{ errorMessage }}
+                </div>
                 <button
                     type="button"
                     class="btn btn-light me-2"
@@ -50,6 +54,7 @@ import {MessageService} from 'primeng/api';
                 <button
                     type="button"
                     class="btn btn-primary"
+                    [disabled]="submitting"
                     (click)="onSave()"
                 >
                     Save
@@ -62,6 +67,10 @@ export class UpdateRoleModalComponent {
     @Input() role: any; // minimal shape: { id, name, description, tenantId }
     @Input() tenantId!: string;
 
+    submitting = false;
+    /** Why the last attempt was refused; shown in the dialog, which stays open */
+    errorMessage = '';
+
     constructor(
         public activeModal: NgbActiveModal,
         private roleService: RoleService,
@@ -70,26 +79,30 @@ export class UpdateRoleModalComponent {
     }
 
     async onSave() {
+        if (this.submitting) return;
+        this.errorMessage = '';
+        if (!this.role.name.trim()) {
+            this.errorMessage = 'The role needs a name.';
+            return;
+        }
+        this.submitting = true;
         try {
-            // Adjust your service call based on your actual backend endpoint.
             await this.roleService.updateRole(
                 this.role.id,
-                this.role.name,
-                this.role.description,
+                this.role.name.trim(),
+                // The API takes a text, and a role without a description has null
+                this.role.description ?? '',
             );
             this.messageService.add({
                 severity: 'success',
                 summary: 'Role Updated',
                 detail: 'Role name/description updated successfully',
             });
-            // Return updated role object to the caller
             this.activeModal.close(this.role);
-        } catch (e: any) {
-            this.messageService.add({
-                severity: 'error',
-                summary: 'Failed',
-                detail: 'Could not update role',
-            });
+        } catch (e) {
+            this.errorMessage = errorMessage(e, 'The role could not be updated. The tenant may already have a role with this name.');
+        } finally {
+            this.submitting = false;
         }
     }
 

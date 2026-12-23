@@ -3,6 +3,7 @@ import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ClientService, CreateClientRequest} from '../../../_services/client.service';
 import {HttpClient, HttpHeaders} from '@angular/common/http';
 import {lastValueFrom} from 'rxjs';
+import {errorMessage} from '../../error-message';
 
 @Component({
     selector: 'app-create-client-admin',
@@ -10,9 +11,6 @@ import {lastValueFrom} from 'rxjs';
         <app-standard-dialog title="Create Client" subtitle="Register a new OAuth client">
             <app-dialog-tab name="Client Details">
                 <form (ngSubmit)="onSubmit()">
-                    <div class="alert alert-danger" *ngIf="errorMessage">
-                        {{ errorMessage }}
-                    </div>
                     <div class="mb-3">
                         <label for="tenantSelect" class="form-label">Owner Tenant</label>
                         <select class="form-select" id="tenantSelect" [(ngModel)]="tenantId" name="tenantSelect"
@@ -86,9 +84,13 @@ import {lastValueFrom} from 'rxjs';
             </app-dialog-tab>
 
             <app-dialog-footer>
-                <button type="button" class="btn btn-primary" (click)="onSubmit()" [disabled]="!tenantId">Create
+                <div *ngIf="errorMessage" class="alert alert-danger w-100 mb-0" role="alert">
+                    {{ errorMessage }}
+                </div>
+                <button type="button" class="btn btn-primary" (click)="onSubmit()" [disabled]="!tenantId || submitting">
+                    Create
                 </button>
-                <button type="button" class="btn btn-secondary" (click)="activeModal.close()">Cancel</button>
+                <button type="button" class="btn btn-secondary" (click)="activeModal.dismiss()">Cancel</button>
             </app-dialog-footer>
         </app-standard-dialog>
     `
@@ -109,7 +111,9 @@ export class CreateClientAdminComponent implements OnInit {
     allowRefreshToken: boolean = true;
     idTokenSignedResponseAlg: string = 'RS256';
 
-    errorMessage: string = '';
+    submitting = false;
+    /** Why the last attempt was refused; shown in the dialog, which stays open */
+    errorMessage = '';
 
     constructor(
         public activeModal: NgbActiveModal,
@@ -129,18 +133,17 @@ export class CreateClientAdminComponent implements OnInit {
     }
 
     async onSubmit() {
+        if (!this.tenantId || this.submitting) {
+            return;
+        }
+        this.errorMessage = '';
+        if (!this.name.trim()) {
+            this.errorMessage = 'Client name is required.';
+            return;
+        }
+
+        this.submitting = true;
         try {
-            this.errorMessage = '';
-
-            if (!this.tenantId) {
-                return;
-            }
-
-            if (!this.name.trim()) {
-                this.errorMessage = 'Client name is required.';
-                return;
-            }
-
             const parsedUris = this.redirectUris
                 .split(',')
                 .map(uri => uri.trim())
@@ -163,9 +166,10 @@ export class CreateClientAdminComponent implements OnInit {
 
             const response = await this.clientService.createClient(this.tenantId, body);
             this.activeModal.close({client: response.client, clientSecret: response.clientSecret});
-        } catch (error: any) {
-            console.error('Error creating client:', error);
-            this.errorMessage = error?.error?.message || error?.message || 'An error occurred while creating the client.';
+        } catch (e) {
+            this.errorMessage = errorMessage(e, 'The client could not be created.');
+        } finally {
+            this.submitting = false;
         }
     }
 
@@ -176,7 +180,7 @@ export class CreateClientAdminComponent implements OnInit {
                     pageNo: 0,
                     pageSize: 1000,
                     where: [],
-                    orderBy: [],
+                    orderBy: [{field: 'name', order: 'asc'}],
                     expand: [],
                 }, {headers: new HttpHeaders({'Content-Type': 'application/json'})})
             );
