@@ -50,12 +50,20 @@ describe('Token Revocation — Sign Out', () => {
     it('Sign out with server error still redirects to login', () => {
         cy.login(email(), password(), domain());
 
-        cy.intercept('POST', '**/api/oauth/logout', {statusCode: 500}).as('logoutError');
+        // The login session is gone and the access token is not valid any more: the server cannot
+        // tell whose session to end, so it answers the sign-out with an error
+        cy.clearAllCookies();
+        cy.window().then((win) => {
+            const [header, payload, signature] = win.sessionStorage.getItem('auth-token')!.split('.');
+            win.sessionStorage.setItem('auth-token', [header, payload, [...signature].reverse().join('')].join('.'));
+        });
+
+        cy.intercept('POST', '**/api/oauth/logout').as('logoutError');
 
         cy.get('#dropdownUser1').click();
         cy.contains('button.dropdown-item', 'Sign Out').click();
 
-        cy.wait('@logoutError').its('response.statusCode').should('eq', 500);
+        cy.wait('@logoutError').its('response.statusCode').should('eq', 400);
 
         cy.url().should('include', '/login');
 

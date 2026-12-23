@@ -225,22 +225,6 @@ describe('Admin Key Management', () => {
             });
         });
 
-        it('failed rotation returns error from API', () => {
-            goToKeysTab();
-
-            // Intercept the rotation call and force a 500 failure
-            cy.intercept('PUT', '**/api/admin/tenant/*/keys', {
-                statusCode: 500,
-                body: {message: 'Internal Server Error'},
-            }).as('rotateKeyFail');
-
-            cy.get('#ROTATE_KEY_BTN').click();
-            cy.get('#ROTATE_KEY_CONFIRM_BTN').click();
-
-            // Verify the API was called and returned 500
-            cy.wait('@rotateKeyFail').its('response.statusCode').should('eq', 500);
-        });
-
         it('rotates to the algorithm chosen in the picker, keeping a current RS256 key', () => {
             goToKeysTab();
 
@@ -271,6 +255,41 @@ describe('Admin Key Management', () => {
             cy.get('#ROTATE_KEY_BTN').click();
             cy.get('#rotate\\.key\\.algorithm').should('have.value', 'ES256');
             cy.get('#ROTATE_KEY_CANCEL_BTN').click();
+        });
+
+        it('failed rotation shows the error from the API and keeps the dialog open', () => {
+            // A client that signs its ID tokens with ES256 needs the tenant's ES256 key,
+            // so the server refuses to replace that key with one of another algorithm
+            cy.adminGoToTenantObjectPage(TENANT_DOMAIN);
+            cy.get('#CLIENTS_SECTION_NAV').click();
+            cy.get('#CREATE_CLIENT_BTN').click();
+            cy.contains('#tenantSelect option', TENANT_DOMAIN).then(($option) => {
+                cy.get('#tenantSelect').select($option.text().trim());
+            });
+            cy.get('ngb-modal-window #name').type(`key-client-${ts}`);
+            cy.get('ngb-modal-window #alias').type(`key-client-${ts}`);
+            cy.get('#redirectUris').type('https://example.com/callback');
+            cy.get('#idTokenSignedResponseAlg').select('ES256');
+            cy.get('#isPublic').check();
+            cy.intercept('POST', '**/api/clients/create').as('createClient');
+            cy.get('.modal-footer').contains('button', 'Create').click();
+            cy.wait('@createClient').its('response.statusCode').should('be.oneOf', [200, 201]);
+            cy.get('ngb-modal-window').should('not.exist');
+
+            goToKeysTab();
+            cy.get('app-table tbody tr').its('length').then((countBefore) => {
+                cy.intercept('PUT', '**/api/admin/tenant/*/keys').as('rotateKeyFail');
+                cy.get('#ROTATE_KEY_BTN').click();
+                cy.get('#rotate\\.key\\.algorithm').select('Ed25519');
+                cy.get('#ROTATE_KEY_CONFIRM_BTN').click();
+
+                cy.wait('@rotateKeyFail').its('response.statusCode').should('eq', 409);
+                cy.get('#ROTATE_KEY_ERROR').should('be.visible').and('contain.text', `key-client-${ts}`);
+
+                cy.get('#ROTATE_KEY_CANCEL_BTN').click();
+                cy.get('#TENANT_SIGNING_ALGORITHM').should('have.text', 'ES256');
+                cy.get('app-table tbody tr').should('have.length', countBefore);
+            });
         });
     });
 
