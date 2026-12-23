@@ -124,10 +124,23 @@ describe('Search API: ordering and filters', () => {
             expect([...seen].sort()).toEqual(users.map(u => u.id).sort());
         });
 
-        it('orders rows by id when nothing else decides', async () => {
+        it('puts the oldest first when no order is asked for, then goes by id', async () => {
             const response = await search('Users', {where: [ownUsers]});
             expect(response.status).toBe(201);
-            expect(response.body.data.map((u: any) => u.id)).toEqual(users.map(u => u.id).sort());
+            const keys: string[] = response.body.data.map((u: any) => `${u.createdAt} ${u.id}`);
+            expect(keys).toHaveLength(users.length);
+            expect(keys).toEqual([...keys].sort());
+        });
+
+        it('goes by id when the rows are equal otherwise', async () => {
+            const response = await search('Users', {
+                where: [ownUsers, filter('name', 'equals', 'Bob')],
+                orderBy: [{field: 'name', order: 'desc'}],
+            });
+            expect(response.status).toBe(201);
+            const ids: string[] = response.body.data.map((u: any) => u.id);
+            expect(ids).toHaveLength(2);
+            expect(ids).toEqual([...ids].sort());
         });
 
         it.each([

@@ -163,8 +163,9 @@ function splitField(entity: string, field: string): { relation?: string; column:
 }
 
 /**
- * The order of a page of rows. The primary key always comes last, so that rows which are
- * equal otherwise keep their place and no page repeats or skips one.
+ * The order of a page of rows: as asked, or the oldest first. The primary key always comes
+ * last, so that rows which are equal otherwise keep their place and no page repeats or skips
+ * one.
  */
 export function buildOrder(entity: string, orderBy: SearchOrder[], metadata: EntityMetadata): Record<string, any> {
     const order: Record<string, any> = {};
@@ -184,6 +185,9 @@ export function buildOrder(entity: string, orderBy: SearchOrder[], metadata: Ent
         }
     }
 
+    if (orderBy.length === 0 && metadata.findColumnWithPropertyName("createdAt")) {
+        order.createdAt = "asc";
+    }
     for (const {propertyName} of metadata.primaryColumns) {
         order[propertyName] ??= "asc";
     }

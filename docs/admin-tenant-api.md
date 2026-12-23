@@ -723,3 +723,81 @@ Removes a tenant's subscription to an app.
 |------------|------------------------|
 | `tenantId` | UUID of the tenant     |
 | `appId`    | UUID of the app        |
+
+---
+
+## Search
+
+```http
+POST /api/search/:entity
+```
+
+`protected`  `application/json`
+
+Returns a page of the records of all tenants. This is what the lists of the admin UI use. `entity` is one of `Users`,
+`Tenants`, `TenantMembers`, `Roles`, `Groups`, `Apps` and `Clients`.
+
+**Request Body** (every field is optional)
+
+```json
+{
+    "pageNo": 0,
+    "pageSize": 50,
+    "where": [
+        {"field": "name", "operator": "contains", "value": "admin"},
+        {"field": "tenant/domain", "operator": "contains", "value": "example.com"}
+    ],
+    "orderBy": [{"field": "tenant/domain", "order": "asc"}],
+    "expand": ["Tenants"]
+}
+```
+
+| Field      | Type   | Description                                                                                   |
+|------------|--------|-----------------------------------------------------------------------------------------------|
+| `pageNo`   | number | Page to return, from 0 (default 0)                                                            |
+| `pageSize` | number | Records per page, 1 to 1000 (default 30)                                                      |
+| `where`    | array  | Filters. All of them apply, also several on the same field                                    |
+| `orderBy`  | array  | Fields to sort by, most important first, each with an `order` of `asc` or `desc`              |
+| `expand`   | array  | Related records to include                                                                    |
+| `select`   | string | `count` returns only `{"count": n}`                                                           |
+
+A field of a related record is written `relation/field`. Operators: `equals`, `notEquals`, `contains`, `nlike`, `matches`
+(`*` stands for any text), `greaterThan`, `greaterThanEqual`, `lessThan`, `lessThanEquals`, `in`, `nin`, `isnull` and
+`isnotnull`. Text comparisons with `contains`, `nlike` and `matches` ignore case.
+
+**Sortable fields**
+
+| Entity          | Fields                                                                                                        |
+|-----------------|---------------------------------------------------------------------------------------------------------------|
+| `Users`         | `id`, `name`, `email`, `createdAt`                                                                            |
+| `Tenants`       | `id`, `name`, `domain`, `allowSignUp`, `signingAlgorithm`, `createdAt`                                        |
+| `TenantMembers` | `tenantId`, `userId`                                                                                          |
+| `Roles`         | `id`, `name`, `description`, `removable`, `createdAt`, `tenant/name`, `tenant/domain`                         |
+| `Groups`        | `id`, `name`, `tenantId`, `createdAt`, `tenant/name`, `tenant/domain`                                         |
+| `Apps`          | `id`, `name`, `description`, `appUrl`, `isPublic`, `createdAt`, `owner/name`, `owner/domain`                  |
+| `Clients`       | `id`, `name`, `clientId`, `alias`, `isPublic`, `grantTypes`, `createdAt`, `tenant/name`, `tenant/domain`      |
+
+Without `orderBy`, the oldest records come first. Records that are equal otherwise are sorted by their ID, so going through
+the pages returns each record once. Sorting by a field of a related record includes that record in the response.
+
+**Response**
+
+```json
+{
+    "pageNo": 0,
+    "pageSize": 50,
+    "data": [],
+    "totalCount": 0
+}
+```
+
+`totalCount` is the number of records that match the filters, on all pages.
+
+**Error Responses**
+
+| Status | Description                                                                                             |
+|--------|---------------------------------------------------------------------------------------------------------|
+| `400`  | Unknown filter field, field that can't be sorted by, unknown operator, or malformed body. Password and client secret fields can't be searched or sorted by |
+| `401`  | Missing or invalid access token                                                                         |
+| `403`  | Insufficient permissions                                                                                |
+| `404`  | Unknown entity                                                                                          |
