@@ -1,4 +1,4 @@
-import {BadRequestException, ConflictException, Injectable, Logger} from '@nestjs/common';
+import {BadRequestException, ConflictException, Injectable, Logger, NotFoundException} from '@nestjs/common';
 import {InjectDataSource, InjectRepository} from '@nestjs/typeorm';
 import {DataSource, Not, Repository} from 'typeorm';
 import {App} from '../entity/app.entity';
@@ -140,7 +140,11 @@ export class AppService {
     }
 
     async getAppById(appId: string): Promise<App> {
-        return this.appRepository.findOneOrFail({where: {id: appId}, relations: ['owner', 'client']});
+        const app = await this.appRepository.findOne({where: {id: appId}, relations: ['owner', 'client']});
+        if (!app) {
+            throw new NotFoundException('App not found');
+        }
+        return app;
     }
 
     async findByTenantId(tenantId: string): Promise<App[]> {
@@ -180,7 +184,9 @@ export class AppService {
 
         const subscriptions = await this.subscriptionService.findAllByAppId(appId);
         if (subscriptions.length > 0) {
-            throw new Error('Cannot delete app with subscriptions');
+            throw new ConflictException(
+                `Cannot delete app with subscriptions: ${subscriptions.length} tenant(s) still subscribe to it`,
+            );
         }
 
         // Delete app and client as individual atomic operations to avoid

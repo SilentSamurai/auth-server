@@ -109,7 +109,7 @@ describe('Per-App OAuth Client Identity', () => {
             await appClient.deleteApp(app.id);
             fail('Expected deleteApp to throw');
         } catch (e: any) {
-            expect(e.status).toBe(500);
+            expect(e.status).toBe(409);
             expect(e.body.message).toContain('Cannot delete app with subscriptions');
         }
     });
