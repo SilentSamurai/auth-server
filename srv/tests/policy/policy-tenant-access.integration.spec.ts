@@ -1,7 +1,7 @@
 /**
  * Tests who can read, change and delete a single policy.
  *
- * Tenants: tenant-screens-test.local (owns the policy) and member-roles-test.local (another tenant).
+ * Tenants: policy-owner-test.local (owns the policy) and policy-other-test.local (another tenant).
  *
  *   - the tenant's own admin reads, updates and deletes it
  *   - a viewer of the tenant reads it only
@@ -14,8 +14,8 @@ import {PolicyClient} from "../api-client/policy-client";
 import {Action, Effect} from "../../src/casl/actions.enum";
 
 describe('access to a single policy', () => {
-    const DOMAIN = "tenant-screens-test.local";
-    const OTHER_DOMAIN = "member-roles-test.local";
+    const DOMAIN = "policy-owner-test.local";
+    const OTHER_DOMAIN = "policy-other-test.local";
     // Seeded user, used by no other suite
     const VIEWER = "user64@example.com";
     const suffix = Date.now().toString(36);

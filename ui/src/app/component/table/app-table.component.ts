@@ -1,3 +1,4 @@
+import {HttpErrorResponse} from '@angular/common/http';
 import {
     booleanAttribute,
     Component,
@@ -457,7 +458,9 @@ export class AppTableComponent implements OnInit, OnDestroy {
                     return;
                 }
                 console.error('Table fetch error:', error);
-                this.state = {kind: 'error', message: error?.error?.message || 'The list could not be loaded.'};
+                // Angular's own text for an HTTP error is not for the user
+                const reason = error instanceof HttpErrorResponse ? error.error?.message : error?.message;
+                this.state = {kind: 'error', message: reason || 'The list could not be loaded.'};
             },
         );
     }

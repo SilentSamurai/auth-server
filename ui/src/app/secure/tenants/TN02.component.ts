@@ -113,6 +113,7 @@ import {serverMessage} from '../server-message';
                             <app-table-col
                                 label="Assigned Roles"
                                 name="roles"
+                                sortable="false"
                             ></app-table-col>
                             <app-table-col
                                 label="Actions"
@@ -242,7 +243,7 @@ import {serverMessage} from '../server-message';
                             ></app-table-col>
                             <app-table-col
                                 label="Visibility"
-                                name="visibility"
+                                name="isPublic"
                             ></app-table-col>
                             <app-table-col
                                 label="Actions"
@@ -333,11 +334,11 @@ import {serverMessage} from '../server-message';
                             </app-table-actions>
                             <app-table-col
                                 label="Name"
-                                name="name"
+                                name="app.name"
                             ></app-table-col>
                             <app-table-col
                                 label="Description"
-                                name="description"
+                                name="app.description"
                             ></app-table-col>
                             <app-table-col
                                 label="Status"
@@ -354,6 +355,8 @@ import {serverMessage} from '../server-message';
                             <app-table-col
                                 label="Application"
                                 name="application"
+                                sortable="false"
+                                exportable="false"
                             ></app-table-col>
                             <app-table-col
                                 label="Actions"
