@@ -24,22 +24,27 @@ containers:
         # backend and the database; /.well-known/... without the tenant answers 404.
         health_check: "https://idp.silent-samurai.org/idp.silent-samurai.org/.well-known/openid-configuration"
         health_timeout: 300
+        # What is changed on the container by hand (Options > Environment) wins over the values here.
+        #
+        # This repository is public, so these are only set by hand. After creating a new container,
+        # add them there and restart it. Without the secrets, the backend does not start:
+        #   COOKIE_SECRET, DATABASE_PASSWORD, SUPER_ADMIN_PASSWORD, SUPER_ADMIN_EMAIL
         environment:
             ENV: "production"
-            COOKIE_SECRET: "changeme"
-            BASE_URL: "http://auth-server.myc"
+            BASE_URL: "https://idp.silent-samurai.org"
+            ISSUER: "https://idp.silent-samurai.org"
+            ENABLE_CORS: "true"
+            SUPER_TENANT_DOMAIN: "idp.silent-samurai.org"
+            DATABASE_TYPE: "postgres"
+            DATABASE_HOST: "192.168.0.136"
+            DATABASE_PORT: "5432"
+            DATABASE_NAME: "auth_server_db"
+            DATABASE_USERNAME: "auth_server_admin"
             # Grafana Alloy ships journald logs (backend + nginx) here.
             LOKI_URL: "http://192.168.0.167:3100"
             # LOKI_BASIC_AUTH_USER: ""
             # LOKI_BASIC_AUTH_PASSWORD: ""
             # PORT: "8080"
-            # DATABASE_TYPE: "postgres"
-            # DATABASE_HOST: "db"
-            # DATABASE_PORT: "5432"
-            # DATABASE_NAME: "myidentity_db"
-            # DATABASE_USERNAME: "root"
-            # DATABASE_PASSWORD: "root"
             # DATABASE_SSL: "false"
             # MAIL_HOST: "smtp"
             # MAIL_PORT: "578"
-
