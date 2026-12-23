@@ -11,9 +11,9 @@ export interface FilterSelectOption {
     selector: 'app-filter-select-field',
     template: `
         <div class="" style="width: 300px">
-            <div class="text-truncate text-muted">
+            <label class="d-block text-truncate text-muted" for="FILTER_FIELD_{{ name }}">
                 <strong>{{ label }}:</strong>
-            </div>
+            </label>
             <div class="">
                 <div class="input-group-sm input-group">
                     <select

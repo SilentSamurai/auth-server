@@ -63,6 +63,7 @@ export class ValueHelpResult {
             <app-table #vhtable
                        [dataSource]="dataSource"
                        [multi]="multi"
+                       selectable
                        [(selection)]="selectedItem"
             >
                 <app-table-col
@@ -118,7 +119,6 @@ export class ValueHelpComponent implements OnInit, AfterModalInit {
     }
 
     async ngOnInit(): Promise<void> {
-        console.log('multi', this.multi);
     }
 
     onModalInit(): void {

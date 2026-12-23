@@ -1,6 +1,6 @@
 import {Component, ContentChildren, EventEmitter, Input, OnInit, Output, QueryList, ViewChildren,} from '@angular/core';
 import {Operators} from '../model/Operator';
-import {Condition, FilterFieldComponent} from './filter-field.component';
+import {FilterFieldComponent} from './filter-field.component';
 import {FilterSelectFieldComponent, FilterSelectOption} from './filter-select-field.component';
 import {Filter} from '../model/Filters';
 
@@ -27,7 +27,7 @@ export class FilterBarColumnComponent implements OnInit {
     template: `
         <div class="row">
             <div class="col-md col-sm-12 my-2">
-                <div class="row row-cols-auto">
+                <div class="row row-cols-auto" (keydown.enter)="onEnter($event)">
                     <!-- Render a filter field for each projected column -->
                     <div *ngFor="let column of columns" class="col-auto">
                         <app-filter-field
@@ -51,6 +51,7 @@ export class FilterBarColumnComponent implements OnInit {
                     <!-- Go Button: Triggers filtering -->
                     <button
                         *ngIf="visibility"
+                        type="button"
                         (click)="onGo()"
                         [id]="goButtonId"
                         class="btn btn-primary btn-block btn-sm me-2"
@@ -60,6 +61,7 @@ export class FilterBarColumnComponent implements OnInit {
                     <!-- Clear Button: Resets all filters -->
                     <button
                         *ngIf="visibility"
+                        type="button"
                         (click)="onClear()"
                         class="btn btn-outline-secondary btn-block btn-sm me-2"
                     >
@@ -67,6 +69,7 @@ export class FilterBarColumnComponent implements OnInit {
                     </button>
                     <!-- Visibility Toggle Button -->
                     <button
+                        type="button"
                         (click)="toggleVisibility()"
                         class="btn btn-sm px-3"
                         [attr.aria-label]="
@@ -183,15 +186,21 @@ export class FilterBarComponent implements OnInit {
         this.visibility = !this.visibility;
     }
 
+    /** Enter in a field runs the filter; on the buttons next to it, it only presses them */
+    onEnter(event: Event): void {
+        if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement) {
+            event.preventDefault();
+            this.onGo();
+        }
+    }
+
     onGo(): void {
         const activeFilters = this.getFilters();
         this.onFilter.emit(activeFilters);
     }
 
     onClear(): void {
-        this.filterFields?.forEach(f => {
-            f.internalFilter.conditions = [new Condition(Operators.MATCHES, '')];
-        });
+        this.filterFields?.forEach(f => f.internalFilter.clear());
         this.filterSelectFields?.forEach(f => {
             f.selectedValue = f.options.length > 0 ? f.options[0].value : '';
         });

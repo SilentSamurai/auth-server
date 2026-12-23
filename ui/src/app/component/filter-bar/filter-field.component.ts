@@ -8,7 +8,7 @@ export class Condition {
     operator: Operator;
     value: string;
 
-    constructor(operator: Operator, value: string) {
+    constructor(operator: Operator = Operators.CONTAINS, value: string = '') {
         this.operator = operator;
         this.value = value;
     }
@@ -17,11 +17,15 @@ export class Condition {
 export class InternalFilter {
     name!: string;
     label!: string;
-    conditions: Condition[] = [new Condition(Operators.MATCHES, '')];
+    conditions: Condition[] = [new Condition()];
 
     constructor(name: string, label: string) {
         this.name = name;
         this.label = label;
+    }
+
+    clear() {
+        this.conditions = [new Condition()];
     }
 }
 
@@ -29,15 +33,16 @@ export class InternalFilter {
     selector: 'app-filter-field',
     template: `
         <div class="" style="width: 300px">
-            <div class="text-truncate text-muted">
+            <label class="d-block text-truncate text-muted" for="FILTER_FIELD_{{ internalFilter.name }}">
                 <strong>{{ internalFilter.label }}:</strong>
-            </div>
+            </label>
             <div class="">
                 <div class="input-group-sm input-group">
                     <input
                         *ngIf="internalFilter.conditions.length <= 1"
                         class="form-control form-control-sm"
                         id="FILTER_FIELD_{{ internalFilter.name }}"
+                        [attr.aria-label]="internalFilter.label"
                         [(ngModel)]="internalFilter.conditions[0].value"
                         type="text"
                     />
@@ -59,7 +64,7 @@ export class InternalFilter {
                         (click)="openValueHelp()"
                         class="input-group-text btn btn-outline-secondary"
                         type="button"
-                        aria-label="Open value help"
+                        [attr.aria-label]="'Define conditions for ' + internalFilter.label"
                     >
                         <i class="fa fa-clone"></i>
                     </button>
@@ -158,8 +163,8 @@ export class FilterFieldComponent implements OnInit {
         let modalInstance =
             modalRef.componentInstance as FilterValueHelpComponent;
         modalInstance.internalFilter = this.internalFilter;
-        let result = await modalRef.result;
-        console.log(result);
+        // Escape rejects: the dialog changes the filter only on Done
+        await modalRef.result.catch(() => null);
     }
 
     removeCondition(index: number) {
@@ -171,14 +176,14 @@ export class FilterFieldComponent implements OnInit {
     getFilters(): Filter[] {
         return this.internalFilter.conditions
             .filter(condition => condition.value.trim() !== '')
-            .map(
-                (condition) =>
-                    new Filter(
-                        this.internalFilter.name,
-                        this.internalFilter.label,
-                        condition.value,
-                        condition.operator,
-                    ),
+            .map(({operator, value}) =>
+                new Filter(
+                    this.internalFilter.name,
+                    this.internalFilter.label,
+                    value.trim(),
+                    // * stands for any text, which only "matches" understands
+                    operator === Operators.CONTAINS && value.includes('*') ? Operators.MATCHES : operator,
+                ),
             );
     }
 }
