@@ -29,7 +29,7 @@ export class SuperAdminAuthGuard {
         ) {
             return true;
         }
-        this.router.navigate(['/error', '403 unauthorized']);
+        this.router.navigate(['/error', '403']);
         return false;
     }
 }

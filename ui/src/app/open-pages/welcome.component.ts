@@ -7,7 +7,7 @@ import {SessionService} from '../_services/session.service';
     template: `
         <app-open-navbar></app-open-navbar>
 
-        <section class="hero container py-5">
+        <main class="hero container py-5">
             <div class="row align-items-center">
                 <div class="col-lg-7">
                     <h1 class="display-5 fw-semibold mb-3">Production‑ready OAuth Authorization Server</h1>
@@ -23,7 +23,7 @@ import {SessionService} from '../_services/session.service';
                 <div class="col-lg-5 mt-4 mt-lg-0">
                     <div class="card shadow-sm">
                         <div class="card-body">
-                            <h5 class="card-title mb-3">What you'll get</h5>
+                            <h2 class="h5 card-title mb-3">What you'll get</h2>
                             <ul class="mb-0">
                                 <li>User registration, login, password reset</li>
                                 <li>JWT tokens, refresh & revocation</li>
@@ -34,7 +34,7 @@ import {SessionService} from '../_services/session.service';
                     </div>
                 </div>
             </div>
-        </section>
+        </main>
     `,
     styles: [`
         .hero {
