@@ -6,11 +6,18 @@ import {AuthDefaultService} from '../../_services/auth.default.service';
 import {CloseType, ValueHelpResult} from '../../component/value-help/value-help.component';
 import {StaticSource} from '../../component/model/StaticSource';
 import {ConfirmationService} from '../../component/dialogs/confirmation.service';
+import {errorMessage, loadErrorMessage} from '../error-message';
 
 @Component({
     selector: 'app-TNRL01A',
     template: `
-        <app-object-page *ngIf="!loading">
+        <admin-load-error
+            *ngIf="loadError"
+            [message]="loadError"
+            listLink="/admin/TNRL01"
+            listLabel="Choose a tenant and a user"
+        ></admin-load-error>
+        <app-object-page *ngIf="!loadError" [loading]="loading">
             <app-op-title>
                 {{ user.email }}
             </app-op-title>
@@ -116,6 +123,8 @@ export class TNRL01AComponent implements OnInit {
     user: any = {};
     tenant: any = {};
     loading = true;
+    /** Why there is no member to show; empty when there is one */
+    loadError = '';
     rolesDataModel = new StaticSource<any>(['id']);
     tenantRolesDM = new StaticSource<any>(['id']);
 
@@ -146,13 +155,12 @@ export class TNRL01AComponent implements OnInit {
             const tenantRoles = await this.adminTenantService.getTenantRoles(this.tenantId);
             this.tenantRolesDM.setData(Array.isArray(tenantRoles) ? tenantRoles : []);
             await this.loadTable();
-            this.loading = false;
         } catch (exception: any) {
-            this.messageService.add({
-                severity: 'error',
-                summary: 'Failed',
-                detail: exception.error?.message || 'Operation failed',
-            });
+            this.loadError = exception?.status === 403
+                ? 'This user is not a member of the tenant'
+                : loadErrorMessage(exception, 'Member');
+        } finally {
+            this.loading = false;
         }
     }
 
@@ -179,7 +187,7 @@ export class TNRL01AComponent implements OnInit {
             this.messageService.add({
                 severity: 'error',
                 summary: 'Failed',
-                detail: err?.error?.message || 'Error assigning roles',
+                detail: errorMessage(err, 'Error assigning roles'),
             });
         }
     }
@@ -202,7 +210,7 @@ export class TNRL01AComponent implements OnInit {
                     this.messageService.add({
                         severity: 'error',
                         summary: 'Failed',
-                        detail: err?.error?.message || 'Error removing role',
+                        detail: errorMessage(err, 'Error removing role'),
                     });
                 }
                 return null;

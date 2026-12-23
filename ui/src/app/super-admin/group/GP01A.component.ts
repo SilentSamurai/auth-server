@@ -1,6 +1,5 @@
-import {Component, EnvironmentInjector, OnInit, ViewChild} from '@angular/core';
+import {Component, OnInit, ViewChild} from '@angular/core';
 import {UserService} from '../../_services/user.service';
-import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {AppTableComponent,} from '../../component/table/app-table.component';
 
 import {AuthDefaultService} from '../../_services/auth.default.service';
@@ -12,6 +11,8 @@ import {MessageService} from 'primeng/api';
 import {UpdateGroupComponent} from './dialogs/update-group.component';
 import {DataSource} from '../../component/model/DataSource';
 import {Filter} from '../../component/model/Filters';
+import {ModalService} from '../../component/dialogs/modal.service';
+import {errorMessage} from '../error-message';
 
 @Component({
     selector: 'app-GP01A',
@@ -20,6 +21,7 @@ import {Filter} from '../../component/model/Filters';
             <app-page-view-header>
                 <app-fb (onFilter)="onFilter($event)">
                     <app-fb-col label="Name" name="name"></app-fb-col>
+                    <app-fb-col label="Tenant" name="tenant/name"></app-fb-col>
                     <app-fb-col label="Tenant Id" name="tenantId"></app-fb-col>
                 </app-fb>
                 <div class="d-flex justify-content-between">
@@ -37,19 +39,18 @@ import {Filter} from '../../component/model/Filters';
                 <app-table
                     title="Groups"
                     [dataSource]="groupsDM"
-                    multi="true"
                     scrollHeight="75vh"
                 >
                     <app-table-col label="Name" name="name"></app-table-col>
                     <app-table-col
                         label="Tenant"
-                        name="tenantId"
+                        name="tenant/name"
                     ></app-table-col>
                     <app-table-col
-                        label="Create At"
+                        label="Created At"
                         name="createdAt"
                     ></app-table-col>
-                    <app-table-col label="Action" name="action"></app-table-col>
+                    <app-table-col label="Action" name="actions"></app-table-col>
 
                     <ng-template #table_body let-group>
                         <td>
@@ -63,13 +64,10 @@ import {Filter} from '../../component/model/Filters';
                             <a
                                 [routerLink]="['/admin/TN02/', group.tenantId]"
                                 
-                            >{{ group.tenantId }}</a
+                            >{{ group.tenant?.name }}</a
                             >
                         </td>
-                        <td>
-                            <span class="p-column-title">Created At</span
-                            >{{ group.createdAt | date }}
-                        </td>
+                        <td>{{ group.createdAt | date }}</td>
                         <td class="d-flex ">
                             <button
                                 (click)="openUpdateModal(group)"
@@ -112,10 +110,7 @@ export class GP01AComponent implements OnInit {
         private router: Router,
         private messageService: MessageService,
         private confirmationService: ConfirmationService,
-        private modalService: NgbModal,
-        // The admin module's injector: dialogs opened in it use the admin MessageService,
-        // whose toasts the admin layout shows (NgbModal alone would use the root one)
-        private environmentInjector: EnvironmentInjector,
+        private modalService: ModalService,
     ) {
         this.groupsDM = this.groupService.createDataModel([]);
     }
@@ -125,36 +120,46 @@ export class GP01AComponent implements OnInit {
     }
 
     async openCreateModal() {
-        const modalRef = this.modalService.open(CreateGroupComponent, {injector: this.environmentInjector});
-        const user = await modalRef.result;
-        console.log(user);
-        this.ngOnInit();
+        const result = await this.modalService.open(CreateGroupComponent);
+        if (result.is_ok()) {
+            this.groupsDM.refresh();
+        }
     }
 
     async openUpdateModal(group: any) {
-        const modalRef = this.modalService.open(UpdateGroupComponent, {injector: this.environmentInjector});
-        modalRef.componentInstance.groupId = group.id;
-        modalRef.componentInstance.form.name = group.name;
-        group = await modalRef.result;
-        console.log(group);
-        this.ngOnInit();
+        const result = await this.modalService.open(UpdateGroupComponent, {
+            initData: {groupId: group.id, form: {name: group.name}},
+        });
+        if (result.is_ok()) {
+            this.groupsDM.refresh();
+        }
     }
 
     async openDeleteModal(group: any) {
-        await this.confirmationService.confirm({
-            message: 'Are you sure you want to continue ?',
+        const deleted = await this.confirmationService.confirm({
+            message: `Are you sure you want to delete the group "${group.name}" of ${group.tenant?.name}?`,
             accept: async () => {
-                await this.groupService.deleteGroup(group.id);
-                this.messageService.add({
-                    severity: 'success',
-                    summary: 'Successful',
-                    detail: 'Group removed',
-                });
-            },
-            reject: async () => {
+                try {
+                    await this.groupService.deleteGroup(group.id);
+                    this.messageService.add({
+                        severity: 'success',
+                        summary: 'Successful',
+                        detail: 'Group removed',
+                    });
+                    return true;
+                } catch (e) {
+                    this.messageService.add({
+                        severity: 'error',
+                        summary: 'Error',
+                        detail: errorMessage(e, 'Group Deletion Failed'),
+                    });
+                }
+                return null;
             },
         });
-        this.ngOnInit();
+        if (deleted) {
+            this.groupsDM.refresh();
+        }
     }
 
     onFilter(filters: Filter[]) {

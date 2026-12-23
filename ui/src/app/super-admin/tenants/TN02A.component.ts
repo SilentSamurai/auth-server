@@ -19,11 +19,18 @@ import {CreateClientAdminComponent} from '../clients/dialogs/create-client-admin
 import {SecretDisplayAdminComponent} from '../clients/dialogs/secret-display-admin.component';
 import {GroupService} from '../../_services/group.service';
 import {CreateGroupComponent} from '../group/dialogs/create-group.component';
+import {errorMessage, loadErrorMessage} from '../error-message';
 
 @Component({
     selector: 'app-TN02A',
     template: `
-        <app-object-page [loading]="loading">
+        <admin-load-error
+            *ngIf="loadError"
+            [message]="loadError"
+            listLink="/admin/TN01"
+            listLabel="All tenants"
+        ></admin-load-error>
+        <app-object-page *ngIf="!loadError" [loading]="loading">
             <app-op-title>
                 {{ tenant.name }}
             </app-op-title>
@@ -88,7 +95,7 @@ import {CreateGroupComponent} from '../group/dialogs/create-group.component';
                         <app-table title="Member List" [dataSource]="memberDataModel">
                             <app-table-col label="Name" name="name"></app-table-col>
                             <app-table-col label="Email" name="email"></app-table-col>
-                            <app-table-col label="Assigned Roles" name="roles"></app-table-col>
+                            <app-table-col label="Assigned Roles" name="roles" sortable="false" exportable="false"></app-table-col>
                             <app-table-col label="Actions" name="actions"></app-table-col>
                             <app-table-actions>
                                 <button
@@ -165,7 +172,7 @@ import {CreateGroupComponent} from '../group/dialogs/create-group.component';
                         <app-table title="Created Apps" [dataSource]="createdAppsDataModel">
                             <app-table-col label="Name" name="name"></app-table-col>
                             <app-table-col label="Description" name="description"></app-table-col>
-                            <app-table-col label="Visibility" name="visibility"></app-table-col>
+                            <app-table-col label="Visibility" name="isPublic"></app-table-col>
                             <app-table-col label="Actions" name="actions"></app-table-col>
                             <app-table-actions>
                                 <button
@@ -213,8 +220,8 @@ import {CreateGroupComponent} from '../group/dialogs/create-group.component';
                 <app-op-section name="Subscriptions">
                     <app-section-content>
                         <app-table title="Subscribed Apps" [dataSource]="subscribedAppsDataModel">
-                            <app-table-col label="Name" name="name"></app-table-col>
-                            <app-table-col label="Description" name="description"></app-table-col>
+                            <app-table-col label="Name" name="app.name"></app-table-col>
+                            <app-table-col label="Description" name="app.description"></app-table-col>
                             <app-table-col label="Status" name="status"></app-table-col>
                             <app-table-col label="Message" name="message"></app-table-col>
                             <app-table-col label="Subscribed At" name="subscribedAt"></app-table-col>
@@ -339,8 +346,9 @@ import {CreateGroupComponent} from '../group/dialogs/create-group.component';
                                 <small class="text-muted">The active key limit applies per algorithm.</small>
                             </div>
                             <div class="d-flex align-items-center gap-2">
-                                <code id="JWKS_URL">{{ '/' + tenant.domain + '/.well-known/jwks.json' }}</code>
+                                <code id="JWKS_URL" class="text-break">{{ jwksUri }}</code>
                                 <button
+                                    *ngIf="jwksUri"
                                     (click)="copyJwksUrl()"
                                     class="btn btn-outline-secondary btn-sm"
                                     id="COPY_JWKS_URL_BTN"
@@ -356,7 +364,7 @@ import {CreateGroupComponent} from '../group/dialogs/create-group.component';
                             <app-table-col label="Version" name="keyVersion"></app-table-col>
                             <app-table-col label="Key ID" name="kid"></app-table-col>
                             <app-table-col label="Algorithm" name="algorithm"></app-table-col>
-                            <app-table-col label="Status" name="status"></app-table-col>
+                            <app-table-col label="Status" name="status" sortable="false"></app-table-col>
                             <app-table-col label="Created" name="createdAt"></app-table-col>
                             <app-table-col label="Superseded" name="supersededAt"></app-table-col>
                             <app-table-col label="Deactivated" name="deactivatedAt"></app-table-col>
@@ -397,6 +405,8 @@ import {CreateGroupComponent} from '../group/dialogs/create-group.component';
 })
 export class TN02AComponent implements OnInit {
     loading = false;
+    /** Why there is no tenant to show; empty when there is one */
+    loadError = '';
     tenant_id = '';
     tenant: any = {};
     credentials: any = {clientId: 'NA', publicKey: 'NA'};
@@ -411,6 +421,8 @@ export class TN02AComponent implements OnInit {
         maxActiveKeys: 3,
         tokenExpirationSeconds: 3600
     };
+    /** Where the tenant publishes its keys, as its discovery document says */
+    jwksUri = '';
     /** Active (published) keys per algorithm, in registry order */
     activeKeyCounts: { algorithm: string; active: number }[] = [];
 
@@ -443,29 +455,29 @@ export class TN02AComponent implements OnInit {
 
     async loadData() {
         this.loading = true;
+        this.loadError = '';
         try {
-            this.credentials = await this.adminTenantService.getTenantCredentials(this.tenant_id);
             this.tenant = await this.adminTenantService.getTenantDetails(this.tenant_id);
-            const members = await this.adminTenantService.getMembers(this.tenant_id);
-            const roles = await this.adminTenantService.getTenantRoles(this.tenant_id);
-            const createdApps = await this.adminTenantService.getCreatedApps(this.tenant_id);
-            const subscriptions = await this.adminTenantService.getSubscriptions(this.tenant_id);
-            const clients: any = await this.adminTenantService.getClients(this.tenant_id);
-            const groups = await this.adminTenantService.getGroups(this.tenant_id);
-
-            this.memberDataModel.setData(Array.isArray(members) ? members : []);
-            this.rolesDataModel.setData(Array.isArray(roles) ? roles : []);
-            this.createdAppsDataModel.setData(Array.isArray(createdApps) ? createdApps : []);
-            this.subscribedAppsDataModel.setData(Array.isArray(subscriptions) ? subscriptions : []);
-            this.clientsDataModel.setData(Array.isArray(clients) ? clients : []);
-            this.groupsDataModel.setData(Array.isArray(groups) ? groups : []);
-
-            await this.loadKeys();
-
             this.authDefaultService.setTitle('TN02: ' + this.tenant.name);
-        } finally {
+        } catch (e) {
+            this.loadError = loadErrorMessage(e, 'Tenant');
             this.loading = false;
+            return;
         }
+
+        const service = this.adminTenantService;
+        await Promise.all([
+            this.loadPart('credentials', async () => this.credentials = await service.getTenantCredentials(this.tenant_id)),
+            this.loadPart('members', async () => this.memberDataModel.setData(await service.getMembers(this.tenant_id))),
+            this.loadPart('roles', async () => this.rolesDataModel.setData(await service.getTenantRoles(this.tenant_id))),
+            this.loadPart('apps', async () => this.createdAppsDataModel.setData(await service.getCreatedApps(this.tenant_id))),
+            this.loadPart('subscriptions', async () => this.subscribedAppsDataModel.setData(await service.getSubscriptions(this.tenant_id))),
+            this.loadPart('clients', async () => this.clientsDataModel.setData(await service.getClients(this.tenant_id) as any[])),
+            this.loadPart('groups', async () => this.groupsDataModel.setData(await service.getGroups(this.tenant_id))),
+            this.loadPart('keys', () => this.loadKeys()),
+            this.loadPart('JWKS URL', async () => this.jwksUri = (await this.clientService.getDiscoveryDocument(this.tenant.domain)).jwks_uri),
+        ]);
+        this.loading = false;
     }
 
     getOverlapCountdown(key: any): string {
@@ -483,9 +495,8 @@ export class TN02AComponent implements OnInit {
     }
 
     async copyJwksUrl() {
-        const url = '/' + this.tenant.domain + '/.well-known/jwks.json';
         try {
-            await navigator.clipboard.writeText(url);
+            await navigator.clipboard.writeText(this.jwksUri);
             this.messageService.add({severity: 'success', summary: 'Copied', detail: 'JWKS URL copied to clipboard'});
         } catch (e) {
             this.messageService.add({severity: 'error', summary: 'Error', detail: 'Copy not supported'});
@@ -503,7 +514,7 @@ export class TN02AComponent implements OnInit {
         });
         if (result.is_ok()) {
             this.tenant = await this.adminTenantService.getTenantDetails(this.tenant_id);
-            await this.loadKeys();
+            await this.loadPart('keys', () => this.loadKeys());
             this.credentials = await this.adminTenantService.getTenantCredentials(this.tenant_id);
         }
     }
@@ -537,7 +548,7 @@ export class TN02AComponent implements OnInit {
 
     async onRemoveRole(role: any) {
         const deleted = await this.confirmationService.confirm({
-            message: `Sure, you want to remove this role "<b>${role.name}</b>" ?`,
+            message: `Are you sure you want to delete the role "${role.name}"?`,
             header: 'Confirmation',
             icon: 'pi pi-info-circle',
             accept: async () => {
@@ -546,7 +557,7 @@ export class TN02AComponent implements OnInit {
                     this.messageService.add({severity: 'success', summary: 'Success', detail: 'Role Deleted'});
                     return true;
                 } catch (e) {
-                    this.messageService.add({severity: 'error', summary: 'Error', detail: 'Role Deletion Failed'});
+                    this.messageService.add({severity: 'error', summary: 'Error', detail: errorMessage(e, 'Role Deletion Failed')});
                 }
                 return null;
             },
@@ -558,7 +569,7 @@ export class TN02AComponent implements OnInit {
 
     async removeMember(user: any) {
         const removed = await this.confirmationService.confirm({
-            message: `Are you sure you want to remove <b>${user.email}</b> ?`,
+            message: `Are you sure you want to remove ${user.email} from ${this.tenant.name}?`,
             header: 'Confirmation',
             icon: 'pi pi-info-circle',
             accept: async () => {
@@ -568,7 +579,7 @@ export class TN02AComponent implements OnInit {
                     this.messageService.add({severity: 'success', summary: 'Success', detail: 'Member Removed'});
                     return true;
                 } catch (e) {
-                    this.messageService.add({severity: 'error', summary: 'Error', detail: 'Failed to remove member'});
+                    this.messageService.add({severity: 'error', summary: 'Error', detail: errorMessage(e, 'Failed to remove member')});
                 }
                 return null;
             },
@@ -580,7 +591,7 @@ export class TN02AComponent implements OnInit {
 
     async onDeleteTenant() {
         const deleted = await this.confirmationService.confirm({
-            message: `Are you sure you want to delete <b>${this.tenant.domain}</b> ?`,
+            message: `Are you sure you want to delete the tenant ${this.tenant.domain}?`,
             header: 'Confirmation',
             icon: 'pi pi-info-circle',
             accept: async () => {
@@ -589,7 +600,7 @@ export class TN02AComponent implements OnInit {
                     this.messageService.add({severity: 'success', summary: 'Success', detail: 'Tenant Deleted'});
                     return true;
                 } catch (e) {
-                    this.messageService.add({severity: 'error', summary: 'Error', detail: 'Tenant Deletion Failed'});
+                    this.messageService.add({severity: 'error', summary: 'Error', detail: errorMessage(e, 'Tenant Deletion Failed')});
                 }
                 return null;
             },
@@ -613,7 +624,7 @@ export class TN02AComponent implements OnInit {
 
     async onDeleteApp(app: any) {
         const deleted = await this.confirmationService.confirm({
-            message: `Are you sure you want to delete <b>${app.name}</b>?`,
+            message: `Are you sure you want to delete the app "${app.name}"?`,
             header: 'Confirmation',
             icon: 'pi pi-info-circle',
             accept: async () => {
@@ -622,7 +633,7 @@ export class TN02AComponent implements OnInit {
                     this.messageService.add({severity: 'success', summary: 'Success', detail: 'App Deleted'});
                     return true;
                 } catch (e) {
-                    this.messageService.add({severity: 'error', summary: 'Error', detail: 'App Deletion Failed'});
+                    this.messageService.add({severity: 'error', summary: 'Error', detail: errorMessage(e, 'App Deletion Failed')});
                 }
                 return null;
             },
@@ -651,7 +662,8 @@ export class TN02AComponent implements OnInit {
             const data = result.data;
             if (data?.clientSecret) {
                 await this.modalService.open(SecretDisplayAdminComponent, {
-                    initData: {clientSecret: data.clientSecret}
+                    initData: {clientSecret: data.clientSecret},
+                    keyboard: false,
                 });
             }
             await this.loadData();
@@ -660,7 +672,7 @@ export class TN02AComponent implements OnInit {
 
     async onDeleteClient(client: any) {
         const deleted = await this.confirmationService.confirm({
-            message: `Are you sure you want to delete <b>${client.name}</b>?`,
+            message: `Are you sure you want to delete the client "${client.name}"?`,
             header: 'Confirmation',
             icon: 'pi pi-info-circle',
             accept: async () => {
@@ -669,7 +681,7 @@ export class TN02AComponent implements OnInit {
                     this.messageService.add({severity: 'success', summary: 'Success', detail: 'Client Deleted'});
                     return true;
                 } catch (e) {
-                    this.messageService.add({severity: 'error', summary: 'Error', detail: 'Client Deletion Failed'});
+                    this.messageService.add({severity: 'error', summary: 'Error', detail: errorMessage(e, 'Client Deletion Failed')});
                 }
                 return null;
             },
@@ -681,7 +693,7 @@ export class TN02AComponent implements OnInit {
 
     async onCreateGroup() {
         const result = await this.modalService.open(CreateGroupComponent, {
-            initData: {tenantId: this.tenant_id}
+            initData: {tenant: this.tenant}
         });
         if (result.is_ok()) {
             await this.loadData();
@@ -690,7 +702,7 @@ export class TN02AComponent implements OnInit {
 
     async onDeleteGroup(group: any) {
         const deleted = await this.confirmationService.confirm({
-            message: `Are you sure you want to delete group <b>${group.name}</b>?`,
+            message: `Are you sure you want to delete the group "${group.name}"?`,
             header: 'Confirmation',
             icon: 'pi pi-info-circle',
             accept: async () => {
@@ -699,7 +711,7 @@ export class TN02AComponent implements OnInit {
                     this.messageService.add({severity: 'success', summary: 'Success', detail: 'Group Deleted'});
                     return true;
                 } catch (e) {
-                    this.messageService.add({severity: 'error', summary: 'Error', detail: 'Group Deletion Failed'});
+                    this.messageService.add({severity: 'error', summary: 'Error', detail: errorMessage(e, 'Group Deletion Failed')});
                 }
                 return null;
             },
@@ -709,19 +721,24 @@ export class TN02AComponent implements OnInit {
         }
     }
 
-    private async loadKeys() {
+    /** One part that can't be loaded doesn't keep the others from the page */
+    private async loadPart(name: string, load: () => Promise<any>) {
         try {
-            const result: any = await this.adminTenantService.getKeys(this.tenant_id);
-            const keys = Array.isArray(result.keys) ? result.keys : [];
-            this.keysDataModel.setData(keys);
-            this.keyMetadata = {
-                maxActiveKeys: result.maxActiveKeys ?? 3,
-                tokenExpirationSeconds: result.tokenExpirationSeconds ?? 3600,
-            };
-            this.activeKeyCounts = this.countActiveKeysByAlgorithm(keys);
+            await load();
         } catch (e) {
-            this.messageService.add({severity: 'error', summary: 'Error', detail: 'Failed to load keys'});
+            this.messageService.add({severity: 'error', summary: 'Error', detail: `Failed to load ${name}`});
         }
+    }
+
+    private async loadKeys() {
+        const result: any = await this.adminTenantService.getKeys(this.tenant_id);
+        const keys = Array.isArray(result.keys) ? result.keys : [];
+        this.keysDataModel.setData(keys);
+        this.keyMetadata = {
+            maxActiveKeys: result.maxActiveKeys ?? 3,
+            tokenExpirationSeconds: result.tokenExpirationSeconds ?? 3600,
+        };
+        this.activeKeyCounts = this.countActiveKeysByAlgorithm(keys);
     }
 
     /**

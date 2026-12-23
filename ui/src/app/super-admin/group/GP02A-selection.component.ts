@@ -12,11 +12,11 @@ import {DataSource} from '../../component/model/DataSource';
     template: `
         <div class="container-fluid">
             <div class="row">
-                <div class="h4 py-2">Manage Roles</div>
-                <div class="col-4">
+                <div class="h4 py-2">Select Group</div>
+                <div class="col-12 col-md-6 col-lg-4">
                     <form class="form-group g-3">
                         <label
-                            class="col-3 col-form-label control-label-required"
+                            class="col-form-label control-label-required"
                             for="Group"
                         >
                             Group
@@ -24,7 +24,6 @@ import {DataSource} from '../../component/model/DataSource';
                         <app-value-help-input
                             [dataSource]="groupsDM"
                             [(selection)]="selectedGroup"
-                            class="col-3"
                             labelField="name"
                             multi="false"
                             name="Group"
@@ -37,7 +36,7 @@ import {DataSource} from '../../component/model/DataSource';
 
                             <app-vh-col name="name" label="Name"></app-vh-col>
                             <app-vh-col
-                                name="tenant"
+                                name="tenant/name"
                                 label="Tenant"
                             ></app-vh-col>
 
@@ -89,9 +88,6 @@ export class GP02ASelectionComponent implements OnInit {
     }
 
     async continue() {
-        console.log({
-            group: this.selectedGroup,
-        });
         if (this.selectedGroup.length > 0) {
             await this.router.navigate(['/admin/GP02', this.selectedGroup[0].id]);
         } else {

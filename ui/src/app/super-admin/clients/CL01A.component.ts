@@ -12,6 +12,7 @@ import {DataSource} from '../../component/model/DataSource';
 import {RestApiModel} from '../../component/model/RestApiModel';
 import {HttpClient} from '@angular/common/http';
 import {query} from '../../component/model/Query';
+import {errorMessage} from '../error-message';
 
 @Component({
     selector: 'app-CL01A',
@@ -39,14 +40,13 @@ import {query} from '../../component/model/Query';
             <app-page-view-body>
                 <app-table
                     title="Clients List"
-                    multi="true"
                     scrollHeight="75vh"
                     [dataSource]="dataSource"
                 >
                     <app-table-col label="Name" name="name"></app-table-col>
                     <app-table-col label="Client ID" name="clientId"></app-table-col>
                     <app-table-col label="Client Type" name="isPublic"></app-table-col>
-                    <app-table-col label="Owner Tenant" name="tenant.name"></app-table-col>
+                    <app-table-col label="Owner Tenant" name="tenant/name"></app-table-col>
                     <app-table-col label="Grant Types" name="grantTypes"></app-table-col>
                     <app-table-col label="Created At" name="createdAt"></app-table-col>
                     <app-table-col>
@@ -134,7 +134,8 @@ export class CL01AComponent implements OnInit {
             const data = result.data;
             if (data?.clientSecret) {
                 await this.modalService.open(SecretDisplayAdminComponent, {
-                    initData: {clientSecret: data.clientSecret}
+                    initData: {clientSecret: data.clientSecret},
+                    keyboard: false,
                 });
             }
             await this.refreshData();
@@ -143,7 +144,7 @@ export class CL01AComponent implements OnInit {
 
     async onRotateSecret(client: Client) {
         const rotated = await this.confirmationService.confirm({
-            message: `Are you sure you want to rotate the secret for <b>${client.name}</b>?`,
+            message: `Are you sure you want to rotate the secret of the client "${client.name}"?`,
             header: 'Confirmation',
             icon: 'pi pi-info-circle',
             accept: async () => {
@@ -159,7 +160,7 @@ export class CL01AComponent implements OnInit {
                     this.messageService.add({
                         severity: 'error',
                         summary: 'Error',
-                        detail: 'Failed to rotate client secret'
+                        detail: errorMessage(e, 'Failed to rotate client secret')
                     });
                 }
                 return null;
@@ -167,7 +168,8 @@ export class CL01AComponent implements OnInit {
         });
         if (rotated) {
             await this.modalService.open(SecretDisplayAdminComponent, {
-                initData: {clientSecret: rotated.clientSecret}
+                initData: {clientSecret: rotated.clientSecret},
+                keyboard: false,
             });
             await this.refreshData();
         }
@@ -175,7 +177,7 @@ export class CL01AComponent implements OnInit {
 
     async openDeleteModal(client: Client) {
         const deletedClient = await this.confirmationService.confirm({
-            message: `Are you sure you want to delete <b>${client.name}</b>?`,
+            message: `Are you sure you want to delete the client "${client.name}"?`,
             header: 'Confirmation',
             icon: 'pi pi-info-circle',
             accept: async () => {
@@ -191,7 +193,7 @@ export class CL01AComponent implements OnInit {
                     this.messageService.add({
                         severity: 'error',
                         summary: 'Error',
-                        detail: 'Client Deletion Failed'
+                        detail: errorMessage(e, 'Client Deletion Failed')
                     });
                 }
                 return null;

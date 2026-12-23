@@ -11,19 +11,19 @@ import {DataSource} from "../../component/model/DataSource";
     template: `
         <div class="container-fluid">
             <div class="row">
-                <div class="h4 py-2">Manage Roles</div>
-                <div class="col-4">
+                <div class="h4 py-2">Select User</div>
+                <div class="col-12 col-md-6 col-lg-4">
                     <form class="form-group g-3">
-                        <label class="col-3 col-form-label" for="Email">
+                        <label class="col-form-label" for="Email">
                             Email
                         </label>
                         <app-value-help-input
                             [dataSource]="usersDM"
                             [(selection)]="selectedUser"
-                            class="col-3"
                             labelField="email"
                             multi="false"
                             name="Email"
+                            label="user"
                         >
                             <app-fb-col name="email" label="Email"></app-fb-col>
                             <app-fb-col name="name" label="Name"></app-fb-col>
@@ -83,9 +83,6 @@ export class UR02ASelectionComponent implements OnInit {
     }
 
     async continue() {
-        console.log({
-            users: this.selectedUser,
-        });
         if (this.selectedUser.length > 0) {
             await this.router.navigate(['/admin/UR02', this.selectedUser[0].id]);
         }

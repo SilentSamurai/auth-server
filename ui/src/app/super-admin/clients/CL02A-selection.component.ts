@@ -11,19 +11,19 @@ import {query} from '../../component/model/Query';
     template: `
         <div class="container-fluid">
             <div class="row">
-                <div class="h4 py-2">Display Client</div>
-                <div class="col-4">
+                <div class="h4 py-2">Select Client</div>
+                <div class="col-12 col-md-6 col-lg-4">
                     <form class="form-group g-3">
-                        <label class="col-3 col-form-label" for="ClientId">
+                        <label class="col-form-label" for="ClientId">
                             Client
                         </label>
                         <app-value-help-input
                             [dataSource]="clientsDM"
                             [(selection)]="selectedClient"
-                            class="col-3"
                             labelField="name"
                             multi="false"
                             name="ClientId"
+                            label="client"
                         >
                             <app-fb-col name="name" label="Name"></app-fb-col>
                             <app-fb-col name="clientId" label="Client ID"></app-fb-col>

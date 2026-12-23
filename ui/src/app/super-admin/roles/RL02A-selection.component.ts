@@ -11,11 +11,11 @@ import {DataSource} from "../../component/model/DataSource";
     template: `
         <div class="container-fluid">
             <div class="row">
-                <div class="col-4">
+                <div class="col-12 col-md-6 col-lg-4">
                     <h5 class="my-2">Select Role</h5>
                     <form class="form-group g-3">
                         <label
-                            class="col-3 col-form-label control-label-required"
+                            class="col-form-label control-label-required"
                             for="Role"
                         >
                             Role:
@@ -23,7 +23,6 @@ import {DataSource} from "../../component/model/DataSource";
                         <app-value-help-input
                             [dataSource]="rolesDM"
                             [(selection)]="selectedRole"
-                            class="col-3"
                             labelField="name"
                             multi="false"
                             name="Role"
@@ -94,9 +93,6 @@ export class RL02ASelectionComponent implements OnInit {
     }
 
     async continue() {
-        console.log({
-            roles: this.selectedRole,
-        });
         if (this.selectedRole.length > 0) {
             await this.router.navigate([
                 '/admin/RL02',

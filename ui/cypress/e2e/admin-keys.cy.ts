@@ -43,8 +43,9 @@ describe('Admin Key Management', () => {
     // ─── Helper: navigate to the test tenant's Keys tab ─────────────────────
 
     function goToKeysTab() {
-        cy.adminGoToTenantObjectPage(TENANT_DOMAIN);
+        // The page loads the keys together with everything else
         cy.intercept('GET', '**/api/admin/tenant/*/keys').as('getKeys');
+        cy.adminGoToTenantObjectPage(TENANT_DOMAIN);
         cy.get('#KEYS_SECTION_NAV').click();
         cy.wait('@getKeys').should(({response}) => {
             expect(response?.statusCode).to.be.oneOf([200, 304]);
@@ -263,7 +264,7 @@ describe('Admin Key Management', () => {
 
             // Two current keys: ES256 signs access tokens, RS256 signs ID tokens
             cy.get('app-table tbody tr').filter(':has(.badge.bg-success)').should('have.length', 2).then(($rows) => {
-                const algorithms = [...$rows].map((row) => row.querySelectorAll('td')[3].textContent!.trim()).sort();
+                const algorithms = [...$rows].map((row) => row.querySelectorAll('td')[2].textContent!.trim()).sort();
                 expect(algorithms).to.deep.equal(['ES256', 'RS256']);
             });
 
@@ -330,13 +331,13 @@ describe('Admin Key Management', () => {
             cy.get('#FILTER_FIELD_tenant').clear().type(TENANT_DOMAIN);
             cy.get('[id$="_FILTER_BAR_GO_BTN"]').click();
 
-            // Columns: checkbox, tenant, version, key id, algorithm
+            // Columns: tenant, version, key id, algorithm
             cy.get('app-table tbody tr').then(($rows) => {
-                const algorithms = new Set([...$rows].map((row) => row.querySelectorAll('td')[4].textContent!.trim()));
+                const algorithms = new Set([...$rows].map((row) => row.querySelectorAll('td')[3].textContent!.trim()));
                 expect([...algorithms].sort()).to.deep.equal(['ES256', 'RS256']);
             });
             cy.get('app-table tbody tr').filter(':has(.badge.bg-success)').then(($rows) => {
-                const current = [...$rows].map((row) => row.querySelectorAll('td')[4].textContent!.trim()).sort();
+                const current = [...$rows].map((row) => row.querySelectorAll('td')[3].textContent!.trim()).sort();
                 expect(current).to.deep.equal(['ES256', 'RS256']);
             });
         });
@@ -353,9 +354,8 @@ describe('Admin Key Management', () => {
             cy.get('[id$="_FILTER_BAR_GO_BTN"]').click();
 
             // All visible rows should belong to the test tenant
-            // Note: first td in each row is the checkbox column, tenant domain is in the second td (eq(1))
             cy.get('app-table tbody tr').each(($row) => {
-                cy.wrap($row).find('td').eq(1).should('contain.text', TENANT_DOMAIN);
+                cy.wrap($row).find('td').first().should('contain.text', TENANT_DOMAIN);
             });
         });
 
