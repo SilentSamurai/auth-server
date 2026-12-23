@@ -191,8 +191,9 @@ POST /api/clients/{clientId}/rotate-secret
 
 `protected`  `application/json`
 
-Generates a new client secret. The existing secret remains valid for a 24-hour overlap window to allow zero-downtime
-rotation, after which only the new secret is accepted.
+Generates a new client secret. The caller must have permission to update clients in the client's tenant (its tenant
+admin or a super admin), otherwise the answer is `403`. The existing secret remains valid for a 24-hour overlap window
+to allow zero-downtime rotation, after which only the new secret is accepted. A public client becomes confidential.
 
 **Path Parameters**
 

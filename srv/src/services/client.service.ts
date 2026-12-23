@@ -279,8 +279,9 @@ export class ClientService {
         return false;
     }
 
-    async rotateSecret(clientId: string): Promise<{ client: Client; plainSecret: string }> {
+    async rotateSecret(permission: Permission, clientId: string): Promise<{ client: Client; plainSecret: string }> {
         const client = await this.findByClientId(clientId);
+        permission.isAuthorized(Action.Update, SubjectEnum.CLIENT, {tenantId: client.tenantId});
 
         // Convert public client to confidential on first secret generation
         if (client.isPublic) {

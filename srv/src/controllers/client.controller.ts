@@ -151,9 +151,10 @@ export class ClientController {
     @Post('/:clientId/rotate-secret')
     @UseGuards(JwtAuthGuard)
     async rotateSecret(
+        @CurrentPermission() permission: Permission,
         @Param('clientId') clientId: string,
     ) {
-        const result = await this.clientService.rotateSecret(clientId);
+        const result = await this.clientService.rotateSecret(permission, clientId);
         return {
             client: result.client,
             clientSecret: result.plainSecret,
