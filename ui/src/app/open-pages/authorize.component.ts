@@ -28,6 +28,7 @@ import {AuthorizeApi, MissingCsrfTokenError, RequestTimeoutError} from './author
 import {parseOAuthParametersFromUrl} from './authorize/oauth-params.util';
 import {OAuthParameters, TenantInfo, ViewKind} from './authorize/authorize.types';
 import {NonceService} from '../_services/nonce.service';
+import {extractErrorMessage} from '../_helpers/extract-error-message';
 
 /**
  * Maps an `OAuthParseError` discriminant to the human-readable message shown
@@ -69,28 +70,11 @@ const NON_RECOVERABLE_ERRORS = new Set([
 ]);
 
 /**
- * Extracts a human-readable error message from an unknown thrown value.
- *
- * Handles `HttpErrorResponse` (Angular HTTP errors) and plain `Error`
- * objects. Returns `null` when no message can be extracted so callers can
- * fall back to a default string.
- *
- * Used by `onLoginSubmit` and `onTenantSelect` to surface backend 4xx/5xx
- * messages inline on the current view (Req 8.5, 13.2).
+ * Whether the server refused a login because the sign-in it belongs to is over: the `flow_id`
+ * cookie, which lives for 15 minutes, is gone or belongs to a later sign-in.
  */
-function extractErrorMessage(err: unknown): string | null {
-    if (err instanceof HttpErrorResponse) {
-        // Angular wraps backend JSON error bodies in `error.message` or `error.error`.
-        return (
-            (err.error as { message?: string })?.message ??
-            err.message ??
-            null
-        );
-    }
-    if (err instanceof Error) {
-        return err.message || null;
-    }
-    return null;
+function isTimedOut(err: unknown): boolean {
+    return err instanceof HttpErrorResponse && err.status === 403;
 }
 
 @Component({
@@ -142,6 +126,7 @@ function extractErrorMessage(err: unknown): string | null {
 
                 <app-error-view
                     *ngSwitchCase="'error'"
+                    [title]="errorTitle"
                     [message]="errorMessage ?? ''"
                     [recoverable]="errorRecoverable"
                     (startOver)="onStartOver()"
@@ -176,6 +161,7 @@ export class AuthorizeComponent implements OnInit, OnDestroy {
     viewKind: ViewKind = 'loading';
     /** Error message rendered by `<app-error-view>`. */
     errorMessage: string | null = null;
+    errorTitle = 'Authorization error';
     /**
      * Whether the current error view should show a "Start Over" button.
      * False for errors where `oauthParams` is null (no valid redirect URL).
@@ -449,6 +435,8 @@ export class AuthorizeComponent implements OnInit, OnDestroy {
      *
      * On backend error: keeps `csrfToken` unchanged (P6), re-enables the
      * submit button, and renders the error message on the login view (Req 8.5).
+     * If the sign-in itself has timed out, no password can work any more: shows
+     * the error view with "Start Over".
      *
      * On timeout: shows the error view via `showError` (Req 6.7).
      *
@@ -527,11 +515,13 @@ export class AuthorizeComponent implements OnInit, OnDestroy {
                     'The server is not responding. Please try again.',
                     /* recoverable */ !!this.oauthParams,
                 );
+            } else if (isTimedOut(err)) {
+                this.showTimedOut();
             } else {
                 // Req 8.5: backend 4xx/5xx — keep csrfToken unchanged (P6),
                 // render the error message on the current login view rather
                 // than switching to the error view.
-                this.errorMessage = extractErrorMessage(err) ?? 'Login failed. Please try again.';
+                this.errorMessage = extractErrorMessage(err, 'Login failed. Please try again.');
                 // viewKind stays as 'login' so the error renders inline.
             }
         }
@@ -644,10 +634,12 @@ export class AuthorizeComponent implements OnInit, OnDestroy {
                     'The server is not responding. Please try again.',
                     /* recoverable */ !!this.oauthParams,
                 );
+            } else if (isTimedOut(err)) {
+                this.showTimedOut();
             } else {
                 // Req 8.5: backend 4xx/5xx — render error inline on the
                 // tenant-selection view; csrfToken stays unchanged (P6).
-                this.errorMessage = extractErrorMessage(err) ?? 'Login failed. Please try again.';
+                this.errorMessage = extractErrorMessage(err, 'Login failed. Please try again.');
                 // viewKind stays as 'tenant-selection'.
             }
         }
@@ -826,6 +818,11 @@ export class AuthorizeComponent implements OnInit, OnDestroy {
         this.viewKind = 'error';
         this.errorMessage = message;
         this.errorRecoverable = recoverable;
+    }
+
+    private showTimedOut(): void {
+        this.errorTitle = 'This sign-in has timed out';
+        this.showError('It was open for too long. Start over to log in.', /* recoverable */ true);
     }
 
     /**

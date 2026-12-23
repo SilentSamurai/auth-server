@@ -34,7 +34,7 @@ import {Component, EventEmitter, HostBinding, Input, Output} from '@angular/core
                 <i class="fa fa-exclamation-triangle"></i>
             </div>
 
-            <h4 class="mb-3">Authorization error</h4>
+            <h4 class="mb-3">{{ title }}</h4>
 
             <p class="text-muted mb-4" data-error-message>{{ message }}</p>
 
@@ -77,6 +77,8 @@ export class ErrorViewComponent {
      * this branch is the one active view (Property 4).
      */
     @HostBinding('attr.data-view') readonly dataView = 'error';
+
+    @Input() title = 'Authorization error';
 
     /**
      * Human-readable error string. Chosen by the parent from the design

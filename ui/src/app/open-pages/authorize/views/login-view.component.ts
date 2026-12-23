@@ -1,4 +1,4 @@
-import {Component, EventEmitter, Input, Output} from '@angular/core';
+import {Component, ElementRef, EventEmitter, Input, OnChanges, Output, SimpleChanges, ViewChild} from '@angular/core';
 import {FormBuilder, FormGroup, Validators} from '@angular/forms';
 
 /**
@@ -71,6 +71,7 @@ import {FormBuilder, FormGroup, Validators} from '@angular/forms';
                     <label for="password">Password</label>
                     <div class="input-group">
                         <input
+                            #passwordInput
                             id="password"
                             [type]="passwordVisible ? 'text' : 'password'"
                             class="form-control"
@@ -194,7 +195,7 @@ import {FormBuilder, FormGroup, Validators} from '@angular/forms';
         }
     `],
 })
-export class LoginViewComponent {
+export class LoginViewComponent implements OnChanges {
     /**
      * The OAuth `client_id` being authorized, displayed to the user so they
      * know which application they are signing in to (Requirement 8.2).
@@ -231,11 +232,24 @@ export class LoginViewComponent {
     /** Toggles plain-text vs masked password rendering. Local UI state only. */
     passwordVisible = false;
 
+    @ViewChild('passwordInput') private passwordInput!: ElementRef<HTMLInputElement>;
+
     constructor(fb: FormBuilder) {
         this.form = fb.group({
             email: ['', [Validators.required, Validators.email]],
             password: ['', [Validators.required, Validators.minLength(6)]],
         });
+    }
+
+    /** After a failed login the password is what the user will type again. */
+    ngOnChanges(changes: SimpleChanges): void {
+        if (changes['inflight']?.previousValue && !this.inflight) {
+            // The field is still disabled until the view has been updated
+            setTimeout(() => {
+                this.passwordInput?.nativeElement.focus();
+                this.passwordInput?.nativeElement.select();
+            });
+        }
     }
 
     /**
