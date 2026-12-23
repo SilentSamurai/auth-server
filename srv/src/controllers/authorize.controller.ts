@@ -77,7 +77,12 @@ export class AuthorizeController {
                 );
             }
 
-            if (query.from_logout === 'true' || validated.prompt === 'login') {
+            // OIDC Core 1.0 §3.1.2.1: max_age=0 is equivalent to prompt=login
+            const asksForLogin = validated.prompt === 'login' || Number(validated.maxAge) === 0;
+            const session = await this.sessionHelper.resolveSession(req, asksForLogin ? undefined : validated.maxAge);
+            const needsLogin = this.flowIdCookieService.needsFreshLogin(req, res, validated, asksForLogin, session);
+
+            if (query.from_logout === 'true') {
                 const flowId = this.flowIdCookieService.mintIfAbsent(req, res);
                 return this.sessionHelper.redirectToAuthorizeUI(res, query, validated, 'login', flowId);
             }
@@ -92,9 +97,7 @@ export class AuthorizeController {
                 );
             }
 
-            const session = await this.sessionHelper.resolveSession(req, validated.maxAge);
-
-            if (!session) {
+            if (!session || needsLogin) {
                 if (validated.prompt === 'none') {
                     return this.sessionHelper.redirectWithError(
                         res, validated.redirectUri, 'login_required', 'No valid session', validated.state,
@@ -196,6 +199,7 @@ export class AuthorizeController {
                     const flowId = this.flowIdCookieService.mintIfAbsent(req, res);
                     return this.sessionHelper.redirectToAuthorizeUI(res, query, validated, 'tenant-selection', flowId);
                 }
+                this.flowIdCookieService.freshLoginUsed(req, res, validated);
                 return this.sessionHelper.issueCodeAndRedirect(res, session, client, query, validated);
             }
             const flowId = this.flowIdCookieService.mintIfAbsent(req, res);
