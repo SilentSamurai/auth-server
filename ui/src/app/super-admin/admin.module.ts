@@ -1,17 +1,8 @@
 import {CUSTOM_ELEMENTS_SCHEMA, NgModule} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
-import {TableModule} from 'primeng/table';
-import {MultiSelectModule} from 'primeng/multiselect';
-import {ChipModule} from 'primeng/chip';
-import {MenuModule} from 'primeng/menu';
-import {PanelMenuModule} from 'primeng/panelmenu';
-import {InputTextModule} from 'primeng/inputtext';
-import {MessagesModule} from 'primeng/messages';
 import {ToastModule} from 'primeng/toast';
-import {ConfirmDialogModule} from 'primeng/confirmdialog';
-import {SkeletonModule} from 'primeng/skeleton';
-import {NgbCollapseModule, NgbDropdownModule, NgbNavModule} from '@ng-bootstrap/ng-bootstrap';
+import {NgbCollapseModule, NgbDropdownModule} from '@ng-bootstrap/ng-bootstrap';
 import {AbilityModule} from '@casl/angular';
 import {ConfirmationService, MessageService} from 'primeng/api';
 
@@ -137,19 +128,9 @@ import {KY01AComponent} from './keys/KY01A.component';
         FormsModule,
         ReactiveFormsModule,
         NgbCollapseModule,
-        NgbNavModule,
         NgbDropdownModule,
-        TableModule,
-        MultiSelectModule,
-        ChipModule,
-        MenuModule,
-        PanelMenuModule,
-        InputTextModule,
-        MessagesModule,
         ToastModule,
-        ConfirmDialogModule,
         AbilityModule,
-        SkeletonModule,
     ],
     // This module is lazy-loaded, so these are instances of its own, apart from the root
     // ones the user section and the app shell use. Admin toasts therefore need the admin

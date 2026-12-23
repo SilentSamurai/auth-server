@@ -14,14 +14,11 @@ import {CenteredCardComponent} from './component/centered-card/centered-card.com
 
 import {authInterceptorProviders} from './_helpers/auth.interceptor';
 import {httpErrorInterceptorProviders} from './_helpers/http-error.interceptor';
-import {NgbCollapseModule, NgbDropdown, NgbModule,} from '@ng-bootstrap/ng-bootstrap';
-import {TableModule} from 'primeng/table';
 import {BrowserAnimationsModule} from '@angular/platform-browser/animations';
 import {ToastModule} from 'primeng/toast';
 import {ConfirmationService, MessageService} from 'primeng/api';
 import {RouterModule} from '@angular/router';
 import {SecureModule} from './secure/secure.module';
-import {CardModule} from 'primeng/card';
 import {ComponentModule} from './component/component.module';
 import {ConfirmDialogModule} from 'primeng/confirmdialog';
 import {HttpErrorComponent} from './error-pages/HttpError.component';
@@ -71,14 +68,10 @@ import {LoadingViewComponent} from './open-pages/authorize/views/loading-view.co
         AppRoutingModule,
         FormsModule,
         HttpClientModule,
-        NgbModule,
-        NgbCollapseModule,
-        TableModule,
         SecureModule,
         BrowserAnimationsModule,
         ReactiveFormsModule,
         ToastModule,
-        CardModule,
         ComponentModule,
         ConfirmDialogModule,
         AbilityModule,
@@ -87,7 +80,6 @@ import {LoadingViewComponent} from './open-pages/authorize/views/loading-view.co
     providers: [
         authInterceptorProviders,
         httpErrorInterceptorProviders,
-        NgbDropdown,
         MessageService,
         ConfirmationService,
         {provide: PureAbility, useValue: createMongoAbility()},
