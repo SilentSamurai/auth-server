@@ -1,4 +1,4 @@
-import {BadRequestException, Injectable, NotFoundException} from "@nestjs/common";
+import {BadRequestException, ConflictException, Injectable, NotFoundException} from "@nestjs/common";
 import {Environment} from "../config/environment.service";
 import {UsersService} from "./users.service";
 import {InjectRepository} from "@nestjs/typeorm";
@@ -42,6 +42,9 @@ export class GroupService {
             SubjectEnum.GROUP,
             {tenantId: tenant.id},
         );
+        if (await this.groupRepository.exists({where: {name, tenantId: tenant.id}})) {
+            throw new ConflictException(`A group named "${name}" already exists`);
+        }
         let group: Group = this.groupRepository.create({
             name: name,
             tenant: tenant,

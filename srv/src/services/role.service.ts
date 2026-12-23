@@ -1,4 +1,4 @@
-import {BadRequestException, Injectable, NotFoundException} from "@nestjs/common";
+import {BadRequestException, ConflictException, Injectable, NotFoundException} from "@nestjs/common";
 import {Environment} from "../config/environment.service";
 import {InjectRepository} from "@nestjs/typeorm";
 import {Repository} from "typeorm";
@@ -37,6 +37,7 @@ export class RoleService {
             Action.Create,
             SubjectEnum.ROLE,
         );
+        await this.assertNameIsUsable(name, tenant.id);
 
         const role = this.roleRepository.create({
             name,
@@ -45,6 +46,22 @@ export class RoleService {
             description: null,
         });
         return this.roleRepository.save(role);
+    }
+
+    /**
+     * Role names are part of the role addresses (/role/:name). Browsers resolve "." and ".." there as folder steps,
+     * so a role with such a name could not be addressed, and a request meant for it would reach something else.
+     */
+    private async assertNameIsUsable(name: string, tenantId: string): Promise<void> {
+        if (!name.trim()) {
+            throw new BadRequestException("Role name is required");
+        }
+        if (name === "." || name === "..") {
+            throw new BadRequestException(`"${name}" can't be used as a role name`);
+        }
+        if (await this.roleRepository.exists({where: {name, tenant: {id: tenantId}}})) {
+            throw new ConflictException(`A role named "${name}" already exists`);
+        }
     }
 
     async updateRole(
@@ -62,10 +79,15 @@ export class RoleService {
             {id: role.tenant.id},
         );
 
-        if (newDescription) {
+        if (newDescription !== undefined && newDescription !== null) {
             role.description = newDescription;
         }
-        if (name) {
+        if (name && name !== role.name) {
+            if (!role.removable) {
+                // Permissions depend on these names
+                throw new BadRequestException(`The built-in role ${role.name} can't be renamed`);
+            }
+            await this.assertNameIsUsable(name, role.tenant.id);
             role.name = name;
         }
         if (typeof appId !== 'undefined') {
