@@ -63,4 +63,37 @@ describe('Login', () => {
         cy.wait('@oauthToken').its('response.statusCode').should('be.oneOf', [200, 201]);
         cy.url().should('include', '/home');
     });
+
+    it('should redirect to /home after using the Login button on the sign-in page', () => {
+        cy.visit(`/login?client_id=${Cypress.env('shireTenantAdminClientId')}`);
+        cy.get('#username', {timeout: 15000}).should('be.visible');
+
+        // The button keeps the query params, including redirect_uri=.../oauth/callback
+        cy.intercept('GET', '**/api/oauth/authorize*').as('secondAuthorize');
+        cy.contains('nav a', 'Login').click();
+        cy.wait('@secondAuthorize');
+
+        cy.intercept('POST', '**/api/oauth/token*').as('oauthToken');
+        cy.get('#username', {timeout: 15000}).should('be.visible')
+            .type(Cypress.env('shireTenantAdminEmail'));
+        cy.get('#password').type(Cypress.env('shireTenantAdminPassword'));
+        cy.get('#login-btn').click();
+
+        cy.wait('@oauthToken').its('response.statusCode').should('be.oneOf', [200, 201]);
+        cy.location('pathname', {timeout: 15000}).should('eq', '/home');
+    });
+
+    it('should return to the page that asked for the login', () => {
+        cy.visit('/admin/UR01');
+        cy.get('#client_id', {timeout: 15000}).type(Cypress.env('superAdminClientId'));
+        cy.get('#continue-btn').click();
+
+        cy.get('#username', {timeout: 15000}).should('be.visible')
+            .type(Cypress.env('superAdminEmail'));
+        cy.get('#password').type(Cypress.env('superAdminPassword'));
+        cy.get('#login-btn').click();
+
+        cy.location('pathname', {timeout: 15000}).should('eq', '/admin/UR01');
+        cy.contains('Manage Users').should('be.visible');
+    });
 });
