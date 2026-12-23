@@ -40,6 +40,7 @@ import {SessionConfirmViewComponent} from './open-pages/authorize/views/session-
 import {TenantSelectionViewComponent} from './open-pages/authorize/views/tenant-selection-view.component';
 import {ErrorViewComponent} from './open-pages/authorize/views/error-view.component';
 import {LoadingViewComponent} from './open-pages/authorize/views/loading-view.component';
+import {ClientNameComponent} from './open-pages/client-name.component';
 
 @NgModule({
     schemas: [CUSTOM_ELEMENTS_SCHEMA],
@@ -64,6 +65,7 @@ import {LoadingViewComponent} from './open-pages/authorize/views/loading-view.co
         TenantSelectionViewComponent,
         ErrorViewComponent,
         LoadingViewComponent,
+        ClientNameComponent,
     ],
     imports: [
         BrowserModule,

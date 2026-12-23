@@ -141,6 +141,8 @@ export class OAuthCallbackComponent implements OnInit {
             const returnPath = window.sessionStorage.getItem(RETURN_PATH_KEY) || '/home';
             window.sessionStorage.removeItem(RETURN_PATH_KEY);
             window.sessionStorage.removeItem(CLIENT_ID_KEY);
+            // Not asked for again at the next login
+            this.sessionService.saveLoginClient(clientId);
 
             // 6. Scrub code/state from URL (RFC 9700 §6.3) before navigating.
             try {

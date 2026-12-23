@@ -1,10 +1,13 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, HostListener, OnInit} from '@angular/core';
 import {ActivatedRoute} from '@angular/router';
 import {FormBuilder, FormGroup, Validators} from '@angular/forms';
 import {MessageService} from 'primeng/api';
 import {NonceService} from '../_services/nonce.service';
 import {StateService} from '../_services/state.service';
 import {PKCEService} from '../_services/pkce.service';
+import {SessionService} from '../_services/session.service';
+import {ClientInfo, ClientInfoService} from './client-info.service';
+import {LoginNotice, loginNotice} from './login-notice';
 
 const RETURN_PATH_KEY = 'oauth-return-path';
 const CLIENT_ID_KEY = 'oauth-client-id';
@@ -14,7 +17,8 @@ const CLIENT_ID_KEY = 'oauth-client-id';
  *
  * This page is a thin OAuth 2.0 client bootstrapper — it does NOT collect
  * credentials. Its job is:
- *   1. Obtain a `client_id` (from ?client_id= or via a single-field form).
+ *   1. Obtain a `client_id` (from ?client_id=, the last login in this tab, or a single-field
+ *      form). It goes on by itself only with ?client_id= and nothing to tell the user.
  *   2. Generate OAuth state + OIDC nonce + PKCE (S256) code_verifier/challenge.
  *   3. Persist them in sessionStorage so /oauth/callback can validate.
  *   4. Full-page-navigate to /api/oauth/authorize.
@@ -47,53 +51,84 @@ const CLIENT_ID_KEY = 'oauth-client-id';
                 <div class="mt-2">Redirecting to sign in…</div>
             </div>
 
-            <form
-                (ngSubmit)="loginForm.valid && onContinue()"
-                *ngIf="!loading"
-                [formGroup]="loginForm"
-                class="mt-3"
-                novalidate
-            >
-                <div class="form-group">
-                    <label for="client_id">Client Id</label>
-                    <input
-                        class="form-control"
-                        formControlName="client_id"
-                        id="client_id"
-                        placeholder="Enter Client ID"
-                        type="text"
-                    />
-                </div>
-                <div
-                    *ngIf="loginForm.get('client_id')?.invalid && (loginForm.get('client_id')?.touched || loginForm.get('client_id')?.dirty)"
-                    class="alert alert-danger mt-2"
-                    role="alert">
-                    Client Id is required.
+            <ng-container *ngIf="!loading">
+                <h1 class="h4 text-center mt-3">Log in</h1>
+
+                <div *ngIf="notice" class="alert alert-{{ notice.tone }} mt-3"
+                     [attr.role]="notice.tone === 'success' ? 'status' : 'alert'" data-notice>
+                    <strong>{{ notice.title }}</strong>
+                    <div>{{ notice.text }}</div>
                 </div>
 
-                <div class="form-group d-grid gap-2 py-3">
-                    <button
-                        [disabled]="loginForm.get('client_id')?.invalid"
-                        class="btn btn-primary btn-block btn-lg"
-                        id="continue-btn"
-                        type="submit"
-                    >
-                        Continue
-                    </button>
+                <div *ngIf="client && !enterClientId" class="mt-3">
+                    <app-client-name [client]="client"></app-client-name>
+
+                    <div *ngIf="client.login_here" class="d-grid gap-2 py-3">
+                        <button (click)="startAuthorize(client.client_id)"
+                                class="btn btn-primary btn-lg" id="login-again-btn" type="button">
+                            Log in
+                        </button>
+                        <button (click)="enterClientId = true" class="btn btn-link" type="button">
+                            Use another client ID
+                        </button>
+                    </div>
+                    <div *ngIf="!client.login_here" class="text-center py-3" data-login-in-app>
+                        <p>Go back to {{ client.name }} and log in there.</p>
+                        <a *ngIf="client.app_url" [href]="client.app_url" class="btn btn-primary btn-lg">
+                            Open {{ client.name }}
+                        </a>
+                    </div>
                 </div>
-            </form>
 
-            <div *ngIf="!loading" class="d-flex justify-content-between">
-                <a class="mt-1" routerLink="/forgot-password">
-                    Forgot Password
-                </a>
+                <form
+                    (ngSubmit)="loginForm.valid && onContinue()"
+                    *ngIf="!client || enterClientId"
+                    [formGroup]="loginForm"
+                    class="mt-3"
+                    novalidate
+                >
+                    <div class="form-group">
+                        <label for="client_id">Client Id</label>
+                        <input
+                            aria-describedby="client_id-error"
+                            autocomplete="off"
+                            class="form-control"
+                            formControlName="client_id"
+                            id="client_id"
+                            placeholder="Enter Client ID"
+                            type="text"
+                        />
+                    </div>
+                    <div
+                        *ngIf="loginForm.get('client_id')?.invalid && (loginForm.get('client_id')?.touched || loginForm.get('client_id')?.dirty)"
+                        class="alert alert-danger mt-2"
+                        id="client_id-error"
+                        role="alert">
+                        Client Id is required.
+                    </div>
 
-                <a class="mt-1" [routerLink]="['/signup']"
-                   [queryParams]="{ client_id: (client_id || loginForm.get('client_id')?.value) }"
-                   [queryParamsHandling]="'merge'">
-                    Sign Up
-                </a>
-            </div>
+                    <div class="form-group d-grid gap-2 py-3">
+                        <button
+                            [disabled]="loginForm.get('client_id')?.invalid"
+                            class="btn btn-primary btn-block btn-lg"
+                            id="continue-btn"
+                            type="submit"
+                        >
+                            Continue
+                        </button>
+                    </div>
+                </form>
+
+                <div class="d-flex justify-content-between">
+                    <a class="mt-1" [routerLink]="['/forgot-password']" [queryParams]="linkParams">
+                        Forgot Password
+                    </a>
+
+                    <a class="mt-1" [routerLink]="['/signup']" [queryParams]="linkParams">
+                        Sign Up
+                    </a>
+                </div>
+            </ng-container>
         </app-centered-card>
     `,
     styles: [`
@@ -174,6 +209,10 @@ export class LoginComponent implements OnInit {
     loginForm: FormGroup;
     loading = true;
     client_id: string = '';
+    notice: LoginNotice | null = null;
+    /** The app to log in to, once the server has confirmed it */
+    client: ClientInfo | null = null;
+    enterClientId = false;
 
     private readonly CODE_CHALLENGE_METHOD = 'S256';
 
@@ -184,6 +223,8 @@ export class LoginComponent implements OnInit {
         private nonceService: NonceService,
         private stateService: StateService,
         private pkceService: PKCEService,
+        private sessionService: SessionService,
+        private clientInfoService: ClientInfoService,
     ) {
         this.loginForm = this.fb.group({
             client_id: ['', Validators.required],
@@ -193,53 +234,42 @@ export class LoginComponent implements OnInit {
     async ngOnInit(): Promise<void> {
         const params = this.route.snapshot.queryParamMap;
 
-        // Post-verification banners
-        if (params.has('verified')) {
-            const verified = params.get('verified') === 'true';
-            this.messageService.add(verified
-                ? {
-                    severity: 'success',
-                    summary: 'Email Verified',
-                    detail: 'Your email has been verified successfully. You can now login.',
-                }
-                : {
-                    severity: 'error',
-                    summary: 'Verification Failed',
-                    detail: 'Email verification failed. Please try again or contact support.',
-                });
-        }
-
-        // Preserve any OAuth error bounced back from a previous /oauth/callback attempt
-        // (e.g. state_required) so the user sees why they ended up here again.
-        const oauthError = params.get('error');
-        if (oauthError && !params.has('verified')) {
-            const description = params.get('error_description') || '';
-            this.messageService.add({
-                severity: 'warn',
-                summary: 'Sign-in interrupted',
-                detail: `${oauthError}${description ? ': ' + description : ''}`,
-                life: 6000,
-            });
-        }
+        this.notice = loginNotice(params);
 
         // Carry the originally requested path through the OAuth round trip. Only a path of
-        // this app counts: the navbar's Login link keeps the query params of /authorize,
-        // where redirect_uri is the OAuth callback URL and not a page to return to.
+        // this app counts.
         const returnPath = params.get('redirect_uri');
         if (returnPath?.startsWith('/') && !returnPath.startsWith('//')) {
             window.sessionStorage.setItem(RETURN_PATH_KEY, returnPath);
         }
 
-        const clientId = params.get('client_id') || '';
-        if (clientId) {
-            // We already have a client_id → skip the form entirely and go straight
-            // to the authorization endpoint.
+        const clientId = params.get('client_id');
+        this.loginForm.patchValue({client_id: clientId});
+        if (clientId && !this.notice) {
+            // Nothing to ask and nothing to tell: go straight to the authorization endpoint
             await this.startAuthorize(clientId);
             return;
         }
 
-        // No client_id yet — render the single-field form so the user can supply one.
+        // After sign-out, for example, the client of the last login is the likely one, but the
+        // user may want another: let them decide
+        const likelyClient = clientId || this.sessionService.getLoginClient();
+        this.client = likelyClient ? await this.clientInfoService.find(likelyClient) : null;
         this.loading = false;
+    }
+
+    /** For the links to the other open pages. */
+    get linkParams(): { client_id: string } | null {
+        const clientId = (this.enterClientId ? null : this.client?.client_id) || this.loginForm.get('client_id')?.value;
+        return clientId ? {client_id: clientId} : null;
+    }
+
+    /** Browser Back can bring this page back as it was left, on its way to the login. */
+    @HostListener('window:pageshow', ['$event'])
+    onPageShow(event: PageTransitionEvent): void {
+        if (event.persisted) {
+            this.loading = false;
+        }
     }
 
     async onContinue(): Promise<void> {
@@ -248,8 +278,6 @@ export class LoginComponent implements OnInit {
             this.loginForm.get('client_id')?.markAsTouched();
             return;
         }
-        this.client_id = clientId;
-        this.loading = true;
         await this.startAuthorize(clientId);
     }
 
@@ -258,7 +286,9 @@ export class LoginComponent implements OnInit {
      * All per-request secrets are stored in sessionStorage (tab-scoped) so that
      * /oauth/callback can validate state/nonce and complete the PKCE exchange.
      */
-    private async startAuthorize(clientId: string): Promise<void> {
+    async startAuthorize(clientId: string): Promise<void> {
+        this.client_id = clientId;
+        this.loading = true;
         try {
             // Fresh PKCE verifier for this flow (prevents verifier reuse across attempts).
             this.pkceService.clearCodeVerifier();
