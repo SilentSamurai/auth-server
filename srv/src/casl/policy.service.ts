@@ -74,7 +74,7 @@ export class PolicyService {
             where: {
                 id: id,
             },
-            relations: ["role"],
+            relations: ["role", "tenant"],
         });
         if (auth == undefined) {
             throw new NotFoundException("Policy Not Found");
@@ -83,7 +83,7 @@ export class PolicyService {
         permission.isAuthorized(
             Action.Read,
             SubjectEnum.POLICY,
-            {roleId: auth.role.id},
+            {tenantId: auth.tenant.id},
         );
 
         return auth;
@@ -104,7 +104,7 @@ export class PolicyService {
         permission.isAuthorized(
             Action.Update,
             SubjectEnum.POLICY,
-            {roleId: auth.role.id},
+            {tenantId: auth.tenant.id},
         );
 
         if (body.effect) {
@@ -129,9 +129,9 @@ export class PolicyService {
     ): Promise<any> {
         const auth = await this.findById(permission, id);
         permission.isAuthorized(
-            Action.Update,
+            Action.Delete,
             SubjectEnum.POLICY,
-            {roleId: auth.role.id},
+            {tenantId: auth.tenant.id},
         );
         return await this.authorizationRepository.delete(id);
     }
