@@ -18,7 +18,6 @@ import {BrowserAnimationsModule} from '@angular/platform-browser/animations';
 import {ToastModule} from 'primeng/toast';
 import {ConfirmationService, MessageService} from 'primeng/api';
 import {RouterModule} from '@angular/router';
-import {SecureModule} from './secure/secure.module';
 import {ComponentModule} from './component/component.module';
 import {ConfirmDialogModule} from 'primeng/confirmdialog';
 import {HttpErrorComponent} from './error-pages/HttpError.component';
@@ -68,7 +67,6 @@ import {LoadingViewComponent} from './open-pages/authorize/views/loading-view.co
         AppRoutingModule,
         FormsModule,
         HttpClientModule,
-        SecureModule,
         BrowserAnimationsModule,
         ReactiveFormsModule,
         ToastModule,

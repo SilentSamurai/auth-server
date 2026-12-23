@@ -1,5 +1,4 @@
 import {CUSTOM_ELEMENTS_SCHEMA, NgModule} from '@angular/core';
-import {RouterModule} from '@angular/router';
 import {CommonModule} from '@angular/common';
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
 import {HomeComponent} from './home.component';
@@ -9,8 +8,8 @@ import {TN02Component} from './tenants/TN02.component';
 import {AddMemberComponent} from './tenants/dialogs/add-member.component';
 import {AddRoleComponent} from './tenants/dialogs/add-role.component';
 import {ComponentModule} from '../component/component.module';
+import {SecureRoutingModule} from './secure-routing.module';
 import {ConfirmDialogModule} from 'primeng/confirmdialog';
-import {ConfirmationService, MessageService} from 'primeng/api';
 import {RL02Component} from './roles/RL02.component';
 import {TNRL01Component} from './tenants/TNRL01.component';
 import {AbilityModule} from '@casl/angular';
@@ -55,7 +54,7 @@ import {UpdateGroupComponent} from './group/dialogs/update-group.component';
         UpdateGroupComponent,
     ],
     imports: [
-        RouterModule,
+        SecureRoutingModule,
         CommonModule,
         FormsModule,
         NgbCollapseModule,
@@ -65,8 +64,9 @@ import {UpdateGroupComponent} from './group/dialogs/update-group.component';
         ReactiveFormsModule,
         AbilityModule,
     ],
-    providers: [ConfirmationService, MessageService],
-    exports: [SecureNavBarComponent],
+    // No MessageService or primeng ConfirmationService here: this module is lazy-loaded and would
+    // get instances of its own, while its toasts and confirmations are shown by the app shell
+    // (app.component.html), which listens to the root ones.
 })
 export class SecureModule {
 }
