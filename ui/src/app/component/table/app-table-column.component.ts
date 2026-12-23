@@ -1,4 +1,4 @@
-import {Component, Input, OnInit, TemplateRef, ViewChild} from '@angular/core';
+import {booleanAttribute, Component, Input, OnInit, TemplateRef, ViewChild} from '@angular/core';
 import {Util} from '../util/utils';
 
 @Component({
@@ -18,11 +18,19 @@ export class TableColumnComponent implements OnInit {
     @Input() isId: string | boolean = false;
     @Input() isTemplateProvided: boolean = false;
     @Input() template?: TemplateRef<any>;
-    @Input() sortable: boolean = true;
+    /** false for a column whose name the data source can't sort by, such as a computed one */
+    @Input({transform: booleanAttribute}) sortable: boolean = true;
+    /** false leaves the column out of the CSV export */
+    @Input({transform: booleanAttribute}) exportable: boolean = true;
 
     @ViewChild('TBCLCH', {static: true}) templateRef!: TemplateRef<any>;
 
     constructor() {
+    }
+
+    /** The column with the buttons of each row */
+    get isActions(): boolean {
+        return this.isTemplateProvided || this.name === 'actions';
     }
 
     async ngOnInit(): Promise<void> {

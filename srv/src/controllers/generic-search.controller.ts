@@ -25,7 +25,7 @@ import {SubjectEnum} from "../entity/subjectEnum";
 import {App} from "../entity/app.entity";
 import {Client} from "../entity/client.entity";
 import {AuthContext} from "../casl/auth-context";
-import {buildWhere, getRelations, SearchFilter} from "../util/search-filter.utils";
+import {buildOrder, buildWhere, getRelations, SearchFilter, SearchOrder} from "../util/search-filter.utils";
 import * as yup from "yup";
 import {ValidationPipe} from "../validation/validation.pipe";
 
@@ -48,7 +48,7 @@ class SearchQueryBody {
     where?: SearchFilter[];
     expand?: string[];
     select?: string[] | string | null;
-    orderBy?: any[];
+    orderBy?: SearchOrder[];
 }
 
 @Controller("api/search")
@@ -94,8 +94,13 @@ export class GenericSearchController {
         const repo = this.repos[entity];
         const pageNo = query.pageNo ?? 0;
         const pageSize = query.pageSize ?? 30;
-        const whereClause = buildWhere(entity, query.where ?? []);
+        const whereClause = buildWhere(entity, query.where ?? [], repo.metadata);
+        const order = buildOrder(entity, query.orderBy ?? [], repo.metadata);
         const relations = getRelations(entity, query.expand ?? []);
+        for (const [property, value] of Object.entries(order)) {
+            // TypeORM can order by a related entity only when it is loaded too
+            if (typeof value === "object") relations[property] = true;
+        }
 
         if (query.select === "count") {
             const count = await repo.count({where: whereClause});
@@ -107,6 +112,7 @@ export class GenericSearchController {
             take: pageSize,
             where: whereClause,
             relations,
+            order,
         });
 
         return {

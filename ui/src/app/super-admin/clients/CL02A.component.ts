@@ -7,11 +7,18 @@ import {ConfirmationService} from '../../component/dialogs/confirmation.service'
 import {ModalService} from '../../component/dialogs/modal.service';
 import {SecretDisplayAdminComponent} from './dialogs/secret-display-admin.component';
 import {EditClientAdminComponent} from './dialogs/edit-client-admin.component';
+import {errorMessage, loadErrorMessage} from '../error-message';
 
 @Component({
     selector: 'app-CL02A',
     template: `
-        <app-object-page [loading]="loading">
+        <admin-load-error
+            *ngIf="loadError"
+            [message]="loadError"
+            listLink="/admin/CL01"
+            listLabel="All clients"
+        ></admin-load-error>
+        <app-object-page *ngIf="!loadError" [loading]="loading">
             <app-op-title>
                 {{ client?.name }}
             </app-op-title>
@@ -129,6 +136,8 @@ import {EditClientAdminComponent} from './dialogs/edit-client-admin.component';
 })
 export class CL02AComponent implements OnInit {
     loading: boolean = false;
+    /** Why there is no client to show; empty when there is one */
+    loadError = '';
     client: Client | null = null;
     showDiscoveryDoc = false;
     discoveryLoading = false;
@@ -153,11 +162,7 @@ export class CL02AComponent implements OnInit {
             this.client = await this.clientService.getClient(clientId);
             this.authDefaultService.setTitle('CL02: ' + this.client.name);
         } catch (e) {
-            this.messageService.add({
-                severity: 'error',
-                summary: 'Error',
-                detail: 'Failed to load client details',
-            });
+            this.loadError = loadErrorMessage(e, 'Client');
         } finally {
             this.loading = false;
         }
@@ -176,7 +181,7 @@ export class CL02AComponent implements OnInit {
     async onRotateSecret() {
         if (!this.client) return;
         const rotated = await this.confirmationService.confirm({
-            message: `Are you sure you want to rotate the secret for <b>${this.client.name}</b>?`,
+            message: `Are you sure you want to rotate the secret of the client "${this.client.name}"?`,
             header: 'Confirmation',
             icon: 'pi pi-info-circle',
             accept: async () => {
@@ -192,7 +197,7 @@ export class CL02AComponent implements OnInit {
                     this.messageService.add({
                         severity: 'error',
                         summary: 'Error',
-                        detail: 'Failed to rotate client secret',
+                        detail: errorMessage(e, 'Failed to rotate client secret'),
                     });
                 }
                 return null;
@@ -200,7 +205,8 @@ export class CL02AComponent implements OnInit {
         });
         if (rotated) {
             await this.modalService.open(SecretDisplayAdminComponent, {
-                initData: {clientSecret: rotated.clientSecret}
+                initData: {clientSecret: rotated.clientSecret},
+                keyboard: false,
             });
         }
     }
@@ -208,7 +214,7 @@ export class CL02AComponent implements OnInit {
     async onDeleteClient() {
         if (!this.client) return;
         const deleted = await this.confirmationService.confirm({
-            message: `Are you sure you want to delete <b>${this.client.name}</b>?`,
+            message: `Are you sure you want to delete the client "${this.client.name}"?`,
             header: 'Confirmation',
             icon: 'pi pi-info-circle',
             accept: async () => {
@@ -224,7 +230,7 @@ export class CL02AComponent implements OnInit {
                     this.messageService.add({
                         severity: 'error',
                         summary: 'Error',
-                        detail: 'Client Deletion Failed',
+                        detail: errorMessage(e, 'Client Deletion Failed'),
                     });
                 }
                 return null;

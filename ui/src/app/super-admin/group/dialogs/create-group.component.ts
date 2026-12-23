@@ -1,9 +1,10 @@
-import {Component, EventEmitter, OnInit, Output} from '@angular/core';
+import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {MessageService} from 'primeng/api';
 import {GroupService} from '../../../_services/group.service';
 import {AdminTenantService} from '../../../_services/admin-tenant.service';
 import {DataSource} from '../../../component/model/DataSource';
+import {errorMessage} from '../../error-message';
 
 @Component({
     selector: 'app-create-group',
@@ -38,16 +39,16 @@ import {DataSource} from '../../../component/model/DataSource';
                         </div>
                     </div>
                     <div class="mb-3 form-group">
-                        <label class="form-label" for="create.group.domain"
+                        <label class="form-label" for="tenantId"
                         >Tenant</label
                         >
                         <app-value-help-input
                             [dataSource]="tenantsDM"
                             [(selection)]="form.tenantId"
-                            class=""
                             id="create.group.tenantId"
                             labelField="name"
                             name="tenantId"
+                            label="tenant"
                         >
                             <app-fb-col name="name" label="Name"></app-fb-col>
                             <app-fb-col
@@ -72,9 +73,13 @@ import {DataSource} from '../../../component/model/DataSource';
                 </form>
             </app-dialog-tab>
             <app-dialog-footer>
+                <div *ngIf="errorMessage" class="alert alert-danger w-100 mb-0" role="alert">
+                    {{ errorMessage }}
+                </div>
                 <button
                     class="btn btn-primary"
                     type="submit"
+                    [disabled]="submitting"
                     (click)="createGroupForm.onSubmit($event)"
                 >
                     Create
@@ -85,14 +90,19 @@ import {DataSource} from '../../../component/model/DataSource';
     styles: [''],
 })
 export class CreateGroupComponent implements OnInit {
+    /** The tenant to create the group in, when the page knows it */
+    @Input() tenant: any;
     @Output() passEntry: EventEmitter<any> = new EventEmitter();
+
+    submitting = false;
+    /** Why the last attempt was refused; shown in the dialog, which stays open */
+    errorMessage = '';
 
     form = {
         name: '',
         tenantId: [] as any[],
     };
     tenantsDM: DataSource<any>;
-    private tenants: any[] = [];
 
     constructor(
         private groupService: GroupService,
@@ -104,9 +114,19 @@ export class CreateGroupComponent implements OnInit {
     }
 
     ngOnInit(): void {
+        if (this.tenant) {
+            this.form.tenantId = [this.tenant];
+        }
     }
 
     async onSubmit() {
+        if (this.submitting) return;
+        if (this.form.tenantId.length === 0) {
+            this.errorMessage = 'Choose a tenant.';
+            return;
+        }
+        this.submitting = true;
+        this.errorMessage = '';
         try {
             const createdGroup = await this.groupService.createGroup(
                 this.form.name,
@@ -120,11 +140,9 @@ export class CreateGroupComponent implements OnInit {
             this.passEntry.emit(createdGroup);
             this.activeModal.close(createdGroup);
         } catch (e) {
-            this.messageService.add({
-                severity: 'error',
-                summary: 'Error',
-                detail: 'Group Creation Failed',
-            });
+            this.errorMessage = errorMessage(e, 'The group could not be created.');
+        } finally {
+            this.submitting = false;
         }
     }
 }

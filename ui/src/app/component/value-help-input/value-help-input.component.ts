@@ -1,5 +1,4 @@
 import {
-    AfterViewInit,
     Component,
     ContentChild,
     ContentChildren,
@@ -25,7 +24,7 @@ function parseBoolean(value: string): boolean {
 @Component({
     selector: 'app-value-help-input',
     template: `
-        <div class="col-3 input-group">
+        <div class="input-group">
             <div *ngIf="multi" class="form-control text-truncate">
                 <ng-container
                     *ngFor="let row of selection; index as i; first as isFirst"
@@ -50,6 +49,7 @@ function parseBoolean(value: string): boolean {
                 class="input-group-text btn btn-outline-secondary"
                 id="{{ name }}-vh-btn"
                 type="button"
+                [attr.aria-label]="'Choose ' + (label || name)"
             >
                 <i class="fa fa-clone"></i>
             </button>
@@ -63,11 +63,13 @@ function parseBoolean(value: string): boolean {
         `,
     ],
 })
-export class ValueHelpInputComponent implements OnInit, AfterViewInit {
+export class ValueHelpInputComponent implements OnInit {
     @Input({required: true}) dataSource!: DataSource<any>;
 
     @Input() required = false;
     @Input() name: string = '';
+    /** What is chosen, for screen readers; the name when not given */
+    @Input() label: string = '';
     @Input() multi: string | boolean = false;
     @Input() labelField!: string;
     @Input() placeholder: string = '';
@@ -96,10 +98,6 @@ export class ValueHelpInputComponent implements OnInit, AfterViewInit {
         if (typeof this.multi === 'string') {
             this.multi = parseBoolean(this.multi);
         }
-    }
-
-    ngAfterViewInit(): void {
-        console.log(this.columns?.length);
     }
 
     changeValue(value: ValueHelpResult) {
@@ -131,7 +129,6 @@ export class ValueHelpInputComponent implements OnInit, AfterViewInit {
         if (result.is_ok()) {
             const row = result.data!;
             this.changeValue(row);
-            console.log(row);
         }
     }
 

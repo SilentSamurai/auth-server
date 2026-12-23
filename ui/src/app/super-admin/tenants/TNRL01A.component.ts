@@ -5,11 +5,19 @@ import {MessageService} from 'primeng/api';
 import {AuthDefaultService} from '../../_services/auth.default.service';
 import {CloseType, ValueHelpResult} from '../../component/value-help/value-help.component';
 import {StaticSource} from '../../component/model/StaticSource';
+import {ConfirmationService} from '../../component/dialogs/confirmation.service';
+import {errorMessage, loadErrorMessage} from '../error-message';
 
 @Component({
     selector: 'app-TNRL01A',
     template: `
-        <app-object-page *ngIf="!loading">
+        <admin-load-error
+            *ngIf="loadError"
+            [message]="loadError"
+            listLink="/admin/TNRL01"
+            listLabel="Choose a tenant and a user"
+        ></admin-load-error>
+        <app-object-page *ngIf="!loadError" [loading]="loading">
             <app-op-title>
                 {{ user.email }}
             </app-op-title>
@@ -91,11 +99,10 @@ import {StaticSource} from '../../component/model/StaticSource';
                                 <td>{{ role.description }}</td>
                                 <td>
                                     <button
-                                        *ngIf="role.removable"
                                         (click)="onRemoveAssignment(role)"
                                         class="btn btn-sm"
                                         type="button"
-                                        aria-label="Remove role assignment"
+                                        [attr.aria-label]="'Remove role ' + role.name"
                                     >
                                         <i class="fa fa-solid fa-trash"></i>
                                     </button>
@@ -116,6 +123,8 @@ export class TNRL01AComponent implements OnInit {
     user: any = {};
     tenant: any = {};
     loading = true;
+    /** Why there is no member to show; empty when there is one */
+    loadError = '';
     rolesDataModel = new StaticSource<any>(['id']);
     tenantRolesDM = new StaticSource<any>(['id']);
 
@@ -125,6 +134,7 @@ export class TNRL01AComponent implements OnInit {
         private router: Router,
         private messageService: MessageService,
         private authDefaultService: AuthDefaultService,
+        private confirmationService: ConfirmationService,
     ) {
     }
 
@@ -145,19 +155,18 @@ export class TNRL01AComponent implements OnInit {
             const tenantRoles = await this.adminTenantService.getTenantRoles(this.tenantId);
             this.tenantRolesDM.setData(Array.isArray(tenantRoles) ? tenantRoles : []);
             await this.loadTable();
-            this.loading = false;
         } catch (exception: any) {
-            this.messageService.add({
-                severity: 'error',
-                summary: 'Failed',
-                detail: exception.error?.message || 'Operation failed',
-            });
+            this.loadError = exception?.status === 403
+                ? 'This user is not a member of the tenant'
+                : loadErrorMessage(exception, 'Member');
+        } finally {
+            this.loading = false;
         }
     }
 
     async loadTable() {
-        const memberRoles: any = await this.adminTenantService.getMemberRoles(this.tenantId, this.userId);
-        this.roles = Array.isArray(memberRoles) ? memberRoles : [];
+        const response: any = await this.adminTenantService.getMemberRoles(this.tenantId, this.userId);
+        this.roles = response.roles;
         this.rolesDataModel.setData(this.roles);
     }
 
@@ -178,28 +187,34 @@ export class TNRL01AComponent implements OnInit {
             this.messageService.add({
                 severity: 'error',
                 summary: 'Failed',
-                detail: err?.error?.message || 'Error assigning roles',
+                detail: errorMessage(err, 'Error assigning roles'),
             });
         }
     }
 
     async onRemoveAssignment(role: any) {
-        try {
-            // Remove the role by setting all roles minus this one
-            const remaining = this.roles.filter(r => r.id !== role.id).map(r => r.name);
-            await this.adminTenantService.setMemberRoles(this.tenantId, this.userId, remaining);
-            this.messageService.add({
-                severity: 'success',
-                summary: 'Removed',
-                detail: `${role.name} removed.`,
-            });
-            await this.loadTable();
-        } catch (err: any) {
-            this.messageService.add({
-                severity: 'error',
-                summary: 'Failed',
-                detail: err?.error?.message || 'Error removing role',
-            });
-        }
+        await this.confirmationService.confirm({
+            message: `Remove the role "${role.name}" from ${this.user.email} in ${this.tenant.name}?`,
+            accept: async () => {
+                try {
+                    // The API sets the member's whole list of roles: send the ones that stay
+                    const remaining = this.roles.filter(r => r.id !== role.id).map(r => r.name);
+                    await this.adminTenantService.setMemberRoles(this.tenantId, this.userId, remaining);
+                    this.messageService.add({
+                        severity: 'success',
+                        summary: 'Removed',
+                        detail: `${role.name} removed.`,
+                    });
+                    await this.loadTable();
+                } catch (err: any) {
+                    this.messageService.add({
+                        severity: 'error',
+                        summary: 'Failed',
+                        detail: errorMessage(err, 'Error removing role'),
+                    });
+                }
+                return null;
+            },
+        });
     }
 }

@@ -3,6 +3,7 @@ import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {lastValueFrom} from 'rxjs';
 import {AdminTenantService} from '../../../_services/admin-tenant.service';
 import {MessageService} from 'primeng/api';
+import {errorMessage} from '../../error-message';
 
 @Component({
     selector: 'app-create-tenant',
@@ -68,11 +69,15 @@ import {MessageService} from 'primeng/api';
                 </form>
             </app-dialog-tab>
             <app-dialog-footer>
+                <div *ngIf="errorMessage" class="alert alert-danger w-100 mb-0" role="alert">
+                    {{ errorMessage }}
+                </div>
                 <button
                     class="btn btn-primary"
                     (click)="createTenantForm.onSubmit($event)"
                     type="submit"
                     id="CREATE_TENANT_SUBMIT_BTN"
+                    [disabled]="submitting"
                 >
                     Create
                 </button>
@@ -83,6 +88,10 @@ import {MessageService} from 'primeng/api';
 })
 export class CreateTenantComponent implements OnInit {
     @Output() passEntry: EventEmitter<any> = new EventEmitter();
+
+    submitting = false;
+    /** Why the last attempt was refused; shown in the dialog, which stays open */
+    errorMessage = '';
 
     form = {
         name: '',
@@ -100,6 +109,9 @@ export class CreateTenantComponent implements OnInit {
     }
 
     async onSubmit() {
+        if (this.submitting) return;
+        this.submitting = true;
+        this.errorMessage = '';
         try {
             const createdTenant = await lastValueFrom(
                 this.adminTenantService.createTenant(
@@ -115,11 +127,9 @@ export class CreateTenantComponent implements OnInit {
             this.passEntry.emit(createdTenant);
             this.activeModal.close(createdTenant);
         } catch (e) {
-            this.messageService.add({
-                severity: 'error',
-                summary: 'Error',
-                detail: 'Tenant Creation Failed',
-            });
+            this.errorMessage = errorMessage(e, 'The tenant could not be created. The domain may already be in use.');
+        } finally {
+            this.submitting = false;
         }
     }
 }

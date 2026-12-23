@@ -114,8 +114,8 @@ describe('Switching a tenant\'s token signing algorithm', () => {
 
             it(`switches to ${algorithm} with the Rotate Key picker`, () => {
                 cy.adminLogin(SUPER_ADMIN_EMAIL, SUPER_ADMIN_PASSWORD);
-                cy.adminGoToTenantObjectPage(TENANT_DOMAIN);
                 cy.intercept('GET', '**/api/admin/tenant/*/keys').as('getKeys');
+                cy.adminGoToTenantObjectPage(TENANT_DOMAIN);
                 cy.get('#KEYS_SECTION_NAV').click();
                 cy.wait('@getKeys');
 
@@ -140,7 +140,7 @@ describe('Switching a tenant\'s token signing algorithm', () => {
                 // What the admin sees: two current keys, RS256 and the new algorithm
                 cy.get('ngb-modal-window').should('not.exist');
                 cy.get('app-table tbody tr').filter(':has(.badge.bg-success)').should('have.length', 2).then(($rows) => {
-                    const algorithms = [...$rows].map((row) => row.querySelectorAll('td')[3].textContent!.trim()).sort();
+                    const algorithms = [...$rows].map((row) => row.querySelectorAll('td')[2].textContent!.trim()).sort();
                     expect(algorithms).to.deep.equal(['RS256', algorithm].sort());
                 });
             });

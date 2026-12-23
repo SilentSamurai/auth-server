@@ -2,6 +2,7 @@ import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {MessageService} from 'primeng/api';
 import {AdminTenantService} from '../../../_services/admin-tenant.service';
+import {errorMessage} from '../../error-message';
 
 @Component({
     selector: 'app-update-tenant',
@@ -75,8 +76,12 @@ import {AdminTenantService} from '../../../_services/admin-tenant.service';
             </app-dialog-tab>
 
             <app-dialog-footer>
+                <div *ngIf="errorMessage" class="alert alert-danger w-100 mb-0" role="alert">
+                    {{ errorMessage }}
+                </div>
                 <button
                     id="UPDATE_TENANT_SAVE_BTN"
+                    [disabled]="submitting"
                     class="btn btn-primary"
                     type="submit"
                     (click)="updateTenantForm.onSubmit($event)"
@@ -91,6 +96,10 @@ import {AdminTenantService} from '../../../_services/admin-tenant.service';
 export class UpdateTenantComponent implements OnInit {
     @Input() tenant: any;
     @Output() passEntry: EventEmitter<any> = new EventEmitter();
+
+    submitting = false;
+    /** Why the last attempt was refused; shown in the dialog, which stays open */
+    errorMessage = '';
 
     subtitle: string = '';
 
@@ -117,6 +126,9 @@ export class UpdateTenantComponent implements OnInit {
     }
 
     async onSubmit() {
+        if (this.submitting) return;
+        this.submitting = true;
+        this.errorMessage = '';
         try {
             const body: { name?: string; allowSignUp?: boolean } = {};
             if (this.tenant.name !== this.form.name) {
@@ -145,12 +157,10 @@ export class UpdateTenantComponent implements OnInit {
             });
             this.passEntry.emit(editedTenant);
             this.activeModal.close(editedTenant);
-        } catch (e: any) {
-            this.messageService.add({
-                severity: 'error',
-                summary: 'Error',
-                detail: 'Tenant Update Failed: ' + e.message,
-            });
+        } catch (e) {
+            this.errorMessage = errorMessage(e, 'The tenant could not be updated.');
+        } finally {
+            this.submitting = false;
         }
     }
 }

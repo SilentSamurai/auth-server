@@ -1,6 +1,5 @@
 import {Component, OnInit, ViewChild} from '@angular/core';
 import {UserService} from '../../_services/user.service';
-import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {ActivatedRoute, Router} from '@angular/router';
 import {AdminTenantService} from '../../_services/admin-tenant.service';
 import {MessageService} from 'primeng/api';
@@ -10,6 +9,7 @@ import {RoleService} from '../../_services/role.service';
 import {ConfirmationService} from '../../component/dialogs/confirmation.service';
 import {DataSource} from '../../component/model/DataSource';
 import {Filter} from '../../component/model/Filters';
+import {errorMessage} from '../error-message';
 
 @Component({
     selector: 'app-RL01A',
@@ -27,7 +27,7 @@ import {Filter} from '../../component/model/Filters';
                     ></app-fb-col>
                     <app-fb-col
                         label="Tenant Domain"
-                        name="tenants/domain"
+                        name="tenant/domain"
                     ></app-fb-col>
                 </app-fb>
             </app-page-view-header>
@@ -35,7 +35,6 @@ import {Filter} from '../../component/model/Filters';
                 <app-table
                     [dataSource]="rolesDM"
                     title="Roles"
-                    multi="true"
                     scrollHeight="75vh"
                 >
                     <app-table-col
@@ -44,13 +43,13 @@ import {Filter} from '../../component/model/Filters';
                     ></app-table-col>
                     <app-table-col
                         label="Tenant Domain"
-                        name="tenants/domain"
+                        name="tenant/domain"
                     ></app-table-col>
                     <app-table-col
                         label="Tenant Name"
-                        name="tenants/name"
+                        name="tenant/name"
                     ></app-table-col>
-                    <app-table-col label="Action" name="action"></app-table-col>
+                    <app-table-col label="Action" name="actions"></app-table-col>
 
                     <ng-template #table_body let-role>
                         <td>
@@ -73,9 +72,13 @@ import {Filter} from '../../component/model/Filters';
                         </td>
                         <td>{{ role.tenant.name }}</td>
                         <td class="d-flex ">
-                            <button class="btn " aria-label="View role">
+                            <a
+                                class="btn"
+                                [routerLink]="['/admin/RL02/', role.tenant.id, role.id]"
+                                [attr.aria-label]="'View role ' + role.name"
+                            >
                                 <i class="fa fa-solid fa-eye"></i>
-                            </button>
+                            </a>
                             <button
                                 (click)="openDeleteModal(role)"
                                 class="btn "
@@ -109,7 +112,6 @@ export class RL01AComponent implements OnInit {
         private messageService: MessageService,
         private authDefaultService: AuthDefaultService,
         private confirmationService: ConfirmationService,
-        private modalService: NgbModal,
     ) {
         this.rolesDM = this.roleService.createDataModel();
     }
@@ -123,17 +125,29 @@ export class RL01AComponent implements OnInit {
     }
 
     async openDeleteModal(role: any) {
-        await this.confirmationService.confirm({
-            message: 'Are you sure you want to continue ?',
+        const deleted = await this.confirmationService.confirm({
+            message: `Are you sure you want to delete the role "${role.name}" of ${role.tenant.domain}?`,
             accept: async () => {
-                await this.adminTenantService.deleteRole(role.tenant.id, role.name);
-                this.messageService.add({
-                    severity: 'success',
-                    summary: 'Successful',
-                    detail: 'Group removed',
-                });
+                try {
+                    await this.adminTenantService.deleteRole(role.tenant.id, role.name);
+                    this.messageService.add({
+                        severity: 'success',
+                        summary: 'Successful',
+                        detail: 'Role deleted',
+                    });
+                    return true;
+                } catch (e) {
+                    this.messageService.add({
+                        severity: 'error',
+                        summary: 'Error',
+                        detail: errorMessage(e, 'Role deletion failed'),
+                    });
+                }
+                return null;
             },
         });
-        this.ngOnInit();
+        if (deleted) {
+            this.rolesDM.refresh();
+        }
     }
 }

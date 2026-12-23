@@ -1,14 +1,29 @@
-import {BadRequestException, Logger} from "@nestjs/common";
-import {Equal, ILike, In, IsNull, LessThan, LessThanOrEqual, MoreThan, MoreThanOrEqual, Not,} from "typeorm";
+import {BadRequestException} from "@nestjs/common";
+import {
+    And,
+    EntityMetadata,
+    Equal,
+    ILike,
+    In,
+    IsNull,
+    LessThan,
+    LessThanOrEqual,
+    MoreThan,
+    MoreThanOrEqual,
+    Not,
+} from "typeorm";
 import {FindOperator} from "typeorm/find-options/FindOperator";
-
-const logger = new Logger("SearchFilterUtils");
 
 export class SearchFilter {
     label: string;
     field: string;
     operator: string;
     value: any;
+}
+
+export class SearchOrder {
+    field: string;
+    order: "asc" | "desc";
 }
 
 enum FilterRule {
@@ -120,31 +135,84 @@ export function getRelations(entity: string, expand: string[]): Record<string, b
     return result;
 }
 
-export function buildWhere(entity: string, filters: SearchFilter[]): Record<string, any> {
-    if (!filters || filters.length === 0) return {};
+/** Columns a list can be sorted by. A column of a related entity is written "relation/column". */
+const SORTABLE_COLUMNS: Record<string, string[]> = {
+    Users: ["id", "name", "email", "createdAt"],
+    Tenants: ["id", "name", "domain", "allowSignUp", "signingAlgorithm", "createdAt"],
+    TenantMembers: ["tenantId", "userId"],
+    Roles: ["id", "name", "description", "removable", "createdAt", "tenant/name", "tenant/domain"],
+    Groups: ["id", "name", "tenantId", "createdAt", "tenant/name", "tenant/domain"],
+    Apps: ["id", "name", "description", "appUrl", "isPublic", "createdAt", "owner/name", "owner/domain"],
+    Clients: ["id", "name", "clientId", "alias", "isPublic", "grantTypes", "createdAt", "tenant/name", "tenant/domain"],
+};
 
+/** Secrets are never a search criterion: matching rows would reveal parts of them. */
+const UNSEARCHABLE_COLUMNS = new Set(["password", "clientSecrets"]);
+
+/** Splits "relation/column"; the relation is given by its property name. */
+function splitField(entity: string, field: string): { relation?: string; column: string } {
+    const names = field.split("/").filter(n => n.length > 0);
+    if (names.length === 1) {
+        return {column: names[0]};
+    }
+    const relations = RELATIONS[entity] || {};
+    if (names.length !== 2 || !relations.hasOwnProperty(names[0])) {
+        throw new BadRequestException(`Unknown field: ${field}`);
+    }
+    return {relation: relations[names[0]], column: names[1]};
+}
+
+/**
+ * The order of a page of rows: as asked, or the oldest first. The primary key always comes
+ * last, so that rows which are equal otherwise keep their place and no page repeats or skips
+ * one.
+ */
+export function buildOrder(entity: string, orderBy: SearchOrder[], metadata: EntityMetadata): Record<string, any> {
+    const order: Record<string, any> = {};
+
+    for (const item of orderBy) {
+        if (typeof item?.field !== "string" || !["asc", "desc"].includes(item.order)) {
+            throw new BadRequestException("orderBy needs a field and an order of asc or desc");
+        }
+        const {relation, column} = splitField(entity, item.field);
+        if (!SORTABLE_COLUMNS[entity]?.includes(relation ? `${relation}/${column}` : column)) {
+            throw new BadRequestException(`Cannot sort by field: ${item.field}`);
+        }
+        if (relation) {
+            order[relation] = {...order[relation], [column]: item.order};
+        } else {
+            order[column] = item.order;
+        }
+    }
+
+    if (orderBy.length === 0 && metadata.findColumnWithPropertyName("createdAt")) {
+        order.createdAt = "asc";
+    }
+    for (const {propertyName} of metadata.primaryColumns) {
+        order[propertyName] ??= "asc";
+    }
+    return order;
+}
+
+/** Every filter applies, also when several are about the same column. */
+export function buildWhere(entity: string, filters: SearchFilter[], metadata: EntityMetadata): Record<string, any> {
     const where: Record<string, any> = {};
 
     for (const filter of filters) {
-        if (filter.field.includes("/")) {
-            const names = filter.field.split("/").filter(n => n.length > 0);
-            if (names.length !== 2) {
-                logger.warn(`Invalid relation filter path: ${filter.field}`);
-                continue;
-            }
-            let [fkEntity, fkField] = names;
-            const relations = RELATIONS[entity] || {};
-            if (relations.hasOwnProperty(fkEntity)) {
-                fkEntity = relations[fkEntity];
-            }
-            // Merge into existing relation filter instead of overwriting
-            if (!where[fkEntity]) {
-                where[fkEntity] = {};
-            }
-            where[fkEntity][fkField] = getCondition(filter.operator, filter.value);
-        } else {
-            where[filter.field] = getCondition(filter.operator, filter.value);
+        if (typeof filter?.field !== "string") {
+            throw new BadRequestException("A filter needs a field");
         }
+        const {relation, column} = splitField(entity, filter.field);
+        const target = relation
+            ? metadata.findRelationWithPropertyPath(relation).inverseEntityMetadata
+            : metadata;
+        if (UNSEARCHABLE_COLUMNS.has(column) || !target.findColumnWithPropertyName(column)) {
+            throw new BadRequestException(`Unknown field: ${filter.field}`);
+        }
+
+        const conditions = relation ? (where[relation] ??= {}) : where;
+        const condition = getCondition(filter.operator, filter.value);
+        conditions[column] = conditions[column] ? And(conditions[column], condition) : condition;
     }
 
     return where;

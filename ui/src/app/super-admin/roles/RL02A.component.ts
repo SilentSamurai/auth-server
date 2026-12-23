@@ -9,11 +9,18 @@ import {Location} from '@angular/common';
 import {StaticSource} from '../../component/model/StaticSource';
 import {UpdateRoleModalComponent} from './update-role-modal.component';
 import {ModalService} from '../../component/dialogs/modal.service';
+import {errorMessage, loadErrorMessage} from '../error-message';
 
 @Component({
     selector: 'app-RL02A',
     template: `
-        <app-object-page [loading]="loading">
+        <admin-load-error
+            *ngIf="loadError"
+            [message]="loadError"
+            listLink="/admin/RL01"
+            listLabel="All roles"
+        ></admin-load-error>
+        <app-object-page *ngIf="!loadError" [loading]="loading">
             <app-op-title>
                 {{ role.name }}
             </app-op-title>
@@ -95,6 +102,8 @@ import {ModalService} from '../../component/dialogs/modal.service';
 })
 export class RL02AComponent implements OnInit {
     loading = false;
+    /** Why there is no role to show; empty when there is one */
+    loadError = '';
     tenantId = '';
     roleId = '';
     role: any = {};
@@ -128,6 +137,8 @@ export class RL02AComponent implements OnInit {
             this.usersDM.setData(Array.isArray(users) ? users : []);
 
             this.authDefaultService.setTitle('RL02: ' + this.role.name);
+        } catch (e) {
+            this.loadError = loadErrorMessage(e, 'Role');
         } finally {
             this.loading = false;
         }
@@ -147,7 +158,7 @@ export class RL02AComponent implements OnInit {
 
     async onDeleteRole() {
         await this.confirmationService.confirm({
-            message: `Are you sure you want to delete role "${this.role.name}"?`,
+            message: `Are you sure you want to delete the role "${this.role.name}" of ${this.tenantDomain}?`,
             accept: async () => {
                 try {
                     await this.adminTenantService.deleteRole(this.tenantId, this.role.name);
@@ -161,7 +172,7 @@ export class RL02AComponent implements OnInit {
                     this.messageService.add({
                         severity: 'error',
                         summary: 'Error',
-                        detail: 'Role deletion failed',
+                        detail: errorMessage(e, 'Role deletion failed'),
                     });
                 }
             },

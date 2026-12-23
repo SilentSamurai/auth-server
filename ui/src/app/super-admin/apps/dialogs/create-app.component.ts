@@ -1,6 +1,7 @@
 import {Component, OnInit} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {AppService} from '../../../_services/app.service';
+import {errorMessage} from '../../error-message';
 
 @Component({
     selector: 'app-create-app',
@@ -51,8 +52,12 @@ import {AppService} from '../../../_services/app.service';
             </app-dialog-tab>
 
             <app-dialog-footer>
-                <button type="button" class="btn btn-primary" (click)="onSubmit()">Create</button>
-                <button type="button" class="btn btn-secondary" (click)="activeModal.close()">Cancel</button>
+                <div *ngIf="errorMessage" class="alert alert-danger w-100 mb-0" role="alert">
+                    {{ errorMessage }}
+                </div>
+                <button type="button" class="btn btn-primary" (click)="onSubmit()" [disabled]="submitting">Create
+                </button>
+                <button type="button" class="btn btn-secondary" (click)="activeModal.dismiss()">Cancel</button>
             </app-dialog-footer>
         </app-standard-dialog>
     `
@@ -62,6 +67,10 @@ export class CreateAppComponent implements OnInit {
         onboardingEnabled: true
     };
     tenantId?: string = undefined;
+
+    submitting = false;
+    /** Why the last attempt was refused; shown in the dialog, which stays open */
+    errorMessage = '';
 
     constructor(
         public activeModal: NgbActiveModal,
@@ -73,11 +82,12 @@ export class CreateAppComponent implements OnInit {
     }
 
     async onSubmit() {
+        if (!this.tenantId || this.submitting) {
+            return;
+        }
+        this.submitting = true;
+        this.errorMessage = '';
         try {
-            if (!this.tenantId) {
-                return;
-            }
-
             await this.appService.createApp(
                 this.tenantId,
                 this.app.name,
@@ -88,9 +98,10 @@ export class CreateAppComponent implements OnInit {
                 this.app.onboardingCallbackUrl || undefined
             );
             this.activeModal.close(this.app);
-        } catch (error) {
-            console.error('Error creating app:', error);
-            this.activeModal.dismiss();
+        } catch (e) {
+            this.errorMessage = errorMessage(e, 'The app could not be created. The tenant may already have an app with this name.');
+        } finally {
+            this.submitting = false;
         }
     }
 }

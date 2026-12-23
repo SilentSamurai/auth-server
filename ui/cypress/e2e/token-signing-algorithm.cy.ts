@@ -80,8 +80,8 @@ describe('Token Signing Algorithm', () => {
 
         /** Open the tenant's Keys tab and yield the key list the UI loaded */
         function openKeysTab(): Cypress.Chainable<any[]> {
-            cy.adminGoToTenantObjectPage(TENANT_DOMAIN);
             cy.intercept('GET', '**/api/admin/tenant/*/keys', withoutConditionalHeaders).as('getKeys');
+            cy.adminGoToTenantObjectPage(TENANT_DOMAIN);
             cy.get('#KEYS_SECTION_NAV').click();
             cy.wait('@getKeys').its('response.statusCode').should('equal', 200);
             return cy.get('@getKeys').its('response.body.keys') as unknown as Cypress.Chainable<any[]>;

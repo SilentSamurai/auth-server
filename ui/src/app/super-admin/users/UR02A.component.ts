@@ -1,6 +1,5 @@
 import {Component, OnInit} from '@angular/core';
 import {ActivatedRoute} from '@angular/router';
-import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {EditUserModalComponent} from './dialogs/edit-user.modal.component';
 import {UserService} from '../../_services/user.service';
 import {ConfirmationService} from '../../component/dialogs/confirmation.service';
@@ -9,11 +8,19 @@ import {Location} from '@angular/common';
 import {AuthDefaultService} from '../../_services/auth.default.service';
 import {StaticSource} from "../../component/model/StaticSource";
 import {ChangePasswordModalComponent} from './dialogs/change-password.modal.component';
+import {ModalService} from '../../component/dialogs/modal.service';
+import {errorMessage, loadErrorMessage} from '../error-message';
 
 @Component({
     selector: 'app-UR02A',
     template: `
-        <app-object-page>
+        <admin-load-error
+            *ngIf="loadError"
+            [message]="loadError"
+            listLink="/admin/UR01"
+            listLabel="All users"
+        ></admin-load-error>
+        <app-object-page *ngIf="!loadError" [loading]="loading">
             <app-op-title>
                 {{ user.email }}
             </app-op-title>
@@ -91,6 +98,8 @@ import {ChangePasswordModalComponent} from './dialogs/change-password.modal.comp
                             <app-table-col
                                 label="Roles"
                                 name="roles"
+                                sortable="false"
+                                exportable="false"
                             ></app-table-col>
 
                             <ng-template let-tenant #table_body>
@@ -123,6 +132,9 @@ import {ChangePasswordModalComponent} from './dialogs/change-password.modal.comp
     styles: [],
 })
 export class UR02AComponent implements OnInit {
+    loading = true;
+    /** Why there is no user to show; empty when there is one */
+    loadError = '';
     userId: string = '';
     user: any = {
         name: '',
@@ -138,7 +150,7 @@ export class UR02AComponent implements OnInit {
         private messageService: MessageService,
         private _location: Location,
         private authDefaultService: AuthDefaultService,
-        private modalService: NgbModal,
+        private modalService: ModalService,
     ) {
     }
 
@@ -149,53 +161,64 @@ export class UR02AComponent implements OnInit {
 
     async loadData() {
         this.authDefaultService.setTitle('UR02: Manage User');
-        this.user = await this.userService.getUser(this.userId);
-        this.tenants = await this.userService.getUserTenants(this.userId);
-        this.tenantsDM.setData(this.tenants);
+        try {
+            const [user, tenants] = await Promise.all([
+                this.userService.getUser(this.userId),
+                this.userService.getUserTenants(this.userId),
+            ]);
+            this.user = user;
+            this.tenants = tenants;
+            this.tenantsDM.setData(this.tenants);
+            this.loadError = '';
+        } catch (e) {
+            this.loadError = loadErrorMessage(e, 'User');
+        } finally {
+            this.loading = false;
+        }
     }
 
-    openUpdateModal() {
-        const modalRef = this.modalService.open(EditUserModalComponent);
-        modalRef.componentInstance.user = this.user;
+    async openUpdateModal() {
+        const result = await this.modalService.open(EditUserModalComponent, {initData: {user: this.user}});
+        if (result.is_ok()) {
+            await this.loadData();
+        }
     }
 
-    openChangePasswordModal() {
-        const modalRef = this.modalService.open(ChangePasswordModalComponent);
-        modalRef.componentInstance.user = this.user;
+    async openChangePasswordModal() {
+        await this.modalService.open(ChangePasswordModalComponent, {initData: {user: this.user}});
     }
 
     async onDelete() {
-        const deletedUser = await this.confirmationService.confirm({
-            message: `Are you sure you want to delete ${this.user.email} ?`,
+        const deleted = await this.confirmationService.confirm({
+            message: `Are you sure you want to delete the user ${this.user.email}?`,
             header: 'Confirmation',
             icon: 'pi pi-info-circle',
             accept: async () => {
                 try {
-                    let deletedUser = await this.userService.deleteUser(
-                        this.user.id,
-                    );
+                    await this.userService.deleteUser(this.user.id);
                     this.messageService.add({
                         severity: 'success',
                         summary: 'Success',
                         detail: 'User Deleted',
                     });
-                    return deletedUser;
+                    return true;
                 } catch (e) {
                     this.messageService.add({
                         severity: 'error',
                         summary: 'Error',
-                        detail: 'User Deletion Failed',
+                        detail: errorMessage(e, 'User Deletion Failed'),
                     });
                 }
                 return null;
             },
         });
-        console.log(deletedUser);
-        this._location.back();
+        if (deleted) {
+            this._location.back();
+        }
     }
 
     async onVerifyUser() {
-        const confirmed = await this.confirmationService.confirm({
+        await this.confirmationService.confirm({
             message: `Are you sure you want to verify ${this.user.email}?`,
             header: 'Verify User',
             icon: 'pi pi-info-circle',
@@ -212,7 +235,7 @@ export class UR02AComponent implements OnInit {
                     this.messageService.add({
                         severity: 'error',
                         summary: 'Error',
-                        detail: 'User Verification Failed',
+                        detail: errorMessage(e, 'User Verification Failed'),
                     });
                 }
             },
@@ -242,7 +265,7 @@ export class UR02AComponent implements OnInit {
                     this.messageService.add({
                         severity: 'error',
                         summary: 'Error',
-                        detail: `Failed to ${action} user`,
+                        detail: errorMessage(e, `Failed to ${action} user`),
                     });
                 }
             },

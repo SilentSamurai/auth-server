@@ -9,6 +9,7 @@ import {MessageService} from 'primeng/api';
 import {CreateAppAdminComponent} from './dialogs/create-app-admin.component';
 import {UpdateAppComponent} from './dialogs/update-app.component';
 import {ModalService} from "../../component/dialogs/modal.service";
+import {errorMessage} from '../error-message';
 
 @Component({
     selector: 'app-AP01A',
@@ -20,7 +21,7 @@ import {ModalService} from "../../component/dialogs/modal.service";
                         <app-fb-col label="App Id" name="id"></app-fb-col>
                         <app-fb-col label="Name" name="name"></app-fb-col>
                         <app-fb-col label="App URL" name="appUrl"></app-fb-col>
-                        <app-fb-col label="Owner Tenant" name="owner.name"></app-fb-col>
+                        <app-fb-col label="Owner Tenant" name="owner/name"></app-fb-col>
                     </app-fb>
                     <div class="d-flex justify-content-between mt-2">
                         <div></div>
@@ -38,14 +39,13 @@ import {ModalService} from "../../component/dialogs/modal.service";
             <app-page-view-body>
                 <app-table
                     title="Applications List"
-                    multi="true"
                     scrollHeight="75vh"
                     [dataSource]="dataSource"
                 >
                     <app-table-col label="Name" name="name"></app-table-col>
                     <app-table-col label="Description" name="description"></app-table-col>
                     <app-table-col label="App URL" name="appUrl"></app-table-col>
-                    <app-table-col label="Owner Tenant" name="owner.name"></app-table-col>
+                    <app-table-col label="Owner Tenant" name="owner/name"></app-table-col>
                     <app-table-col label="Created At" name="createdAt"></app-table-col>
                     <app-table-col>
                         <th style="max-width: 100px">Actions</th>
@@ -100,7 +100,6 @@ export class AP01AComponent implements OnInit {
 
     async ngOnInit() {
         this.authDefaultService.setTitle('AP01: Manage Applications');
-        await this.refreshData();
     }
 
     async refreshData() {
@@ -112,10 +111,9 @@ export class AP01AComponent implements OnInit {
     }
 
     async openCreateModal() {
-        const result = await this.modalService.open(CreateAppAdminComponent, {initData: {}});
-        if (result.is_ok()) {
-            await this.refreshData();
-        }
+        await this.modalService.open(CreateAppAdminComponent, {initData: {}});
+        // Also when it was closed with the X: the dialog stays open after creating the app
+        await this.refreshData();
     }
 
     async openUpdateModal(app: any) {
@@ -131,7 +129,7 @@ export class AP01AComponent implements OnInit {
 
     async openDeleteModal(app: any) {
         const deletedApp = await this.confirmationService.confirm({
-            message: `Are you sure you want to delete <b>${app.name}</b>?`,
+            message: `Are you sure you want to delete the app "${app.name}" of ${app.owner?.name}?`,
             header: 'Confirmation',
             icon: 'pi pi-info-circle',
             accept: async () => {
@@ -147,7 +145,7 @@ export class AP01AComponent implements OnInit {
                     this.messageService.add({
                         severity: 'error',
                         summary: 'Error',
-                        detail: e?.error?.message || 'App Deletion Failed'
+                        detail: errorMessage(e, 'App Deletion Failed')
                     });
                 }
                 return null;

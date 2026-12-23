@@ -4,6 +4,7 @@ import {AuthDefaultService} from '../../_services/auth.default.service';
 import {MessageService} from 'primeng/api';
 import {StaticSource} from '../../component/model/StaticSource';
 import {Filter} from '../../component/model/Filters';
+import {Operators} from '../../component/model/Operator';
 import {FilterSelectOption} from '../../component/filter-bar/filter-select-field.component';
 
 @Component({
@@ -26,7 +27,6 @@ import {FilterSelectOption} from '../../component/filter-bar/filter-select-field
             <app-page-view-body>
                 <app-table
                     title="Keys Overview"
-                    multi="true"
                     scrollHeight="75vh"
                     [dataSource]="dataSource"
                 >
@@ -34,7 +34,7 @@ import {FilterSelectOption} from '../../component/filter-bar/filter-select-field
                     <app-table-col label="Version" name="keyVersion"></app-table-col>
                     <app-table-col label="Key ID" name="kid"></app-table-col>
                     <app-table-col label="Algorithm" name="algorithm"></app-table-col>
-                    <app-table-col label="Status" name="status"></app-table-col>
+                    <app-table-col label="Status" name="status" sortable="false"></app-table-col>
                     <app-table-col label="Created" name="createdAt"></app-table-col>
                     <app-table-col label="Superseded" name="supersededAt"></app-table-col>
                     <app-table-col label="Deactivated" name="deactivatedAt"></app-table-col>
@@ -91,33 +91,30 @@ export class KY01AComponent implements OnInit {
     }
 
     onFilter(event: Filter[]) {
-        const tenantFilter = event.find(f => f.field === 'tenant');
+        const tenantFilters = event.filter(f => f.field === 'tenant');
         const statusFilter = event.find(f => f.field === 'status');
-        const tenant = typeof tenantFilter?.value === 'string' ? tenantFilter.value : '';
         const status = typeof statusFilter?.value === 'string' ? statusFilter.value : 'all';
-        this.applyFilters(tenant, status);
+        this.applyFilters(tenantFilters, status);
     }
 
     private async loadKeys() {
         try {
             const result: any = await this.adminTenantService.getAllKeys();
             this.allKeys = Array.isArray(result.keys) ? result.keys : [];
-            this.applyFilters('', 'all');
+            this.applyFilters([], 'all');
         } catch (e) {
             this.messageService.add({severity: 'error', summary: 'Error', detail: 'Failed to load keys'});
         }
     }
 
-    private applyFilters(filterTenant: string, filterStatus: string) {
-        let keys = this.allKeys;
-
-        if (filterTenant.trim()) {
-            const term = filterTenant.trim().toLowerCase();
-            keys = keys.filter((k: any) =>
-                (k.tenant?.domain || '').toLowerCase().includes(term) ||
-                (k.tenant?.name || '').toLowerCase().includes(term)
-            );
-        }
+    private applyFilters(tenantFilters: Filter[], filterStatus: string) {
+        // A tenant is found by its domain or its name; "not equals" has to hold for both
+        let keys = this.allKeys.filter((k: any) => tenantFilters.every(filter => {
+            const names = [k.tenant?.domain ?? '', k.tenant?.name ?? ''];
+            return filter.operator === Operators.NEQ
+                ? names.every(name => filter.matches(name))
+                : names.some(name => filter.matches(name));
+        }));
 
         if (filterStatus !== 'all') {
             keys = keys.filter((k: any) => this.deriveStatus(k) === filterStatus);

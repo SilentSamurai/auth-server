@@ -32,11 +32,12 @@ export class StaticSource<T> extends BaseDataSource<T> {
         return {
             data: result,
             count: result.length,
+            totalCount: filteredData.length,
         };
     }
 
     queryCount(query: Query): Promise<number> {
-        return Promise.resolve(this.data.length);
+        return Promise.resolve(this.applyFilters(this.data, query.filters ?? []).length);
     }
 
     private applyFilters(data: T[], filters: Filter[]): T[] {

@@ -1,14 +1,14 @@
 import {Component, OnInit, ViewChild} from '@angular/core';
 import {UserService} from '../../_services/user.service';
-import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {CreateUserModalComponent} from './dialogs/create-user.modal.component';
-import {EditUserModalComponent} from './dialogs/edit-user.modal.component';
 import {AppTableComponent,} from '../../component/table/app-table.component';
 import {AuthDefaultService} from '../../_services/auth.default.service';
 import {ConfirmationService} from '../../component/dialogs/confirmation.service';
 import {MessageService} from 'primeng/api';
 import {DataSource} from "../../component/model/DataSource";
 import {Filter} from "../../component/model/Filters";
+import {ModalService} from '../../component/dialogs/modal.service';
+import {errorMessage} from '../error-message';
 
 @Component({
     selector: 'app-UR01A',
@@ -35,16 +35,15 @@ import {Filter} from "../../component/model/Filters";
                 <app-table
                     [dataSource]="usersDM"
                     title="Users"
-                    multi="true"
                     scrollHeight="65vh"
                 >
                     <app-table-col label="Name" name="name"></app-table-col>
                     <app-table-col label="Email" name="email"></app-table-col>
                     <app-table-col
-                        label="Create At"
+                        label="Created At"
                         name="createdAt"
                     ></app-table-col>
-                    <app-table-col label="Action" name="action"></app-table-col>
+                    <app-table-col label="Action" name="actions"></app-table-col>
 
                     <ng-template #table_body let-user>
                         <td>{{ user.name }} {{ user.surname }}</td>
@@ -57,14 +56,6 @@ import {Filter} from "../../component/model/Filters";
                         </td>
                         <td>{{ user.createdAt | date }}</td>
                         <td class="">
-                            <!--                            <button-->
-                            <!--                                (click)="openUpdateModal(user)"-->
-                            <!--                                class="btn btn-sm btn-primary me-2"-->
-                            <!--                                type="button"-->
-                            <!--                                data-test-id="edit"-->
-                            <!--                            >-->
-                            <!--                                <i class="fa fa-edit"></i>-->
-                            <!--                            </button>-->
                             <button
                                 (click)="openDeleteModal(user)"
                                 class="btn btn-sm btn-danger"
@@ -94,59 +85,49 @@ export class UR01AComponent implements OnInit {
         private authDefaultService: AuthDefaultService,
         private confirmationService: ConfirmationService,
         private messageService: MessageService,
-        private modalService: NgbModal,
+        private modalService: ModalService,
     ) {
         this.usersDM = this.userService.createDataModel();
     }
 
     async ngOnInit(): Promise<void> {
-        // this.users = await this.userService.queryUser({});
         this.authDefaultService.setTitle('UR01: Manage Users');
     }
 
     async openCreateModal() {
-        const modalRef = this.modalService.open(CreateUserModalComponent);
-        const user = await modalRef.result;
-        console.log(user);
-        this.ngOnInit();
-    }
-
-    async openUpdateModal(user: any) {
-        const modalRef = this.modalService.open(EditUserModalComponent);
-        modalRef.componentInstance.user = user;
-        const editedUser = await modalRef.result;
-        console.log(editedUser);
-        this.ngOnInit();
+        const result = await this.modalService.open(CreateUserModalComponent);
+        if (result.is_ok()) {
+            this.usersDM.refresh();
+        }
     }
 
     async openDeleteModal(user: any) {
-        const deletedUser = await this.confirmationService.confirm({
-            message: `Are you sure you want to delete ${user.email} ?`,
+        const deleted = await this.confirmationService.confirm({
+            message: `Are you sure you want to delete the user ${user.email}?`,
             header: 'Confirmation',
             icon: 'pi pi-info-circle',
             accept: async () => {
                 try {
-                    let deletedUser = await this.userService.deleteUser(
-                        user.id,
-                    );
+                    await this.userService.deleteUser(user.id);
                     this.messageService.add({
                         severity: 'success',
                         summary: 'Success',
                         detail: 'User Deleted',
                     });
-                    return deletedUser;
+                    return true;
                 } catch (e) {
                     this.messageService.add({
                         severity: 'error',
                         summary: 'Error',
-                        detail: 'User Deletion Failed',
+                        detail: errorMessage(e, 'User Deletion Failed'),
                     });
                 }
                 return null;
             },
         });
-        console.log(deletedUser);
-        this.ngOnInit();
+        if (deleted) {
+            this.usersDM.refresh();
+        }
     }
 
     onFilter(filters: Filter[]) {

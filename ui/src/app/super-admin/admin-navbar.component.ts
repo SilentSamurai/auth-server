@@ -2,7 +2,7 @@ import {Component, OnInit} from '@angular/core';
 import {Router} from '@angular/router';
 import {AuthDefaultService} from '../_services/auth.default.service';
 import {SessionService} from '../_services/session.service';
-import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
+import {ModalService} from '../component/dialogs/modal.service';
 import {ProfileComponent} from '../open-pages/profile.component';
 
 @Component({
@@ -68,19 +68,18 @@ import {ProfileComponent} from '../open-pages/profile.component';
 
                     <ul class="navbar-nav ms-auto">
                         <li class="nav-item dropdown" ngbDropdown>
-                            <a
+                            <button
+                                type="button"
                                 class="nav-link dropdown-toggle text-white"
                                 id="adminDropdownUser"
                                 ngbDropdownToggle
-                                role="button"
                             >
                                 <span class="me-2">{{ email }}</span>
-                            </a>
+                            </button>
                             <div
                                 class="dropdown-menu dropdown-menu-end"
                                 ngbDropdownMenu
                             >
-                                <a class="dropdown-item" href="#">Settings</a>
                                 <button
                                     class="dropdown-item"
                                     (click)="openProfileModal()"
@@ -108,6 +107,11 @@ import {ProfileComponent} from '../open-pages/profile.component';
     `,
     styles: [
         `
+            /* Above the sticky bar of the home page */
+            .dropdown-menu {
+                z-index: 1030;
+            }
+
             .navbar-toggler:focus {
                 box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.5);
             }
@@ -121,7 +125,7 @@ export class AdminNavBarComponent implements OnInit {
 
     constructor(
         private router: Router,
-        private modalService: NgbModal,
+        private modalService: ModalService,
         private authDefaultService: AuthDefaultService,
         private sessionService: SessionService,
     ) {
@@ -140,10 +144,8 @@ export class AdminNavBarComponent implements OnInit {
         this.authDefaultService.signOut('/admin');
     }
 
-    async openProfileModal() {
-        const modalRef = this.modalService.open(ProfileComponent);
-        const result = await modalRef.result;
-        console.log('returned result', result);
+    openProfileModal() {
+        this.modalService.open(ProfileComponent);
     }
 
     getTitle() {

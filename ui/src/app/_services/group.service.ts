@@ -4,6 +4,7 @@ import {lastValueFrom} from 'rxjs';
 import {SessionService} from './session.service';
 import {RestApiModel} from '../component/model/RestApiModel';
 import {DataSource} from "../component/model/DataSource";
+import {query} from "../component/model/Query";
 
 const API_URL = '/api';
 
@@ -133,6 +134,11 @@ export class GroupService {
     }
 
     createDataModel(initialData: any[]): DataSource<any> {
-        return new RestApiModel(this.http, `${API_URL}/search/Groups`, ['id']);
+        return new RestApiModel(
+            this.http,
+            `${API_URL}/search/Groups`,
+            ['id'],
+            query({expand: ['Tenants']}),
+        );
     }
 }

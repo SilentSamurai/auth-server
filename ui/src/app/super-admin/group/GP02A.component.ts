@@ -10,11 +10,18 @@ import {ConfirmationService} from '../../component/dialogs/confirmation.service'
 import {ModalService} from '../../component/dialogs/modal.service';
 import {StaticSource} from '../../component/model/StaticSource';
 import {CloseType, ValueHelpResult,} from '../../component/value-help/value-help.component';
+import {errorMessage, loadErrorMessage} from '../error-message';
 
 @Component({
     selector: 'app-GP02A',
     template: `
-        <app-object-page [loading]="loading">
+        <admin-load-error
+            *ngIf="loadError"
+            [message]="loadError"
+            listLink="/admin/GP01"
+            listLabel="All groups"
+        ></admin-load-error>
+        <app-object-page *ngIf="!loadError" [loading]="loading">
             <app-op-title>{{ group?.name }}</app-op-title>
             <app-op-subtitle>{{ group?.tenant?.name }}</app-op-subtitle>
             <app-op-actions>
@@ -93,7 +100,7 @@ import {CloseType, ValueHelpResult,} from '../../component/value-help/value-help
                         <app-table title="Users" [dataSource]="usersDM">
                             <app-table-col label="Name" name="name"></app-table-col>
                             <app-table-col label="Email" name="email"></app-table-col>
-                            <app-table-col label="Assignments" name="assignments"></app-table-col>
+                            <app-table-col label="Assignments" name="assignments" sortable="false" exportable="false"></app-table-col>
                             <app-table-col label="Actions" name="actions"></app-table-col>
                             <app-table-actions>
                                 <app-value-help-button
@@ -114,12 +121,12 @@ import {CloseType, ValueHelpResult,} from '../../component/value-help/value-help
                             <ng-template let-user #table_body>
                                 <td>{{ user.name }}</td>
                                 <td>
-                                    <a [routerLink]="['/admin/UR02', user.email]">
+                                    <a [routerLink]="['/admin/UR02', user.id]">
                                         {{ user.email }}
                                     </a>
                                 </td>
                                 <td>
-                                    <a [routerLink]="['/admin/TNRL01', group?.tenant?.id, user.email]">
+                                    <a [routerLink]="['/admin/TNRL01', group?.tenant?.id, user.id]">
                                         View Assignments
                                     </a>
                                 </td>
@@ -144,6 +151,8 @@ import {CloseType, ValueHelpResult,} from '../../component/value-help/value-help
 })
 export class GP02AComponent implements OnInit {
     loading = true;
+    /** Why there is no group to show; empty when there is one */
+    loadError = '';
     group: any;
     users: any[] = [];
     roles: any[] = [];
@@ -187,12 +196,16 @@ export class GP02AComponent implements OnInit {
             this.usersDM.setData(this.users);
             this.rolesDM.setData(this.roles);
 
-            const members = await this.adminTenantService.getMembers(this.group.tenant.id);
+            const [members, tenantRoles] = await Promise.all([
+                this.adminTenantService.getMembers(this.group.tenant.id),
+                this.adminTenantService.getTenantRoles(this.group.tenant.id),
+            ]);
             this.membersDM.setData(members);
-            const tenantRoles = await this.adminTenantService.getTenantRoles(this.group.tenant.id);
             this.tenantRolesDM.setData(tenantRoles);
 
             this.authDefaultService.setTitle('Group: ' + this.group.name);
+        } catch (e) {
+            this.loadError = loadErrorMessage(e, 'Group');
         } finally {
             this.loading = false;
         }
@@ -209,7 +222,7 @@ export class GP02AComponent implements OnInit {
 
     async onDeleteGroup() {
         const deleted = await this.confirmationService.confirm({
-            message: `Are you sure you want to delete group <b>${this.group.name}</b>?`,
+            message: `Are you sure you want to delete the group "${this.group.name}"?`,
             header: 'Confirmation',
             icon: 'pi pi-info-circle',
             accept: async () => {
@@ -218,7 +231,7 @@ export class GP02AComponent implements OnInit {
                     this.messageService.add({severity: 'success', summary: 'Success', detail: 'Group Deleted'});
                     return true;
                 } catch (e) {
-                    this.messageService.add({severity: 'error', summary: 'Error', detail: 'Group Deletion Failed'});
+                    this.messageService.add({severity: 'error', summary: 'Error', detail: errorMessage(e, 'Group Deletion Failed')});
                 }
                 return null;
             },
@@ -230,41 +243,59 @@ export class GP02AComponent implements OnInit {
 
     async onUserRemove(user: any) {
         await this.confirmationService.confirm({
-            message: `Remove <b>${user.email}</b> from this group?`,
+            message: `Remove ${user.email} from the group "${this.group.name}"?`,
             header: 'Confirmation',
             icon: 'pi pi-info-circle',
-            accept: async () => {
-                await this.groupService.removeUser(this.group_id, [user.email]);
-                this.messageService.add({severity: 'info', summary: 'Success', detail: 'User removed'});
-                await this.ngOnInit();
-            },
+            accept: () => this.change(
+                () => this.groupService.removeUser(this.group_id, [user.email]),
+                'User removed',
+            ),
         });
     }
 
     async onAddUsers(result: ValueHelpResult) {
         if (result.closeType === CloseType.Confirm && result.selection.length > 0) {
-            await this.groupService.addUser(this.group_id, result.selection.map((r) => r.email));
-            await this.ngOnInit();
+            await this.change(
+                () => this.groupService.addUser(this.group_id, result.selection.map((r) => r.email)),
+                'Users assigned',
+            );
         }
     }
 
     async onAddRoles(result: ValueHelpResult) {
         if (result.closeType === CloseType.Confirm && result.selection.length > 0) {
-            await this.groupService.addRoles(this.group_id, result.selection.map((r) => r.name));
-            await this.ngOnInit();
+            await this.change(
+                () => this.groupService.addRoles(this.group_id, result.selection.map((r) => r.name)),
+                'Roles assigned',
+            );
         }
     }
 
     async onRemoveRole(role: any) {
         await this.confirmationService.confirm({
-            message: `Remove role <b>${role.name}</b> from this group?`,
+            message: `Remove the role "${role.name}" from the group "${this.group.name}"?`,
             header: 'Confirmation',
             icon: 'pi pi-info-circle',
-            accept: async () => {
-                await this.groupService.removeRoles(this.group_id, [role.name]);
-                this.messageService.add({severity: 'info', summary: 'Success', detail: 'Role removed'});
-                await this.ngOnInit();
-            },
+            accept: () => this.change(
+                () => this.groupService.removeRoles(this.group_id, [role.name]),
+                'Role removed',
+            ),
         });
+    }
+
+    /** Makes a change to the group, says how it went and shows the group as it is now */
+    private async change(request: () => Promise<any>, done: string): Promise<null> {
+        try {
+            await request();
+            this.messageService.add({severity: 'success', summary: 'Success', detail: done});
+            await this.ngOnInit();
+        } catch (e) {
+            this.messageService.add({
+                severity: 'error',
+                summary: 'Error',
+                detail: errorMessage(e, 'The group could not be changed'),
+            });
+        }
+        return null;
     }
 }

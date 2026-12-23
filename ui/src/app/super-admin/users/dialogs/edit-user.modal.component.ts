@@ -2,6 +2,7 @@ import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
 import {UserService} from '../../../_services/user.service';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {MessageService} from 'primeng/api';
+import {errorMessage} from '../../error-message';
 
 @Component({
     selector: 'create-user-modal',
@@ -59,9 +60,13 @@ import {MessageService} from 'primeng/api';
                 </form>
             </app-dialog-tab>
             <app-dialog-footer>
+                <div *ngIf="errorMessage" class="alert alert-danger w-100 mb-0" role="alert">
+                    {{ errorMessage }}
+                </div>
                 <button
                     class="btn btn-primary"
                     type="submit"
+                    [disabled]="submitting"
                     (click)="editUserForm.onSubmit($event)"
                 >
                     Update
@@ -74,6 +79,10 @@ import {MessageService} from 'primeng/api';
 export class EditUserModalComponent implements OnInit {
     @Input() user: any;
     @Output() passEntry: EventEmitter<any> = new EventEmitter();
+    submitting = false;
+    /** Why the last attempt was refused; shown in the dialog, which stays open */
+    errorMessage = '';
+
     form: any;
 
     constructor(
@@ -88,10 +97,12 @@ export class EditUserModalComponent implements OnInit {
             name: this.user.name,
             email: this.user.email,
         };
-        console.log(this.user);
     }
 
     async onSubmit() {
+        if (this.submitting) return;
+        this.submitting = true;
+        this.errorMessage = '';
         try {
             let editedUser: any = await this.userService.editUser(
                 this.user.id,
@@ -105,13 +116,10 @@ export class EditUserModalComponent implements OnInit {
             });
             this.passEntry.emit(editedUser);
             this.activeModal.close(editedUser);
-        } catch (e: any) {
-            console.error(e);
-            this.messageService.add({
-                severity: 'error',
-                summary: 'Error',
-                detail: e.error?.message || 'User update failed',
-            });
+        } catch (e) {
+            this.errorMessage = errorMessage(e, 'The user could not be updated.');
+        } finally {
+            this.submitting = false;
         }
     }
 }

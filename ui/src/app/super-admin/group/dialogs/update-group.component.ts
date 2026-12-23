@@ -2,6 +2,7 @@ import {Component, EventEmitter, OnInit, Output} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {MessageService} from 'primeng/api';
 import {GroupService} from '../../../_services/group.service';
+import {errorMessage} from '../../error-message';
 
 @Component({
     selector: 'app-update-group',
@@ -15,7 +16,7 @@ import {GroupService} from '../../../_services/group.service';
                     novalidate
                 >
                     <div class="mb-3 form-group">
-                        <label class="form-label" for="create.group.name"
+                        <label class="form-label" for="update.group.name"
                         >Name</label
                         >
                         <input
@@ -38,9 +39,13 @@ import {GroupService} from '../../../_services/group.service';
                 </form>
             </app-dialog-tab>
             <app-dialog-footer>
+                <div *ngIf="errorMessage" class="alert alert-danger w-100 mb-0" role="alert">
+                    {{ errorMessage }}
+                </div>
                 <button
                     class="btn btn-primary"
                     type="submit"
+                    [disabled]="submitting"
                     (click)="updateGroupForm.onSubmit($event)"
                 >
                     Update
@@ -52,6 +57,10 @@ import {GroupService} from '../../../_services/group.service';
 })
 export class UpdateGroupComponent implements OnInit {
     @Output() passEntry: EventEmitter<any> = new EventEmitter();
+
+    submitting = false;
+    /** Why the last attempt was refused; shown in the dialog, which stays open */
+    errorMessage = '';
 
     form = {
         name: '',
@@ -69,6 +78,9 @@ export class UpdateGroupComponent implements OnInit {
     }
 
     async onSubmit() {
+        if (this.submitting) return;
+        this.submitting = true;
+        this.errorMessage = '';
         try {
             const updatedGroup = await this.groupService.updateGroup(
                 this.groupId,
@@ -82,12 +94,9 @@ export class UpdateGroupComponent implements OnInit {
             this.passEntry.emit(updatedGroup);
             this.activeModal.close(updatedGroup);
         } catch (e) {
-            console.error(e);
-            this.messageService.add({
-                severity: 'error',
-                summary: 'Error',
-                detail: 'Group Updation Failed',
-            });
+            this.errorMessage = errorMessage(e, 'The group could not be updated.');
+        } finally {
+            this.submitting = false;
         }
     }
 }

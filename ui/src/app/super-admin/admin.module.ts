@@ -13,6 +13,7 @@ import {AdminRoutingModule} from './admin-routing.module';
 import {AdminLayoutComponent} from './admin-layout.component';
 import {AdminNavBarComponent} from './admin-navbar.component';
 import {AdminHomeComponent} from './admin-home.component';
+import {AdminLoadErrorComponent} from './admin-load-error.component';
 
 // Tenants
 import {TN01AComponent} from './tenants/TN01A.component';
@@ -74,6 +75,7 @@ import {KY01AComponent} from './keys/KY01A.component';
         AdminLayoutComponent,
         AdminNavBarComponent,
         AdminHomeComponent,
+        AdminLoadErrorComponent,
         // Tenants
         TN01AComponent,
         TN02ASelectionComponent,
