@@ -14,6 +14,7 @@
         "test:watch": "ng test AuthServerUI --karma-config karma.conf.js --code-coverage=true",
         "update": "ng update @angular/core@17 @angular/cli@17",
         "release": "npm run build && npm run test",
+        "prestart:external-service": "cd ../external-user-app && npm install --no-audit --no-fund",
         "start:external-service": "cd ../external-user-app && node server.js",
         "start:backend": "cd ../srv && cross-env ENV=testing npm run start",
         "e2e:test": "start-server-and-test start:all \"http://localhost:4200|http://localhost:9001\" cypress:run:parallel",
