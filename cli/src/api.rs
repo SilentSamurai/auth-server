@@ -42,6 +42,7 @@ pub struct Api {
     pub domain: String,
     pub user_id: String,
     pub email: String,
+    pub stays_signed_in: bool,
 }
 
 impl Api {
@@ -52,6 +53,7 @@ impl Api {
             domain: tenant_domain(&session.issuer).to_owned(),
             user_id: session.user_id.clone(),
             email: session.email.clone(),
+            stays_signed_in: session.stays_signed_in,
             session: RefCell::new(session),
         })
     }

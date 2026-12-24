@@ -26,12 +26,12 @@ const PASSWORD = 'admin9000';
         (await app.getHttpServer().get(`/${domain}/.well-known/openid-configuration`)).body.issuer;
 
     /** What an admin does once in the UI, with the values that "auth-idp login" tells them. */
-    async function registerCli(domain: string): Promise<void> {
+    async function registerCli(domain: string, scopes = 'openid profile email offline_access'): Promise<void> {
         const {accessToken, jwt} = await tokens.fetchAccessTokenFlow(`admin@${domain}`, PASSWORD, domain);
         await new ClientEntityClient(app, accessToken).createClient(jwt.tenant.id, 'auth-idp', {
             alias: 'auth-idp',
             redirectUris: ['http://127.0.0.1/callback'],
-            allowedScopes: 'openid profile email',
+            allowedScopes: scopes,
             isPublic: true,
             requirePkce: true,
         });
@@ -58,6 +58,7 @@ const PASSWORD = 'admin9000';
             expect(code).toEqual('setup_needed');
             expect(message).toContain('http://127.0.0.1/callback');
             expect(message).toMatch(/Alias +auth-idp\n/);
+            expect(message).toMatch(/Allowed Scopes +openid profile email offline_access\n/);
         });
 
         it('refuses an address that is not the address of a tenant', async () => {
@@ -82,13 +83,27 @@ const PASSWORD = 'admin9000';
             expect(exitCode).toEqual(0);
             expect(stdout).toContain(`Signed in to ${TENANT} as ${ADMIN}. You are an admin of this tenant.`);
             expect(await cli.json('status')).toEqual({
-                tenant: TENANT, address, signedInAs: ADMIN, roles: expect.arrayContaining(['TENANT_ADMIN']),
+                tenant: TENANT, address, signedInAs: ADMIN, roles: expect.arrayContaining(['TENANT_ADMIN']), staysSignedIn: true,
             });
         });
 
         // Windows keeps other users out of the home folder instead
         (process.platform === 'win32' ? it.skip : it)('saves the sign-in where only the user can read it', () => {
             expect(statSync(cli.sessionsFile).mode & 0o777).toEqual(0o600);
+        });
+
+        it('stays signed in when the session in the browser ends', async () => {
+            const {accessToken, userId} = JSON.parse(readFileSync(cli.sessionsFile, 'utf8')).sessions[address];
+            const {id} = await cli.json('tenant', 'show');
+            const {body: sessions} = await app.getHttpServer().get(`/api/test-utils/sessions/user/${userId}/tenant/${id}`);
+            expect(sessions.length).toBeGreaterThan(0);
+            for (const {sid} of sessions) {
+                const signOut = await app.getHttpServer().post('/api/oauth/logout').send({sid}).set('Authorization', `Bearer ${accessToken}`);
+                expect(signOut.status).toEqual(200);
+            }
+
+            cli.endAccessTokens();
+            expect((await cli.run('member', 'list')).exitCode).toEqual(0);
         });
 
         it('ignores an answer that does not belong to the sign-in, and goes on waiting for the right one', async () => {
@@ -305,8 +320,10 @@ const PASSWORD = 'admin9000';
         const EDITOR = `${TENANT}.notes:editor`;
 
         beforeAll(async () => {
-            await registerCli(OTHER_TENANT);
-            await cli.login(otherAddress, OTHER_ADMIN);
+            // Registered without offline_access
+            await registerCli(OTHER_TENANT, 'openid profile email');
+            const {stdout} = await cli.login(otherAddress, OTHER_ADMIN);
+            expect(stdout).toContain('an admin adds the scope offline_access to the client');
         });
 
         it('works with the tenant that was signed in last, or with the one that is named', async () => {

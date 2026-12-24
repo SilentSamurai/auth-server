@@ -266,7 +266,7 @@ export class TokenIssuanceService {
             )
             : await this.authService.createUserAccessToken(user, tenant, grantedScopes, roleNames, GRANT_TYPES.REFRESH_TOKEN, audience, client.clientId);
 
-        const {authTime, sessionId} = await this.claimsService.resolveRefreshSession(record.sid);
+        const {authTime, sessionId} = await this.claimsService.resolveRefreshSession(record.sid, record.scope);
 
         const idToken = await this.idTokenService.generateIdToken({
             user: {id: user.id, email: user.email, name: user.name, verified: user.verified},

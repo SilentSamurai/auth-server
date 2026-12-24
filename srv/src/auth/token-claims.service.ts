@@ -4,6 +4,7 @@ import {ScopeResolverService} from "../casl/scope-resolver.service";
 import {TenantService} from "../services/tenant.service";
 import {PolicyResolutionService} from "../casl/policy-resolution.service";
 import {LoginSessionService} from "./login-session.service";
+import {hasOfflineAccess, OFFLINE_ACCESS_SCOPE} from "./offline-access";
 import {SecurityEventLogger} from "../security/security-event-logger.service";
 import {Client} from "../entity/client.entity";
 import {Role} from "../entity/role.entity";
@@ -68,9 +69,11 @@ export class TokenClaimsService {
         return {authTime: Math.floor(Date.now() / 1000), sessionId: randomUUID()};
     }
 
-    async resolveRefreshSession(sid: string | undefined): Promise<{ authTime: number; sessionId: string }> {
+    async resolveRefreshSession(sid: string | undefined, scope: string): Promise<{ authTime: number; sessionId: string }> {
         if (sid) {
-            const session = await this.loginSessionService.validateSession(sid);
+            const session = hasOfflineAccess(scope)
+                ? await this.loginSessionService.findSessionEvenIfEnded(sid)
+                : await this.loginSessionService.validateSession(sid);
             return {authTime: session.authTime, sessionId: session.sid};
         }
         return {authTime: Math.floor(Date.now() / 1000), sessionId: randomUUID()};
@@ -84,7 +87,7 @@ export class TokenClaimsService {
         if (grantType === GRANT_TYPES.CLIENT_CREDENTIALS) {
             return {eligible: false, reason: 'refresh_token_not_eligible'};
         }
-        if (grantedScopes.includes('offline_access')) {
+        if (grantedScopes.includes(OFFLINE_ACCESS_SCOPE)) {
             return {eligible: true, reason: 'offline_access_scope'};
         }
         if (client?.allowRefreshToken === true) {

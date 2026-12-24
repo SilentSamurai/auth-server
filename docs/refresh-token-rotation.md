@@ -108,6 +108,28 @@ maximum session lifetime regardless of activity. Once reached, the user must re-
 When a new token is issued via rotation, its `expires_at` is clamped to the family's `absolute_expires_at`, ensuring the
 sliding window never exceeds the absolute lifetime.
 
+| Setting                           | Default | Applies to                               |
+|-----------------------------------|---------|------------------------------------------|
+| `REFRESH_TOKEN_SLIDING_EXPIRY`    | `7d`    | Tokens without offline access            |
+| `REFRESH_TOKEN_ABSOLUTE_EXPIRY`   | `30d`   | Tokens without offline access            |
+| `OFFLINE_ACCESS_SLIDING_EXPIRY`   | `90d`   | Tokens with offline access               |
+| `OFFLINE_ACCESS_ABSOLUTE_EXPIRY`  | `365d`  | Tokens with offline access               |
+
+## Offline Access
+
+A refresh token normally depends on the [login session](login-sessions.md) it came from: when the user signs out in the
+browser, or the session runs out, it ends too.
+
+A client that needs access while the user is not there asks for the scope `offline_access` (OIDC Core 1.0 §11). The user
+always has to agree to it, whatever they agreed to before in this client. A refresh token with this scope
+
+- goes on after the login session has ended (OIDC Back-Channel Logout 1.0 §2.7),
+- lasts longer, see the table above,
+- ends when the user's password changes, because the user could not stop it otherwise (RFC 9700 §4.14.2).
+
+Everything else is the same: it is used once, it can be [revoked](token-revocation.md), and each renewal checks that the
+user is not locked and still has access.
+
 ## Error Responses
 
 All errors follow RFC 6749 Section 5.2 format.

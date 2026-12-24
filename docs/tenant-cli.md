@@ -29,16 +29,17 @@ cargo install --path cli
 An admin of the tenant registers `auth-idp` as a client. Sign in to the auth server, open **Tenant Overview → Clients →
 Create**, and fill in:
 
-| Field          | Value                       |
-|----------------|-----------------------------|
-| Name           | `auth-idp`                  |
-| Alias          | `auth-idp`                  |
-| Redirect URIs  | `http://127.0.0.1/callback` |
-| Allowed Scopes | `openid profile email`      |
-| Public Client  | on                          |
-| Require PKCE   | on                          |
+| Field          | Value                                 |
+|----------------|---------------------------------------|
+| Name           | `auth-idp`                            |
+| Alias          | `auth-idp`                            |
+| Redirect URIs  | `http://127.0.0.1/callback`           |
+| Allowed Scopes | `openid profile email offline_access` |
+| Public Client  | on                                    |
+| Require PKCE   | on                                    |
 
-Leave the rest as it is. `auth-idp login` shows the same list if the client is missing. To stop all use of `auth-idp`
+Leave the rest as it is. The scope `offline_access` keeps people signed in; without it they have to sign in again after a
+while. `auth-idp login` shows the same list if the client is missing. To stop all use of `auth-idp`
 in the tenant, delete the client.
 
 ---
@@ -52,9 +53,17 @@ auth-idp login https://auth.example.com/acme.example.com
 The address is the server followed by the tenant's domain. The browser opens, you sign in there and agree, and the
 command says that you are signed in. `auth-idp` never sees your password.
 
-The sign-in is saved in `~/.auth-idp/sessions.json`, which only you can read. Treat the file like a password. It ends
-after 15 days, after 7 days without use, when you sign out of the auth server in that browser, or with
-`auth-idp logout`. These are the defaults of the server.
+You stay signed in from then on, also after you sign out of the auth server in your browser. The sign-in ends
+
+- when you don't use it for 90 days,
+- a year after you signed in,
+- when your password changes, or you are removed from the tenant,
+- with `auth-idp logout`.
+
+The two periods are the defaults of the server.
+
+The sign-in is saved in `~/.auth-idp/sessions.json`, which only you can read. Treat the file like a password. If it could
+be in the wrong hands, change your password: that ends all sign-ins of this kind, on every computer.
 
 The browser has to run on the same computer. `--no-browser` prints the address instead of opening it.
 

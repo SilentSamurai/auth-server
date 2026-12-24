@@ -31,6 +31,7 @@ describe('Tenant CLI', () => {
         cy.get('#password').should('be.visible').type(PASSWORD);
         cy.get('#login-btn').click();
         cy.contains(`${NAME} is requesting access`).should('be.visible');
+        cy.contains('Maintain access when you are not present').should('be.visible');
         return cy.url().then((url) => new URL(new URL(url).searchParams.get('redirect_uri')!).origin);
     }
 
@@ -39,7 +40,7 @@ describe('Tenant CLI', () => {
             expect(exitCode).to.equal(1);
             // The values that the form gets below
             expect(output).to.match(/Redirect URIs +http:\/\/127\.0\.0\.1\/callback\n/);
-            expect(output).to.match(/Allowed Scopes +openid profile email\n/);
+            expect(output).to.match(/Allowed Scopes +openid profile email offline_access\n/);
             expect(output).to.match(/Public Client +on\n/);
             expect(output).to.match(/Require PKCE +on\n/);
         });
@@ -50,7 +51,7 @@ describe('Tenant CLI', () => {
         cy.get('#name').type(NAME);
         cy.get('#alias').type(ALIAS);
         cy.get('#redirectUris').type('http://127.0.0.1/callback');
-        cy.get('#allowedScopes').type('openid profile email');
+        cy.get('#allowedScopes').type('openid profile email offline_access');
         cy.get('#isPublic').check();
         cy.get('#requirePkce').check();
         cy.get('.modal-footer').contains('button', 'Create').click();
@@ -80,6 +81,14 @@ describe('Tenant CLI', () => {
             expect(exitCode).to.equal(0);
             expect(output).to.contain(`Signed in to ${DOMAIN} as ${EMAIL}. You are an admin of this tenant.`);
         });
+
+        // Signing out in the same browser leaves the command signed in
+        cy.visit(`/login?client_id=${DOMAIN}`);
+        cy.contains('Continue your login').should('be.visible');
+        cy.contains('button', 'Logout').click();
+        cy.get('#username').should('be.visible');
+        cy.task('authIdpEndAccessToken');
+        authIdp('status').its('exitCode').should('equal', 0);
 
         authIdp('role', 'create', ROLE, '--description', 'Made in a terminal').its('output').should('contain', `Created the role ${ROLE}.`);
         // cy.login clears only the cookies of the page it starts from, which is the one of the command

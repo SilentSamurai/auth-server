@@ -17,7 +17,9 @@ use crate::error::{Error, Result};
 use crate::http::{Answer, Body, secure_url, send};
 use crate::store::Session;
 
-const SCOPE: &str = "openid profile email";
+/// offline_access keeps the user signed in after their session in the browser has ended (OpenID Connect Core 1.0 §11).
+const OFFLINE_ACCESS: &str = "offline_access";
+const SCOPE: &str = "openid profile email offline_access";
 const SIGN_IN_TIMEOUT: Duration = Duration::from_secs(5 * 60);
 /// A token that ends within this time is renewed, so that it doesn't end on the way to the server.
 const EXPIRY_MARGIN_MS: u64 = 60_000;
@@ -92,6 +94,8 @@ pub fn sign_in(issuer: &str, client_id: &str, open_browser: bool) -> Result<Sess
         ("nonce", &nonce),
         ("code_challenge", &BASE64_URL_SAFE_NO_PAD.encode(Sha256::digest(&code_verifier))),
         ("code_challenge_method", "S256"),
+        // OpenID Connect Core 1.0 §11: offline access needs the user's consent each time
+        ("prompt", "consent"),
     ]);
     assert_accepted(&url, &redirect_uri, issuer, client_id)?;
 
@@ -213,6 +217,7 @@ fn redeem(
         user_id,
         email: user.body["email"].as_str().unwrap_or_default().to_owned(),
         access_token_expires_at: tokens.expires_at(),
+        stays_signed_in: tokens.has_offline_access(),
         access_token: tokens.access_token,
         refresh_token: tokens.refresh_token,
     })
@@ -241,9 +246,15 @@ struct Tokens {
     #[serde(default)]
     expires_in: u64,
     refresh_token: Option<String>,
+    scope: Option<String>,
 }
 
 impl Tokens {
+    fn has_offline_access(&self) -> bool {
+        // Without a scope, the server granted what was asked for
+        self.scope.as_deref().unwrap_or(SCOPE).split(' ').any(|scope| scope == OFFLINE_ACCESS)
+    }
+
     fn from(answer: &Answer) -> Option<Tokens> {
         Tokens::deserialize(&answer.body).ok().filter(|_| answer.status == 200)
     }

@@ -78,6 +78,8 @@ docker run -d \
 | `MAIL_PASSWORD`                 | SMTP password                                 | —                       |
 | `TOKEN_EXPIRATION_TIME`         | Access token lifetime                         | `1h`                    |
 | `REFRESH_TOKEN_EXPIRATION_TIME` | Refresh token lifetime                        | `7d`                    |
+| `OFFLINE_ACCESS_SLIDING_EXPIRY` | How long a sign-in with offline access (such as that of `auth-idp`) may go unused | `90d` |
+| `OFFLINE_ACCESS_ABSOLUTE_EXPIRY` | How long after signing in it ends at the latest | `365d` |
 | `TOKEN_INVITATION_EXPIRATION_TIME` | How long the link in the email to a new member works | `7d`             |
 | `TOKEN_SIGNING_ALGORITHM`       | Signing algorithm stored on new tenants: `RS256`, `ES256`, `Ed25519`, `ML-DSA-44`, `ML-DSA-65` or `ML-DSA-87`. Existing tenants keep theirs; change it per tenant on key rotation. ID tokens are `RS256` unless a client registers the tenant's algorithm; ML-DSA tokens are 4–7 KB, see [token size](docs/resource-server-verification.md#token-size) | `RS256` |
 | `JWKS_MAX_ACTIVE_KEYS_PER_TENANT` | Published keys kept per tenant and algorithm | `3`                     |

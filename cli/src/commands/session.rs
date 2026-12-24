@@ -111,12 +111,24 @@ fn login(tenant_address: &str, client_id: Option<String>, open_browser: bool) ->
     } else {
         "You are not an admin of this tenant, so the server will refuse most commands."
     };
-    let message = format!("Signed in to {} as {}. {can}", api.domain, api.email);
+    let mut message = format!("Signed in to {} as {}. {can}", api.domain, api.email);
+    if !api.stays_signed_in {
+        message += &format!(
+            "\nYou will have to sign in again after a while, and when you sign out in the browser. To stay signed in, an \
+             admin adds the scope offline_access to the client {client_id}. Then sign in again."
+        );
+    }
     Ok(Outcome::new(status(&api, &roles)).message(message))
 }
 
 fn status(api: &Api, roles: &[String]) -> serde_json::Value {
-    json!({ "tenant": api.domain, "address": api.issuer, "signedInAs": api.email, "roles": roles })
+    json!({
+        "tenant": api.domain,
+        "address": api.issuer,
+        "signedInAs": api.email,
+        "roles": roles,
+        "staysSignedIn": api.stays_signed_in,
+    })
 }
 
 fn own_roles(api: &Api) -> Result<Vec<String>> {

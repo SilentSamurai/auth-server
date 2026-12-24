@@ -112,6 +112,8 @@ POST /api/oauth/token
 Exchanges an authorization code for tokens per [RFC 6749 §4.1.3](https://datatracker.ietf.org/doc/html/rfc6749#section-4.1.3).
 This is the recommended grant type for all user-facing applications. PKCE is mandatory.
 
+The tokens get the scopes that the user agreed to in the authorization request. A `scope` in this request is ignored.
+
 **Request**
 
 ```json
