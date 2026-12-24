@@ -254,6 +254,8 @@ export class SeedService {
                 {name: "Policy Other Test Tenant", domain: "policy-other-test.local", signUp: false},
                 {name: "Admin Roles Test Tenant", domain: "admin-roles-test.local", signUp: false},
                 {name: "Admin Lists Test Tenant", domain: "admin-lists-test.local", signUp: false},
+                {name: "Tenant CLI Test Tenant", domain: "tenant-cli-test.local", signUp: false},
+                {name: "Tenant CLI Other Tenant", domain: "tenant-cli-other-test.local", signUp: false},
             ];
 
             for (const {name, domain, signUp, redirectUris} of dummyTenants) {

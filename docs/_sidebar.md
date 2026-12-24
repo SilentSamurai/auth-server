@@ -27,6 +27,9 @@
     * [App Management API](app-management-api.md)
     * [Tenant Bits API](tenant-bits-api.md)
 
+* **Command Line and AI Agents**
+    * [Tenant CLI](tenant-cli.md)
+
 * **Admin APIs**
     * [Admin Tenant API](admin-tenant-api.md)
     * [Admin User API](admin-user-api.md)

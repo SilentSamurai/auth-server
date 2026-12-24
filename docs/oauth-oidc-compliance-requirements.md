@@ -160,7 +160,7 @@ match, so a native app could only use a port that was registered in advance)
 
 What the standards say:
 
-- **RFC 8252 §7.3**: a native app, for example a command line, listens on a port that the system picks when it
+- **RFC 8252 §7.3**: a native app such as the [Tenant CLI](tenant-cli.md) listens on a port that the system picks when it
   starts. The server MUST allow any port for the redirect URI of a loopback IP address.
 - **RFC 9700 §2.1** asks for an exact comparison of redirect URIs, with this port as the only exception.
 - **RFC 8252 §8.3** advises against `localhost`: the name can lead to another interface than the loopback one.

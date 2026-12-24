@@ -5,6 +5,7 @@
 - `srv/` — NestJS backend (TypeScript, TypeORM, PostgreSQL/SQLite)
 - `ui/` — Angular 17 frontend (Karma unit tests, Cypress E2E)
 - `external-user-app/` — mock external app for integration testing
+- `cli/` — `auth-idp`, the command line for tenant admins (Rust; its tests run it against the server, in `srv/tests/cli`)
 - `compat-tests/` — OIDC conformance tests
 - `specs/` — feature plans and specs
 - `docs/` — docsify documentation site
@@ -30,6 +31,7 @@ Testing uses `srv/envs/.env.testing` with in-memory SQLite.
 | UI unit tests          | `cd ui && npm test` — Karma/ChromeHeadless                         |
 | UI E2E                 | `cd ui && npm run e2e:test` — Cypress, starts all services         |
 | Single Cypress spec    | `task cypress:spec -- cypress/e2e/some.cy.ts`                      |
+| Build the tenant CLI   | `cd cli && cargo build` — without it its tests are skipped         |
 | Build standalone image | `task docker:publish`                                              |
 | Kill ports 9001/4200   | `task kill:ports`                                                  |
 | Generate migration     | `cd srv && npm run generate-migration`                             |
