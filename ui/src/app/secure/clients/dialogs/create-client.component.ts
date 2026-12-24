@@ -9,9 +9,6 @@ import {serverMessage} from '../../server-message';
         <app-standard-dialog title="Create Client" subtitle="Register a new OAuth client for your tenant">
             <app-dialog-tab name="Client Details">
                 <form (ngSubmit)="onSubmit()">
-                    <div class="alert alert-danger" *ngIf="errorMessage">
-                        {{ errorMessage }}
-                    </div>
                     <div class="mb-3">
                         <label for="name" class="form-label">Name</label>
                         <input type="text" class="form-control" id="name" [(ngModel)]="name" name="name" required>
@@ -86,6 +83,9 @@ import {serverMessage} from '../../server-message';
             </app-dialog-tab>
 
             <app-dialog-footer>
+                <div *ngIf="errorMessage" class="alert alert-danger w-100 mb-0" role="alert">
+                    {{ errorMessage }}
+                </div>
                 <button type="button" class="btn btn-primary" (click)="onSubmit()" [disabled]="saving">Create</button>
                 <button type="button" class="btn btn-secondary" (click)="activeModal.dismiss()">Cancel</button>
             </app-dialog-footer>
