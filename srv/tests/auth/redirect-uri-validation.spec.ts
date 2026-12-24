@@ -194,6 +194,92 @@ describe('Authorization endpoint redirect URI validation', () => {
 });
 
 /**
+ * A native app listens on a port that the system picks, so the server must accept any port in the redirect URI of a
+ * loopback IP address (RFC 8252 §7.3). Everything else is still compared exactly (RFC 9700 §2.1).
+ */
+describe('Loopback redirect URIs of native apps', () => {
+    let app: SharedTestFixture;
+    let tokenFixture: TokenFixture;
+    let clientApi: ClientEntityClient;
+    let clientId: string;
+
+    const email = 'admin@auth.server.com';
+    const password = 'admin9000';
+    const verifier = 'loopback-redirect-uri-ABCDEFGHIJKLMNOPQRSTUVWX';
+
+    beforeAll(async () => {
+        app = new SharedTestFixture();
+        tokenFixture = new TokenFixture(app);
+        const {accessToken} = await tokenFixture.fetchAccessTokenFlow(email, password, 'auth.server.com');
+        clientApi = new ClientEntityClient(app, accessToken);
+        const tenant = await new TenantClient(app, accessToken).createTenant('loopback-redir', 'loopback-redir.com');
+        await new AdminTenantClient(app, accessToken).addMembers(tenant.id, [email]);
+        const {client} = await clientApi.createClient(tenant.id, 'Loopback Client', {
+            alias: generateAlias('Loopback Client'),
+            redirectUris: ['http://127.0.0.1/callback', 'http://[::1]:7000/callback', 'http://localhost:8000/callback'],
+            allowedScopes: 'openid profile email',
+            isPublic: true,
+        });
+        clientId = client.clientId;
+    });
+
+    afterAll(async () => {
+        await clientApi.deleteClient(clientId);
+        await app.close();
+    });
+
+    const authorize = (redirectUri: string) => app.getHttpServer()
+        .get('/api/oauth/authorize')
+        .query({response_type: 'code', client_id: clientId, redirect_uri: redirectUri, scope: 'openid', state: 'loopback-test'})
+        .redirects(0);
+
+    it.each([
+        'http://127.0.0.1/callback',
+        'http://127.0.0.1:51004/callback',
+        'http://[::1]/callback',
+        'http://[::1]:61023/callback',
+        'http://localhost:8000/callback',
+    ])('accepts %s', async (redirectUri) => {
+        const response = await authorize(redirectUri);
+        expect(response.status).toEqual(302);
+        expect(new URL(response.headers.location).searchParams.get('redirect_uri')).toEqual(redirectUri);
+    });
+
+    it.each([
+        ['another path', 'http://127.0.0.1:51004/other'],
+        ['an additional query', 'http://127.0.0.1:51004/callback?next=1'],
+        ['https', 'https://127.0.0.1:51004/callback'],
+        ['another loopback address', 'http://127.0.0.2:51004/callback'],
+        ['another port of localhost, which is a name', 'http://localhost:8001/callback'],
+        ['a host name that starts like the address', 'http://127.0.0.1.example.com/callback'],
+        ['the address as a user name', 'http://127.0.0.1:51004@example.com/callback'],
+    ])('refuses %s', async (_, redirectUri) => {
+        const response = await authorize(redirectUri);
+        expect(response.status).toEqual(400);
+        expect(response.body.error).toEqual('invalid_request');
+    });
+
+    it('binds the code to the port of the request', async () => {
+        const redirectUri = 'http://127.0.0.1:51004/callback';
+        const params = {
+            clientId, redirectUri, scope: 'openid', state: 'loopback-test', codeChallenge: verifier, codeChallengeMethod: 'plain',
+        };
+        const exchange = async (redirect_uri: string) => app.getHttpServer().post('/api/oauth/token').send({
+            grant_type: 'authorization_code',
+            code: await tokenFixture.fetchAuthCodeWithConsentFlow(email, password, params),
+            code_verifier: verifier,
+            client_id: clientId,
+            redirect_uri,
+        });
+
+        expect((await exchange(redirectUri)).status).toEqual(200);
+        const otherPort = await exchange('http://127.0.0.1:51005/callback');
+        expect(otherPort.status).toEqual(400);
+        expect(otherPort.body.error).toEqual('invalid_grant');
+    });
+});
+
+/**
  * Integration tests for redirect URI validation at the authorize endpoint
  * (previously tested at login endpoint — now redirect_uri is validated at authorize).
  *
