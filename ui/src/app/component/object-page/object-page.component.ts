@@ -1,4 +1,17 @@
-import {AfterViewInit, booleanAttribute, Component, ContentChildren, Input, OnDestroy, OnInit, QueryList,} from '@angular/core';
+import {
+    AfterViewInit,
+    booleanAttribute,
+    Component,
+    ContentChildren,
+    ElementRef,
+    Input,
+    OnChanges,
+    OnDestroy,
+    OnInit,
+    QueryList,
+    SimpleChanges,
+    ViewChild,
+} from '@angular/core';
 import {ConfirmationService, MessageService} from 'primeng/api';
 import {ActivatedRoute, Router} from '@angular/router';
 import {firstValueFrom, skip, Subscription} from 'rxjs';
@@ -46,6 +59,7 @@ import {ObjectPageTabComponent} from './object-page-tab.component';
                         <div class="row">
                             <div class="col">
                                 <ul
+                                    #tabBar
                                     class="nav flex-wrap flex-md-nowrap overflow-x-auto overflow-y-hidden"
                                 >
                                     <li class="nav-item" *ngFor="let tab of tabs">
@@ -69,7 +83,7 @@ import {ObjectPageTabComponent} from './object-page-tab.component';
                     </div>
                 </div>
 
-                <div class="container flex-fill content-area">
+                <div class="container flex-fill content-area" [class.fill-screen]="startsAtTab">
                     <ng-container *ngIf="singlePage">
                         <div *ngFor="let tab of tabs" id="{{ tab.name.toUpperCase() }}">
                             <ng-container [ngTemplateOutlet]="tab.template">
@@ -153,6 +167,12 @@ import {ObjectPageTabComponent} from './object-page-tab.component';
                     height: auto;
                 }
 
+                /* So a page with a short list can start at its tabs too */
+                .content-area.fill-screen {
+                    min-height: calc(100vh - 5rem);
+                    min-height: calc(100dvh - 5rem);
+                }
+
                 .nav-link {
                     padding-left: 0.5rem;
                     padding-right: 0.5rem;
@@ -163,7 +183,7 @@ import {ObjectPageTabComponent} from './object-page-tab.component';
     ],
     providers: [],
 })
-export class ObjectPageComponent implements OnInit, AfterViewInit, OnDestroy {
+export class ObjectPageComponent implements OnInit, OnChanges, AfterViewInit, OnDestroy {
 
     @Input({transform: booleanAttribute}) loading = false;
     @Input({transform: booleanAttribute}) singlePage = false;
@@ -171,7 +191,12 @@ export class ObjectPageComponent implements OnInit, AfterViewInit, OnDestroy {
     @ContentChildren(ObjectPageTabComponent, {descendants: true})
     tabs!: QueryList<ObjectPageTabComponent>;
 
+    @ViewChild('tabBar') tabBar?: ElementRef<HTMLElement>;
+
     currentTab: ObjectPageTabComponent | undefined;
+
+    /** Opened for one of its tabs, such as from the Members tile of the home page */
+    startsAtTab = false;
 
     private fragmentChanges?: Subscription;
 
@@ -184,6 +209,15 @@ export class ObjectPageComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     async ngOnInit() {
+        this.startsAtTab = !!this.actRoute.snapshot.fragment;
+    }
+
+    ngOnChanges(changes: SimpleChanges): void {
+        // The details above the tabs fill a phone's screen: start at the tab the user asked for
+        const loaded = changes['loading'] && !this.loading;
+        if (loaded && this.startsAtTab && window.matchMedia('(max-width: 767.98px)').matches) {
+            setTimeout(() => this.tabBar?.nativeElement.scrollIntoView());
+        }
     }
 
     async ngAfterViewInit(): Promise<void> {
