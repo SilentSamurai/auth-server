@@ -98,6 +98,22 @@ import {PermissionService} from '../../_services/permission.service';
                 color: var(--bs-secondary-color);
             }
 
+            /* The size of the grid it is in, instead of its own */
+            @media (max-width: 767.98px) {
+                .tile {
+                    width: 100% !important;
+                    height: 100% !important;
+                    min-height: 8rem;
+                    margin-bottom: 0;
+                    padding: 0.875rem;
+                }
+
+                .tile-title h3 {
+                    font-size: 1.1rem;
+                    overflow-wrap: anywhere;
+                }
+            }
+
             [data-bs-theme='dark'] .tile {
                 box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
             }

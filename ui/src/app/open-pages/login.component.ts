@@ -101,6 +101,9 @@ const CLIENT_ID_KEY = 'oauth-client-id';
                             class="form-control"
                             formControlName="client_id"
                             id="client_id"
+                            autocapitalize="none"
+                            autocorrect="off"
+                            spellcheck="false"
                             placeholder="Enter Client ID"
                             type="text"
                         />

@@ -11,7 +11,7 @@ import {PermissionService} from '../../_services/permission.service';
     template: `
         <div class="row row-cols-auto my-2">
             <ng-container *ngFor="let tile of tiles; index as i">
-                <div class="col py-1" *ngIf="tile.isAllowed()">
+                <div class="col py-1" [class.wide]="tile.size === 'lg'" *ngIf="tile.isAllowed()">
                     <ng-container *ngIf="tile.isCallbackThere">
                         <button
                             type="button"
@@ -50,6 +50,25 @@ import {PermissionService} from '../../_services/permission.service';
             .tile-link:focus-visible {
                 outline: 3px solid var(--bs-primary);
                 outline-offset: 2px;
+            }
+
+            /* Two tiles next to each other on a phone */
+            @media (max-width: 767.98px) {
+                .col {
+                    flex: 0 0 50%;
+                    width: 50%;
+                    padding: 0.375rem !important;
+                }
+
+                .col.wide {
+                    flex-basis: 100%;
+                    width: 100%;
+                }
+
+                .tile-link {
+                    width: 100%;
+                    height: 100%;
+                }
             }
         `,
     ],

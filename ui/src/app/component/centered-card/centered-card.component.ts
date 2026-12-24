@@ -64,6 +64,19 @@ import {Component, Input} from '@angular/core';
             border-radius: 50%;
         }
 
+        /* On a phone the form gets the space, so its button is on the screen */
+        @media (max-width: 767.98px) {
+            .card-container.card {
+                margin-top: 16px;
+                padding: 24px;
+            }
+
+            .profile-img-card {
+                width: 72px;
+                height: 72px;
+            }
+        }
+
         :host-context([data-bs-theme="dark"]) {
             .card {
                 background-color: var(--bs-dark, #212529);
