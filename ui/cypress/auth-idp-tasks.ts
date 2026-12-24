@@ -3,7 +3,7 @@
  * open in a terminal.
  */
 import {type ChildProcess, spawn} from 'node:child_process';
-import {existsSync, mkdtempSync, rmSync} from 'node:fs';
+import {existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 
@@ -61,6 +61,15 @@ export const authIdpTasks = {
             });
             done.then(({output}) => reject(new Error(`auth-idp login ended before it printed an address: ${output}`)), reject);
         });
+    },
+
+    /** Makes the saved access token look as if it had ended, as it does after an hour. The next command renews it. */
+    authIdpEndAccessToken(): null {
+        const file = join(home!, 'sessions.json');
+        const store = JSON.parse(readFileSync(file, 'utf8'));
+        for (const session of Object.values<any>(store.sessions)) session.accessTokenExpiresAt = 0;
+        writeFileSync(file, JSON.stringify(store));
+        return null;
     },
 
     /** How the login that authIdpLogin started ended. */

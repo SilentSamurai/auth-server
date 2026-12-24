@@ -12,6 +12,7 @@ import {GroupUser} from "../entity/group.users.entity";
 import {App} from "../entity/app.entity";
 import {Subscription} from "../entity/subscription.entity";
 import {Client} from "../entity/client.entity";
+import {RefreshToken} from "../entity/refresh-token.entity";
 import {UsersService} from "../services/users.service";
 import {TenantService} from "../services/tenant.service";
 import {RoleService} from "../services/role.service";
@@ -48,7 +49,7 @@ import {
     imports: [
         ConfigModule,
         forwardRef(() => CaslModule),
-        TypeOrmModule.forFeature([User, Tenant, TenantKey, TenantMember, Role, UserRole, GroupUser, App, Subscription, Client]),
+        TypeOrmModule.forFeature([User, Tenant, TenantKey, TenantMember, Role, UserRole, GroupUser, App, Subscription, Client, RefreshToken]),
     ],
     providers: [
         UsersService,

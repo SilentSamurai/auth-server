@@ -6,6 +6,8 @@ import {LoginSession} from "../src/entity/login-session.entity";
 import {AuthCode} from "../src/entity/auth_code.entity";
 import {User} from "../src/entity/user.entity";
 import {Tenant} from "../src/entity/tenant.entity";
+import {RefreshToken} from "../src/entity/refresh-token.entity";
+import {hashToken} from "../src/auth/refresh-token.service";
 import {TenantService} from "../src/services/tenant.service";
 import {SecurityService} from "../src/casl/security.service";
 import {SigningAlgorithm} from "../src/core/signing-algorithms";
@@ -30,6 +32,8 @@ export class TestUtilsController {
         private readonly userRepo: Repository<User>,
         @InjectRepository(Tenant)
         private readonly tenantRepo: Repository<Tenant>,
+        @InjectRepository(RefreshToken)
+        private readonly refreshTokenRepo: Repository<RefreshToken>,
         private readonly moduleRef: ModuleRef,
     ) {
     }
@@ -41,6 +45,19 @@ export class TestUtilsController {
     @HttpCode(204)
     async expireSession(@Param("sid") sid: string): Promise<void> {
         await this.loginSessionRepo.update({sid}, {expiresAt: new Date(Date.now() - 1000)});
+    }
+
+    /**
+     * Moves the ends of a refresh token closer, as if days had passed since it was issued.
+     */
+    @Post("refresh-tokens/age")
+    @HttpCode(204)
+    async ageRefreshToken(@Body() {refresh_token, days}: { refresh_token: string; days: number }): Promise<void> {
+        const record = await this.refreshTokenRepo.findOneByOrFail({tokenHash: hashToken(refresh_token)});
+        const earlier = (date: Date) => new Date(date.getTime() - days * 24 * 60 * 60 * 1000);
+        await this.refreshTokenRepo.update(record.id, {
+            expiresAt: earlier(record.expiresAt), absoluteExpiresAt: earlier(record.absoluteExpiresAt),
+        });
     }
 
     /**

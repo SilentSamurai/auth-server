@@ -7,6 +7,7 @@ import {RefreshToken} from "../entity/refresh-token.entity";
 import {Environment} from "../config/environment.service";
 import {OAuthException} from "../exceptions/oauth-exception";
 import {SecurityEventLogger} from "../security/security-event-logger.service";
+import {HAS_OFFLINE_ACCESS_SQL, hasOfflineAccess} from "./offline-access";
 
 const logger = new Logger("RefreshTokenService");
 
@@ -78,8 +79,8 @@ export class RefreshTokenService {
         const tokenHash = hashToken(plaintext);
         const familyId = crypto.randomUUID();
         const now = new Date();
-        const absoluteExpiresAt = new Date(now.getTime() + this.getAbsoluteExpiryMs());
-        const expiresAt = clampExpiry(this.getSlidingExpiryMs(), absoluteExpiresAt);
+        const absoluteExpiresAt = new Date(now.getTime() + this.getAbsoluteExpiryMs(params.scope));
+        const expiresAt = clampExpiry(this.getSlidingExpiryMs(params.scope), absoluteExpiresAt);
 
         const record = this.repo.create({
             tokenHash,
@@ -171,7 +172,7 @@ export class RefreshTokenService {
         // Generate new token
         const plaintext = generateOpaqueToken();
         const newTokenHash = hashToken(plaintext);
-        const newExpiresAt = clampExpiry(this.getSlidingExpiryMs(), existing.absoluteExpiresAt);
+        const newExpiresAt = clampExpiry(this.getSlidingExpiryMs(grantedScope), existing.absoluteExpiresAt);
 
         const newRecord = this.repo.create({
             tokenHash: newTokenHash,
@@ -217,7 +218,8 @@ export class RefreshTokenService {
     }
 
     /**
-     * Revoke all refresh tokens that reference a given session sid.
+     * Revoke all refresh tokens that reference a given session sid, except those with offline access: they are meant
+     * to outlive the session (OIDC Back-Channel Logout 1.0 §2.7).
      */
     async revokeBySid(sid: string): Promise<void> {
         await this.repo
@@ -225,17 +227,26 @@ export class RefreshTokenService {
             .update(RefreshToken)
             .set({revoked: true})
             .where("sid = :sid", {sid})
+            .andWhere(`NOT ${HAS_OFFLINE_ACCESS_SQL}`)
             .execute();
     }
 
-    private getSlidingExpiryMs(): number {
-        const raw = this.configService.get("REFRESH_TOKEN_SLIDING_EXPIRY", "7d");
-        return this.parseDuration(raw, "REFRESH_TOKEN_SLIDING_EXPIRY");
+    /** How long a token may go unused. */
+    private getSlidingExpiryMs(scope: string): number {
+        return hasOfflineAccess(scope)
+            ? this.getDuration("OFFLINE_ACCESS_SLIDING_EXPIRY", "90d")
+            : this.getDuration("REFRESH_TOKEN_SLIDING_EXPIRY", "7d");
     }
 
-    private getAbsoluteExpiryMs(): number {
-        const raw = this.configService.get("REFRESH_TOKEN_ABSOLUTE_EXPIRY", "30d");
-        return this.parseDuration(raw, "REFRESH_TOKEN_ABSOLUTE_EXPIRY");
+    /** How long after the sign-in the last token of a family ends. */
+    private getAbsoluteExpiryMs(scope: string): number {
+        return hasOfflineAccess(scope)
+            ? this.getDuration("OFFLINE_ACCESS_ABSOLUTE_EXPIRY", "365d")
+            : this.getDuration("REFRESH_TOKEN_ABSOLUTE_EXPIRY", "30d");
+    }
+
+    private getDuration(key: string, defaultValue: string): number {
+        return this.parseDuration(this.configService.get(key, defaultValue), key);
     }
 
     private parseDuration(raw: unknown, key: string): number {

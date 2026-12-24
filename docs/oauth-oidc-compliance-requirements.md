@@ -174,6 +174,30 @@ What follows from them:
 - Another program on the same computer could take the place of the app. PKCE protects the code (RFC 8252 §8.1), and the
   user is asked for consent, because a loopback address never counts as the auth server's own.
 
+### Decision 12 — What `offline_access` Means
+
+**Chosen: a refresh token with `offline_access` outlives the login session, and ends with a new password** (December 2026;
+until then the scope only decided whether a refresh token was issued, and signing out ended it like any other)
+
+What the standards say:
+
+- **OIDC Core 1.0 §11**: the scope asks for access "when the End-User is not present". The server must always obtain
+  consent for it, and a client should send `prompt=consent`.
+- **OIDC Back-Channel Logout 1.0 §2.7**: a logout should revoke the refresh tokens of the session, but normally not those
+  with `offline_access`.
+- **OIDC Core 1.0 §12.2**: the ID token of a renewal keeps the `auth_time` of the original sign-in.
+- **RFC 9700 §4.14.2**: a refresh token should end when it is not used for some time. A server may also end it after a
+  security event such as a password change.
+- **RFC 6749 §4.1.3**: the token request of the authorization code grant has no `scope` parameter.
+
+What follows from them:
+
+- Such a token ends after 90 days without use and at the latest a year after the sign-in. Both can be configured, see
+  [Refresh Token Rotation](refresh-token-rotation.md#offline-access).
+- The auth server's own pages would have to ask for consent as well if they requested the scope. They don't.
+- A `scope` in the token request of the authorization code grant is ignored. The user agreed to what the authorization
+  request asked for, and an app can't add offline access behind their back.
+
 ---
 
 ## Changes By Component

@@ -25,6 +25,9 @@ pub struct Session {
     /// Milliseconds since 1970.
     pub access_token_expires_at: u64,
     pub refresh_token: Option<String>,
+    /// Whether the sign-in goes on after the user's session in the browser has ended.
+    #[serde(default)]
+    pub stays_signed_in: bool,
 }
 
 #[derive(Default, Serialize, Deserialize)]

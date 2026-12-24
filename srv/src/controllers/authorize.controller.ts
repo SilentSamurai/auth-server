@@ -31,6 +31,7 @@ import {ClientService} from "../services/client.service";
 import {Environment} from "../config/environment.service";
 import {TenantAmbiguityService, TenantInfo} from "../auth/tenant-ambiguity.service";
 import {FirstPartyResolver} from "../auth/first-party-resolver";
+import {OFFLINE_ACCESS_SCOPE} from "../auth/offline-access";
 import {AppClientAuditLogger} from "../log/app-client-audit.logger";
 import {AppService} from "../services/app.service";
 import {FlowIdCookieService} from "../auth/flow-id-cookie.service";
@@ -159,7 +160,8 @@ export class AuthorizeController {
             );
 
             let consentGranted = true;
-            if (!isFirstParty) {
+            // OIDC Core 1.0 §11: offline access always needs the user's consent
+            if (!isFirstParty || resolvedScopes.includes(OFFLINE_ACCESS_SCOPE)) {
                 const consentCheck = await this.consentService.checkConsent(
                     session.userId, client.clientId, resolvedScopes,
                 );

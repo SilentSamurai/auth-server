@@ -10,6 +10,8 @@ import {
 import {InjectRepository} from "@nestjs/typeorm";
 import {Repository} from "typeorm";
 import {User} from "../entity/user.entity";
+import {RefreshToken} from "../entity/refresh-token.entity";
+import {HAS_OFFLINE_ACCESS_SQL} from "../auth/offline-access";
 import {Environment} from "../config/environment.service";
 import * as argon2 from "argon2";
 import {randomBytes} from "crypto";
@@ -25,6 +27,7 @@ export class UsersService implements OnModuleInit {
 
     constructor(
         @InjectRepository(User) private usersRepository: Repository<User>,
+        @InjectRepository(RefreshToken) private refreshTokenRepository: Repository<RefreshToken>,
         private readonly configService: Environment,
     ) {
     }
@@ -323,7 +326,22 @@ export class UsersService implements OnModuleInit {
             {id: id},
         );
 
+        await this.endOfflineAccess(id);
         return await this.usersRepository.save(user);
+    }
+
+    /**
+     * Someone else may know the old password. Offline access does not end with a session, so a new password has to end
+     * it (RFC 9700 §4.14.2), or the user could not stop it at all.
+     */
+    private async endOfflineAccess(userId: string): Promise<void> {
+        await this.refreshTokenRepository
+            .createQueryBuilder()
+            .update(RefreshToken)
+            .set({revoked: true})
+            .where("user_id = :userId", {userId})
+            .andWhere(HAS_OFFLINE_ACCESS_SQL)
+            .execute();
     }
 
     /**
@@ -350,6 +368,7 @@ export class UsersService implements OnModuleInit {
         );
 
         user.password = await argon2.hash(newPassword);
+        await this.endOfflineAccess(id);
         return await this.usersRepository.save(user);
     }
 

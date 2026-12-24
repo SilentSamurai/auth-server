@@ -159,7 +159,8 @@ export class TokenController {
 
         return this.tokenIssuanceService.issueToken(user, tenant, {
             subscriberTenantHint: authCode.subscriberTenantHint,
-            requestedScope: body.scope || authCode.scope,
+            // What the user agreed to. The token request of this grant has no scope of its own (RFC 6749 §4.1.3)
+            requestedScope: authCode.scope,
             nonce: authCode.nonce ?? undefined,
             sid: authCode.sid ?? undefined,
             grant_type: GRANT_TYPES.CODE,

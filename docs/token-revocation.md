@@ -119,7 +119,8 @@ logout rather than calling both separately.
 When called, the logout endpoint:
 
 1. **Invalidates the login session** (the one of the `sid` cookie or the `sid` in the body) — marks the session record as
-   invalidated server-side and revokes all refresh tokens tied to that session.
+   invalidated server-side and revokes all refresh tokens tied to that session, except those with
+   [offline access](refresh-token-rotation.md#offline-access).
 2. **Revokes the refresh token family** (if `refresh_token` and a Bearer token are provided) — revokes the token and all
    tokens sharing the same `family_id`.
 3. **Clears the `sid` cookie** — unless the cookie belongs to another session than the one that was ended.

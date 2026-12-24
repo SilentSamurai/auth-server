@@ -182,6 +182,9 @@ When a session is invalidated (via logout), the server also revokes all refresh 
 ensures that revoking a session fully terminates the user's access — they cannot continue using a refresh token from an
 invalidated session.
 
+The exception are refresh tokens with [offline access](refresh-token-rotation.md#offline-access). The user agreed to those
+going on without them, so they outlive the session.
+
 The `sid` claim also appears in ID tokens, allowing clients to correlate tokens with the originating session for
 front-channel logout scenarios.
 

@@ -55,6 +55,18 @@ export class LoginSessionService {
     }
 
     /**
+     * Find a session whether or not it has ended. Offline access goes on after that, and its ID tokens still have to
+     * say when the user signed in (OIDC Core 1.0 §12.2).
+     */
+    async findSessionEvenIfEnded(sid: string): Promise<LoginSession> {
+        const session = await this.repo.findOne({where: {sid}});
+        if (!session) {
+            throw OAuthException.invalidGrant("The session is invalid");
+        }
+        return session;
+    }
+
+    /**
      * Mark a session as invalidated (sets invalidated_at timestamp).
      * Silently succeeds if session not found (idempotent, per RFC 7009 semantics).
      */
