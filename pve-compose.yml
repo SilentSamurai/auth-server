@@ -20,28 +20,25 @@ containers:
         mp: [ ]
         privileged: false
         purge_on_upgrade: false
-        # The old version is restored if this does not answer within 5 minutes. It needs the
-        # backend and the database; /.well-known/... without the tenant answers 404.
-        health_check: "https://idp.silent-samurai.org/idp.silent-samurai.org/.well-known/openid-configuration"
+        # The old version is restored if this does not answer within 5 minutes. localhost is the
+        # container here. The backend only answers once it has reached the database.
+        health_check: "http://localhost/api/v1/health-check"
         health_timeout: 300
         # What is changed on the container by hand (Options > Environment) wins over the values here.
         #
         # This repository is public, so these are only set by hand. After creating a new container,
-        # add them there and restart it. Without the secrets, the backend does not start:
+        # add them there and restart it. The server needs all of these:
         #   COOKIE_SECRET, DATABASE_PASSWORD, SUPER_ADMIN_PASSWORD, SUPER_ADMIN_EMAIL
+        #   BASE_URL, BASE_BACKEND_URL and ISSUER (https://<domain>), SUPER_TENANT_DOMAIN (<domain>)
+        #   DATABASE_HOST
+        # Optional: LOKI_URL (http://<host>:3100), where Grafana Alloy ships the backend's and nginx's logs
         environment:
             ENV: "production"
-            BASE_URL: "https://idp.silent-samurai.org"
-            ISSUER: "https://idp.silent-samurai.org"
             ENABLE_CORS: "true"
-            SUPER_TENANT_DOMAIN: "idp.silent-samurai.org"
             DATABASE_TYPE: "postgres"
-            DATABASE_HOST: "192.168.0.136"
             DATABASE_PORT: "5432"
             DATABASE_NAME: "auth_server_db"
             DATABASE_USERNAME: "auth_server_admin"
-            # Grafana Alloy ships journald logs (backend + nginx) here.
-            LOKI_URL: "http://192.168.0.167:3100"
             # LOKI_BASIC_AUTH_USER: ""
             # LOKI_BASIC_AUTH_PASSWORD: ""
             # PORT: "8080"

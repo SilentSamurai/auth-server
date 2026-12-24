@@ -84,7 +84,7 @@ services:
             COOKIE_SECRET: "local-dev-not-a-real-secret"
             SUPER_ADMIN_PASSWORD: "local-dev-not-a-real-password"
             # Point at your Loki to test log shipping end-to-end:
-            LOKI_URL: "http://192.168.0.167:3100"
+            # LOKI_URL: "http://<your Loki host>:3100"
         volumes:
             - ./ui/nginx/templates:/etc/nginx/templates
             - /sys/fs/cgroup:/sys/fs/cgroup:rw
