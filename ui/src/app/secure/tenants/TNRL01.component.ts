@@ -26,7 +26,7 @@ import {serverMessage} from '../server-message';
 
             <app-op-header>
                 <div class="row mb-2">
-                    <div class="col">
+                    <div class="col-md">
                         <app-attribute label="Email">
                             {{ member.email }}
                         </app-attribute>
@@ -34,7 +34,7 @@ import {serverMessage} from '../server-message';
                             {{ member.name }}
                         </app-attribute>
                     </div>
-                    <div class="col">
+                    <div class="col-md">
                         <app-attribute label="Tenant Name">
                             {{ tenant.name }}
                         </app-attribute>

@@ -285,3 +285,179 @@ $toast-accents: (
         }
     }
 }
+
+/*
+ * Phones and tablets.
+ *
+ * Below lg (992px) the navigation is behind a menu button; below md (768px) is a phone.
+ * Nothing here applies to a desktop window.
+ */
+@include media-breakpoint-down(lg) {
+    // Room for the theme button, which sits at the top right (see app.component.scss)
+    .navbar > .container-fluid {
+        padding-right: 3.5rem;
+    }
+
+    #app:has(.navbar-dark) app-theme-toggle {
+        --theme-toggle-color: #fff;
+    }
+
+    // Columns share the width there is, so the last ones, with the buttons, are on the screen
+    .a-table th[scope='col'] {
+        min-width: 5.5rem !important;
+    }
+
+    .a-table td {
+        overflow-wrap: anywhere;
+    }
+
+    .navbar .dropdown-item {
+        padding-top: 0.5rem;
+        padding-bottom: 0.5rem;
+    }
+}
+
+@include media-breakpoint-down(md) {
+    // Large enough to hit with a finger
+    .btn,
+    .btn-sm {
+        --bs-btn-padding-y: 0.5rem;
+        --bs-btn-padding-x: 0.8125rem;
+        --bs-btn-font-size: 1rem;
+    }
+
+    .btn-lg {
+        --bs-btn-padding-x: 1rem;
+        --bs-btn-font-size: 1.25rem;
+    }
+
+    // iOS zooms the page in on a field with a smaller text
+    .form-control-sm,
+    .form-select-sm,
+    .input-group-sm > .form-control,
+    .input-group-sm > .form-select {
+        min-height: 2.5rem;
+        font-size: 1rem;
+    }
+
+    // The buttons of a page, below its title
+    app-op-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+
+        > .btn {
+            margin: 0 !important;
+        }
+    }
+
+    // A list: each row is a block with one line per cell, which starts with the name of its
+    // column (--col-1, ... from app-table). Pickers have one or two columns and stay tables.
+    .a-table-stacked {
+        &,
+        > thead,
+        > tbody,
+        > tbody > tr,
+        > tbody > tr > td {
+            display: block;
+        }
+
+        // What is left of the heading are the buttons to sort by, in one line
+        > thead {
+            position: static;
+
+            > tr {
+                display: flex;
+                align-items: center;
+                gap: 1rem;
+                padding: 0 0.75rem;
+                overflow-x: auto;
+                white-space: nowrap;
+
+                &::before {
+                    content: 'Sort by';
+                    color: var(--bs-secondary-color);
+                }
+            }
+
+            th[scope='col'] {
+                flex: none;
+                min-width: 0 !important;
+                padding: 0;
+                border: 0;
+            }
+
+            th:not(.sortable) {
+                display: none;
+            }
+
+            .sort-button {
+                min-height: 2.5rem;
+            }
+        }
+
+        > tbody > .a-table-row {
+            height: auto !important;
+            padding: 0.25rem 0;
+            border-bottom: 1px solid var(--bs-border-color);
+
+            > td {
+                position: relative;
+                max-width: none !important;
+                min-height: 2.25rem;
+                padding: 0.375rem 0.75rem 0.375rem 8rem;
+                border: 0;
+
+                &::before {
+                    position: absolute;
+                    left: 0.75rem;
+                    width: 7rem;
+                    color: var(--bs-secondary-color);
+                    font-size: 0.875rem;
+                    line-height: 1.5rem;
+                }
+
+                @for $i from 1 through 10 {
+                    &:nth-child(#{$i})::before {
+                        content: var(--col-#{$i});
+                    }
+                }
+
+                // The line above and below a link belong to it
+                > a:not(.btn) {
+                    display: inline-block;
+                    margin: -0.375rem 0;
+                    padding: 0.375rem 0;
+                }
+
+                .btn {
+                    min-width: 2.75rem;
+                    min-height: 2.75rem;
+                }
+            }
+        }
+    }
+
+    // A picker: the list scrolls, the filters above it and the buttons below it stay on the screen
+    app-value-help {
+        display: flex;
+        flex-direction: column;
+        max-height: calc(100vh - 1rem);
+        max-height: calc(100dvh - 1rem);
+
+        .modal-body,
+        app-table {
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+        .table-responsive {
+            min-height: 9rem;
+        }
+
+        .a-table-row {
+            height: 2.75rem !important;
+        }
+    }
+}

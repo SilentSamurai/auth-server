@@ -10,13 +10,13 @@ import {ObjectPageTabComponent} from './object-page-tab.component';
         <app-loader [loading]="loading">
             <div class="container-fluid mb-5 px-0 main-container">
                 <div class="card shadow-sm" style="border-radius: 0">
-                    <div class="container mt-4">
+                    <div class="container mt-3 mt-md-4">
                         <div class="row">
-                            <div class="col mb-4">
+                            <div class="col mb-3 mb-md-4">
                                 <div
-                                    class="d-flex align-items-center justify-content-between"
+                                    class="d-flex flex-column flex-md-row align-items-md-center justify-content-between"
                                 >
-                                    <div>
+                                    <div class="text-break">
                                         <div class="h3 text-primary">
                                             <ng-content
                                                 select="app-op-title"
@@ -29,7 +29,7 @@ import {ObjectPageTabComponent} from './object-page-tab.component';
                                         </div>
                                     </div>
 
-                                    <div class="d-flex justify-content-end">
+                                    <div class="d-flex justify-content-md-end">
                                         <ng-content
                                             select="app-op-actions"
                                         ></ng-content>
@@ -46,7 +46,7 @@ import {ObjectPageTabComponent} from './object-page-tab.component';
                         <div class="row">
                             <div class="col">
                                 <ul
-                                    class="nav flex-nowrap overflow-x-auto overflow-y-hidden"
+                                    class="nav flex-wrap flex-md-nowrap overflow-x-auto overflow-y-hidden"
                                 >
                                     <li class="nav-item" *ngFor="let tab of tabs">
                                         <button
@@ -145,6 +145,19 @@ import {ObjectPageTabComponent} from './object-page-tab.component';
 
             .card-body {
                 padding: 1.5rem;
+            }
+
+            @media (max-width: 767.98px) {
+                /* The whole page scrolls on a phone: no empty screen below a short page */
+                :host {
+                    height: auto;
+                }
+
+                .nav-link {
+                    padding-left: 0.5rem;
+                    padding-right: 0.5rem;
+                    font-size: 0.875rem;
+                }
             }
         `,
     ],

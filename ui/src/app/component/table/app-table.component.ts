@@ -63,7 +63,9 @@ const EXPORT_PAGE_SIZE = 500;
             appInfiniteScroll
             (reachedEnd)="onLoadMore()"
         >
-            <table class="table a-table table-striped table-hover table-sm">
+            <table class="table a-table table-striped table-hover table-sm"
+                   [class.a-table-stacked]="!selectable"
+                   [style]="columnLabels">
                 <thead class="sticky-top top-0 bg-body">
                 <tr style="min-height:35px">
                     <th *ngIf="selectable" style="width:40px">
@@ -83,6 +85,7 @@ const EXPORT_PAGE_SIZE = 500;
                         <ng-container *ngIf="!col.isTemplateProvided">
                             <th
                                 scope="col"
+                                [class.sortable]="canSort(col)"
                                 [attr.aria-sort]="canSort(col) ? sortModel.getAriaSort(col.name) : null"
                                 [style.min-width.px]="col.width || 150"
                             >
@@ -350,6 +353,16 @@ export class AppTableComponent implements OnInit, OnDestroy {
             this.selection = this.selectionModel.getSelectedRows();
             this.selectionChange.emit(this.selection);
         }
+    }
+
+    /**
+     * The column labels as CSS variables (--col-1, --col-2, ...). On a phone each row is a block
+     * with one line per cell, and each line starts with its column's label; see styles.scss
+     */
+    get columnLabels(): string {
+        return (this.columns?.toArray() ?? [])
+            .map((column, index) => `--col-${index + 1}: ${JSON.stringify(column.isActions ? '' : column.label)}`)
+            .join('; ');
     }
 
     canSort(column: TableColumnComponent): boolean {

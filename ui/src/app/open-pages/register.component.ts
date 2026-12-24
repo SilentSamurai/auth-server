@@ -46,6 +46,7 @@ const DOMAIN_TAKEN = 'This domain is registered already. Choose another one, '
                             <input #domainInput class="form-control" formControlName="domain" id="domain"
                                    [readonly]="currentStep != 1"
                                    type="text" autocomplete="off" placeholder="Domain"
+                                   autocapitalize="none" autocorrect="off" spellcheck="false"
                                    aria-describedby="domain-error"/>
                         </div>
                         <div

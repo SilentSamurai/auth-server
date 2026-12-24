@@ -19,12 +19,12 @@ import {randomId} from '../util/utils';
         <div class="form-group row mb-2">
             <label
                 *ngIf="showLabel"
-                class="col-auto col-md-4 col-form-label form-label fw-semibold text-end  {{ disabled ? 'p-disabled' : '' }}"
+                class="col-12 col-md-4 col-form-label form-label fw-semibold text-md-end  {{ disabled ? 'p-disabled' : '' }}"
                 [for]="test_id + '_' + formControlName + '_INPUT'"
             >
                 {{ label }}:<span *ngIf="required" class="text-danger">*</span>
             </label>
-            <div class="col-auto {{ showLabel ? 'col-md-8' : 'col-md-12' }}" style="position: relative;">
+            <div class="col-12 {{ showLabel ? 'col-md-8' : 'col-md-12' }}" style="position: relative;">
                 <div class="input-group mb-3">
                     <input
                         [value]="value"

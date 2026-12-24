@@ -27,7 +27,7 @@ import {errorMessage, loadErrorMessage} from '../error-message';
 
             <app-op-header>
                 <div class="row mb-2">
-                    <div class="col">
+                    <div class="col-md">
                         <app-attribute label="Email">
                             {{ user.email }}
                         </app-attribute>
@@ -35,7 +35,7 @@ import {errorMessage, loadErrorMessage} from '../error-message';
                             {{ user.name }}
                         </app-attribute>
                     </div>
-                    <div class="col">
+                    <div class="col-md">
                         <app-attribute label="Tenant Name">
                             {{ tenant.name }}
                         </app-attribute>

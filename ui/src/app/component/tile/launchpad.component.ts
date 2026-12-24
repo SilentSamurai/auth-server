@@ -10,7 +10,7 @@ import {TileGroup} from './models';
     selector: 'app-launchpad',
     template: `
         <div
-            class="container-fluid mb-2 px-4 shadow-sm launchpad-container sticky-top bg-body"
+            class="container-fluid mb-2 px-2 px-md-4 shadow-sm launchpad-container sticky-top bg-body"
         >
             <ul class="nav nav-tabs nav-tab-btn ">
                 <ng-container *ngFor="let group of groups">
@@ -31,7 +31,7 @@ import {TileGroup} from './models';
         </div>
 
         <div class="container-fluid mt-2 mb-5">
-            <div *ngFor="let group of groups" class="mx-4">
+            <div *ngFor="let group of groups" class="mx-1 mx-md-4">
                 <ng-container *ngIf="group.hasVisibleTile()">
                     <div
                         class="h3 mx-2 my-3 text-capitalize"
@@ -67,6 +67,13 @@ import {TileGroup} from './models';
 
             .h3 {
                 color: var(--bs-body-color);
+            }
+
+            /* The bar has two lines on a phone: a heading it leads to stops below it */
+            @media (max-width: 767.98px) {
+                .h3 {
+                    scroll-margin-top: 5.5rem;
+                }
             }
         `,
     ],

@@ -55,14 +55,14 @@ export class SelectOptionComponent implements OnInit {
     template: `
         <div class="form-group row mb-2">
             <label
-                class="col-auto col-md-4 col-form-label form-label fw-semibold text-end {{
+                class="col-12 col-md-4 col-form-label form-label fw-semibold text-md-end {{
                     disabled ? 'p-disabled' : ''
                 }}"
                 for="{{ test_id }}_{{ formControlName }}_INPUT"
             >
                 {{ label }}:<span *ngIf="required" class="text-danger">*</span>
             </label>
-            <div class="col-auto col-md-8">
+            <div class="col-12 col-md-8">
                 <select
                     class="form-select"
                     [disabled]="disabled"

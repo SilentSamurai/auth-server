@@ -12,7 +12,7 @@ import {carriedParams, loginUrl} from './app-request';
                     <span>Auth Server</span>
                 </a>
 
-                <div class="d-flex ms-auto gap-2">
+                <div class="actions d-flex flex-wrap justify-content-end ms-auto gap-2">
                     <a class="btn btn-outline-primary" [href]="loginUrl">Login</a>
                     <a class="btn btn-outline-secondary" routerLink="/register">Register Domain</a>
                     <a class="btn btn-primary" routerLink="/signup" [queryParams]="linkParams">Sign Up</a>
@@ -21,6 +21,17 @@ import {carriedParams, loginUrl} from './app-request';
         </nav>
     `,
     styles: [`
+        /* On a phone the links have a line of their own, below the theme button */
+        @media (max-width: 767.98px) {
+            .navbar .container-fluid {
+                padding-right: 0.75rem;
+            }
+
+            .actions {
+                flex-basis: 100%;
+            }
+        }
+
         /* Navbar component styles (inherits Bootstrap) */
         :host-context([data-bs-theme="dark"]) .navbar.bg-light {
             background-color: var(--bs-dark, #212529) !important;

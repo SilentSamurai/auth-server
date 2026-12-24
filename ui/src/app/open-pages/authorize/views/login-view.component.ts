@@ -52,6 +52,10 @@ import {ClientInfo} from '../../client-info.service';
                             formControlName="email"
                             placeholder="Enter your email"
                             autocomplete="username"
+                            inputmode="email"
+                            autocapitalize="none"
+                            autocorrect="off"
+                            spellcheck="false"
                             [attr.disabled]="inflight ? true : null"
                             aria-describedby="username-error"
                         />
