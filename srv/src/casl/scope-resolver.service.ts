@@ -1,5 +1,6 @@
-import {BadRequestException, Injectable} from '@nestjs/common';
+import {Injectable} from '@nestjs/common';
 import {ScopeNormalizer} from './scope-normalizer';
+import {OAuthException} from '../exceptions/oauth-exception';
 
 @Injectable()
 export class ScopeResolverService {
@@ -7,7 +8,7 @@ export class ScopeResolverService {
      * Compute granted OIDC scopes.
      * Returns the intersection of: requested ∩ clientAllowed.
      * If requestedScope is null, uses clientAllowed as the full set.
-     * Throws BadRequestException with invalid_scope if result is empty.
+     * Throws OAuthException with invalid_scope if result is empty.
      */
     resolveScopes(
         requestedScope: string | null,
@@ -21,10 +22,7 @@ export class ScopeResolverService {
         const result = ScopeNormalizer.intersect(requested, clientAllowed);
 
         if (result.length === 0) {
-            throw new BadRequestException({
-                error: 'invalid_scope',
-                error_description: 'The requested scope is not valid or not permitted',
-            });
+            throw OAuthException.invalidScope('The requested scope is not valid or not permitted');
         }
 
         return result;
