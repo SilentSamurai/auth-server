@@ -423,7 +423,7 @@ APIs must validate user still belongs to `tenant_id`. Accept risk for short-live
 
 `WWW-Authenticate: Bearer error="invalid_token"`
 
-## CORS: Registered origins only on `/token`, `/userinfo`. Public on `/.well-known/*`
+## CORS: Registered origins only on `/token`, `/userinfo`, `/revoke`. Public on `/.well-known/*`
 
 ## Rate Limiting: `/token` per `client_id`, `/login` per IP, `/authorize` per IP
 
