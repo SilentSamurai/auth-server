@@ -129,13 +129,17 @@ export class FakeSmtpServer {
         const limit = criteria.limit ?? this.emails.length;
         const sortNewest = criteria.sort === "newest";
 
+        // The Date header only has seconds, so of two emails in the same one the later arrival counts as newer
+        const arrival = new Map(this.emails.map((email, index) => [email, index]));
+
         return this.emails
             .filter((email) => this.matchEmail(email, criteria))
             .sort((a, b) => {
                 // Safely obtain epoch times, falling back to 0 if the Date is missing
                 const timeA = a.date?.getTime() ?? 0;
                 const timeB = b.date?.getTime() ?? 0;
-                return sortNewest ? timeB - timeA : timeA - timeB;
+                const older = timeA - timeB || arrival.get(a)! - arrival.get(b)!;
+                return sortNewest ? -older : older;
             })
             .slice(0, limit);
     }
@@ -292,6 +296,10 @@ export class FakeSmtpServer {
     private buildServerOptions(): SMTPServerOptions {
         return {
             onData: this.handleEmailData.bind(this),
+            // Refuses this domain the way a mail server refuses an address that can't get mail
+            onRcptTo: ({address}, _session, callback) => callback(
+                address.endsWith("@refused.example.com") ? new Error("Mailbox unavailable") : null,
+            ),
             disabledCommands: ["AUTH", "STARTTLS"],
             secure: false,
             allowInsecureAuth: true,

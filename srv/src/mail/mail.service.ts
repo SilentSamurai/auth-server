@@ -1,11 +1,14 @@
 import {Injectable, Logger} from "@nestjs/common";
 import {Environment} from "../config/environment.service";
 import {User} from "../entity/user.entity";
+import {Tenant} from "../entity/tenant.entity";
+import {escapeForMail} from "../util/html.util";
 import {IMailProvider} from './IMailProvider';
 import {SmtpMailProvider} from './SmtpMailProvider';
 import {ResendMailProvider} from './ResendMailProvider';
 import {InjectRepository} from "@nestjs/typeorm";
 import {Repository} from "typeorm";
+import * as ms from "ms";
 
 @Injectable()
 export class MailService {
@@ -142,6 +145,68 @@ export class MailService {
         };
 
         return await this.sendMail(options);
+    }
+
+    /**
+     * Tell someone who has no usable account yet that they were added to a tenant. The link sets up the account.
+     */
+    async sendInvitationMail(user: User, tenant: Tenant, link: string): Promise<boolean> {
+        const lifetime = ms(this.configService.get("TOKEN_INVITATION_EXPIRATION_TIME", "7d") as ms.StringValue);
+        return this.sendMemberMail(user, tenant, link, {
+            text: "Set up your account to get in: tell us your name and choose a password.",
+            button: "Set Up Account",
+            note: `You can use the link once, within ${ms(lifetime, {long: true})}. After that, choose `
+                + "\"Forgot Password\" on the login page.",
+        });
+    }
+
+    /**
+     * Tell someone who has an account that they were added to a tenant. The link leads to the login.
+     */
+    async sendAddedToTenantMail(user: User, tenant: Tenant, link: string): Promise<boolean> {
+        return this.sendMemberMail(user, tenant, link, {
+            text: "Log in with your email address and your usual password.",
+            button: "Log In",
+            note: "Forgot your password? Choose \"Forgot Password\" on the login page.",
+        });
+    }
+
+    private async sendMemberMail(
+        user: User, tenant: Tenant, link: string, {text, button, note}: { text: string; button: string; note: string },
+    ): Promise<boolean> {
+        const serviceName: string = this.configService.getServiceName();
+        // Anyone can register a tenant and choose its name and domain
+        const name = escapeForMail(tenant.name);
+
+        const html: string = `
+		<p style="font-size: 25px">
+			Hello,
+		</p>
+		<p style="font-size: 15px">
+			You've been added to <b>${name}</b> (${escapeForMail(tenant.domain)}) on ${serviceName}. ${text}
+		</p>
+		<p style="margin: 50px 0px 50px 10px">
+			<a href="${link}" style="background-color: hsla(195, 100%, 36%, 1); border: none; border-radius: 25px; color: white; cursor: pointer; font-size: 16px; margin: 4px 2px; padding: 15px 32px; text-align: center; text-decoration: none;">
+				${button}
+			</a>
+		</p>
+		<p style="font-size: 15px">
+			${note}
+		</p>
+		<p style="font-size: 20px">
+			The ${serviceName} Team.
+		</p>
+		<p>
+			Don't know ${name}? You can ignore this email.
+		</p>
+		`;
+
+        return this.sendMail({
+            from: this.configService.get("MAIL_NOREPLY_FROM"),
+            to: user.email,
+            subject: `You've been added to ${tenant.name}`,
+            html,
+        });
     }
 
     async sendChangeEmailMail(email: string, link: string): Promise<boolean> {

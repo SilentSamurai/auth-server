@@ -24,6 +24,12 @@ const routes: Routes = [
     {path: 'register', component: RegisterComponent, title: 'Register your organization | My Identity'},
     {path: 'forgot-password', component: ForgotPasswordComponent, title: 'Forgot password | My Identity'},
     {path: 'reset-password/:token', component: ResetPasswordComponent, title: 'Reset password | My Identity'},
+    {
+        path: 'invitation/:token',
+        component: ResetPasswordComponent,
+        title: 'Set up your account | My Identity',
+        data: {invitation: true},
+    },
     {path: 'error/:msg', component: HttpErrorComponent, title: 'Error | My Identity'},
     // Legacy route redirects — backwards-compat bookmarks (Req 10.5)
     {path: 'session-confirm', redirectTo: '/authorize?error=legacy_route', pathMatch: 'full'},

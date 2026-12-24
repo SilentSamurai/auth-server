@@ -6,10 +6,15 @@ import {ActivatedRoute, Params, Router} from '@angular/router';
 import {firstValueFrom} from 'rxjs';
 import {extractErrorMessage} from '../_helpers/extract-error-message';
 import {carriedParams} from './app-request';
+import {ClientInfo, ClientInfoService} from './client-info.service';
 import {PASSWORD_PATTERN, PASSWORD_RULE} from './password-rule';
 
 const API_URL = '/api/oauth';
 
+/**
+ * Sets a new password through the link of an email. The link of an invitation comes here, too: it is for someone
+ * who has never had a password, so they also say their name.
+ */
 @Component({
     selector: 'app-reset-password',
     template: `
@@ -25,15 +30,27 @@ const API_URL = '/api/oauth';
 
             <div *ngIf="isLinkInvalid" class="alert alert-warning" role="alert">
                 <h1 class="h4 alert-heading">This link can’t be used any more</h1>
-                <p>It has expired or was used before. If you have set your new password already, log in with it.</p>
+                <p>
+                    It has expired or was used before. If you have set your {{ invitation ? '' : 'new' }} password
+                    already, log in with it.
+                </p>
                 <a class="btn btn-primary" [routerLink]="['/forgot-password']" [queryParams]="linkParams">
                     Send a new link
                 </a>
             </div>
 
             <div *ngIf="!isPasswordReset && !isLinkInvalid">
-                <h1 class="h2 text-center mb-4">Reset Password</h1>
-                <p class="text-center mb-4">Please enter your new password below.</p>
+                <ng-container *ngIf="!invitation">
+                    <h1 class="h2 text-center mb-4">Reset Password</h1>
+                    <p class="text-center mb-4">Please enter your new password below.</p>
+                </ng-container>
+                <ng-container *ngIf="invitation">
+                    <h1 class="h2 text-center mb-4">Set Up Your Account</h1>
+                    <ng-container *ngIf="client">
+                        <p class="text-center mb-2">You’ve been added to</p>
+                        <app-client-name [client]="client"></app-client-name>
+                    </ng-container>
+                </ng-container>
 
                 <form
                     (ngSubmit)="resetPasswordForm.valid && onSubmit()"
@@ -41,8 +58,36 @@ const API_URL = '/api/oauth';
                     class="mt-3"
                     novalidate
                 >
+                    <div class="form-group" *ngIf="invitation">
+                        <label for="name">Name</label>
+                        <input
+                            type="text"
+                            class="form-control"
+                            formControlName="name"
+                            id="name"
+                            autocomplete="name"
+                            placeholder="Enter your name"
+                            aria-describedby="name-error"
+                        />
+                        <div
+                            *ngIf="resetPasswordForm.get('name')?.errors && (resetPasswordForm.get('name')?.touched || resetPasswordForm.get('name')?.dirty)"
+                            class="alert alert-danger mt-2"
+                            role="alert"
+                            id="name-error">
+                            <div *ngIf="resetPasswordForm.get('name')?.errors?.['required']">
+                                Name is required
+                            </div>
+                            <div *ngIf="resetPasswordForm.get('name')?.errors?.['minlength']">
+                                Name must be at least 3 characters
+                            </div>
+                            <div *ngIf="resetPasswordForm.get('name')?.errors?.['maxlength']">
+                                Name must be at most 20 characters
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="form-group">
-                        <label for="password">New Password</label>
+                        <label for="password">{{ invitation ? 'Password' : 'New Password' }}</label>
                         <div class="input-group">
                             <input
                                 [type]="isPasswordVisible ? 'text' : 'password'"
@@ -50,7 +95,7 @@ const API_URL = '/api/oauth';
                                 formControlName="password"
                                 id="password"
                                 autocomplete="new-password"
-                                placeholder="Enter new password"
+                                [placeholder]="invitation ? 'Choose a password' : 'Enter new password'"
                                 aria-describedby="password-rule password-error"
                             />
                             <button
@@ -78,7 +123,7 @@ const API_URL = '/api/oauth';
                     </div>
 
                     <div class="form-group mt-3">
-                        <label for="confirmPassword">Confirm New Password</label>
+                        <label for="confirmPassword">{{ invitation ? 'Confirm Password' : 'Confirm New Password' }}</label>
                         <div class="input-group">
                             <input
                                 [type]="isConfirmPasswordVisible ? 'text' : 'password'"
@@ -86,7 +131,7 @@ const API_URL = '/api/oauth';
                                 formControlName="confirmPassword"
                                 id="confirmPassword"
                                 autocomplete="new-password"
-                                placeholder="Confirm new password"
+                                [placeholder]="invitation ? 'Enter it again' : 'Confirm new password'"
                                 aria-describedby="confirmPassword-error"
                             />
                             <button
@@ -115,7 +160,7 @@ const API_URL = '/api/oauth';
                     <div class="form-group d-grid gap-2 py-3">
                         <button [disabled]="resetPasswordForm.invalid || loading"
                                 class="btn btn-primary btn-block btn-lg">
-                            Reset Password
+                            {{ invitation ? 'Set Up Account' : 'Reset Password' }}
                         </button>
                     </div>
 
@@ -126,8 +171,8 @@ const API_URL = '/api/oauth';
             </div>
 
             <div *ngIf="isPasswordReset" class="alert alert-success" role="status">
-                <h1 class="h4 alert-heading">Password Reset Successful!</h1>
-                <p>Your password has been reset successfully.</p>
+                <h1 class="h4 alert-heading">{{ invitation ? 'Your Account Is Ready!' : 'Password Reset Successful!' }}</h1>
+                <p *ngIf="!invitation">Your password has been reset successfully.</p>
                 <p class="mb-0">You will be redirected to the login page in a few seconds...</p>
             </div>
 
@@ -236,6 +281,9 @@ const API_URL = '/api/oauth';
     `],
 })
 export class ResetPasswordComponent implements OnInit {
+    invitation = false;
+    /** The tenant that the invitation is for */
+    client: ClientInfo | null = null;
     resetPasswordForm: FormGroup;
     loading = false;
     isPasswordReset = false;
@@ -252,7 +300,8 @@ export class ResetPasswordComponent implements OnInit {
         private http: HttpClient,
         private messageService: MessageService,
         private route: ActivatedRoute,
-        private router: Router
+        private router: Router,
+        private clientInfoService: ClientInfoService,
     ) {
         this.resetPasswordForm = this.fb.group({
             password: ['', [Validators.required, Validators.pattern(PASSWORD_PATTERN)]],
@@ -262,11 +311,19 @@ export class ResetPasswordComponent implements OnInit {
         });
     }
 
-    ngOnInit(): void {
+    async ngOnInit(): Promise<void> {
         this.token = this.route.snapshot.params['token'];
         this.linkParams = carriedParams(this.route.snapshot.queryParamMap);
         if (!this.token) {
             this.router.navigate(['/login']);
+        }
+        this.invitation = this.route.snapshot.data['invitation'] === true;
+        if (this.invitation) {
+            this.resetPasswordForm.addControl('name', this.fb.control('', [
+                Validators.required, Validators.minLength(3), Validators.maxLength(20),
+            ]));
+            const clientId = this.linkParams['client_id'];
+            this.client = clientId ? await this.clientInfoService.find(clientId) : null;
         }
     }
 
@@ -290,26 +347,29 @@ export class ResetPasswordComponent implements OnInit {
         try {
             await firstValueFrom(this.http.post(
                 `${API_URL}/reset-password/${this.token}`,
-                {password: this.resetPasswordForm.value.password}
+                {password: this.resetPasswordForm.value.password, name: this.resetPasswordForm.value.name?.trim()}
             ));
 
             this.isPasswordReset = true;
             this.messageService.add({
                 severity: 'success',
                 summary: 'Success',
-                detail: 'Your password has been reset successfully'
+                detail: this.invitation ? 'Your account is ready' : 'Your password has been reset successfully'
             });
 
             // Redirect to login after 3 seconds
             setTimeout(() => {
-                this.router.navigate(['/login'], {queryParams: {...this.linkParams, notice: 'password-changed'}});
+                const notice = this.invitation ? 'account-ready' : 'password-changed';
+                this.router.navigate(['/login'], {queryParams: {...this.linkParams, notice}});
             }, 3000);
         } catch (error: any) {
             if (error.status === 401) {
                 this.isLinkInvalid = true;
                 return;
             }
-            this.errorMessage = extractErrorMessage(error, 'Failed to reset password');
+            this.errorMessage = extractErrorMessage(
+                error, this.invitation ? 'Failed to set up the account' : 'Failed to reset password',
+            );
             this.messageService.add({
                 severity: 'error',
                 summary: 'Error',

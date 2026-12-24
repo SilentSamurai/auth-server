@@ -44,6 +44,7 @@ import {DiscoveryController} from "./discovery.controller";
 import {SecurityModule} from "../security/security.module";
 import {OAuthExceptionFilter} from "../exceptions/filter/oauth-exception.filter";
 import {OnboardingService} from "../services/onboarding.service";
+import {MemberInvitationService} from "../services/member-invitation.service";
 import {Subscription} from "../entity/subscription.entity";
 import {UserRole} from "../entity/user.roles.entity";
 
@@ -88,7 +89,7 @@ import {UserRole} from "../entity/user.roles.entity";
             UserInfoController,
             DiscoveryController
         ],
-        providers: [OAuthExceptionFilter, OnboardingService],
+        providers: [OAuthExceptionFilter, OnboardingService, MemberInvitationService],
         exports: [OnboardingService]
     })
 export class ControllersModule {

@@ -91,6 +91,7 @@ export class PasswordResetController {
         const reset: boolean = await this.authService.resetPassword(
             token,
             body.password,
+            body.name,
         );
         return {status: reset};
     }

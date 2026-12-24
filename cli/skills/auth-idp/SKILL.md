@@ -45,8 +45,8 @@ person may do.
 
 ## How things fit together
 
-- A **member** is a person in the tenant. A new member has no role. `member add` sends no email: someone who is new to
-  the server sets a password with "Forgot password" on the sign-in page.
+- A **member** is a person in the tenant. `member add` sends them an email that tells them how to get in, so check the
+  address with the person first. Without `--role` a new member has no role. `member send-invitation` sends the email again.
 - A **role** is a name that apps find in the token. Its **policies** say what it allows in your apps. `TENANT_ADMIN` and
   `TENANT_VIEWER` are built in and are about the tenant itself.
 - A **group** gives its roles to all its members. A role that comes from a group is taken away in the group.
@@ -61,8 +61,7 @@ Add someone as an accountant:
 
 ```bash
 auth-idp role list --json
-auth-idp member add anna@example.com --json
-auth-idp member add-role anna@example.com accountant --json
+auth-idp member add anna@example.com --role accountant --json
 ```
 
 Register a web application that has a server:

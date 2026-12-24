@@ -119,8 +119,8 @@ POST /api/tenant/my/members/add
 
 `protected`  `application/json`
 
-Adds one or more users to the tenant by email address. If a user with the given email does not yet exist in the system,
-a shadow account is created automatically. The user is then added as a member of the tenant.
+Adds one or more people to the tenant by email address, gives them roles, and emails each of them how to get in. If a user
+with the given email does not yet exist in the system, a shadow account is created automatically.
 
 Requires the `TENANT_ADMIN` role.
 
@@ -131,17 +131,19 @@ Requires the `TENANT_ADMIN` role.
     "emails": [
         "alice@example.com",
         "bob@example.com"
-    ]
+    ],
+    "roles": ["accountant"]
 }
 ```
 
 | Parameter | Required | Description                                                     |
 |-----------|----------|-----------------------------------------------------------------|
-| `emails`  | Yes      | Array of valid email addresses to add as members (at least one, max 128 chars each). If one is invalid, nobody is added. |
+| `emails`  | Yes      | Array of valid email addresses to add as members (1 to 100, max 128 chars each). If one is invalid, nobody is added. |
+| `roles`   | No       | Names of the tenant's roles that all of them get, also those who are members already. If one does not exist, nobody is added. |
 
 **Response**
 
-Returns the updated tenant object with the new members reflected:
+Returns the tenant, and who was told by email:
 
 ```json
 {
@@ -149,27 +151,70 @@ Returns the updated tenant object with the new members reflected:
     "name": "Acme Corp",
     "domain": "acme.example.com",
     "allowSignUp": false,
-    "createdAt": "2024-01-01T00:00:00.000Z"
+    "createdAt": "2024-01-01T00:00:00.000Z",
+    "emailed": ["alice@example.com"],
+    "notEmailed": ["bob@example.com"]
 }
 ```
 
-> **Note:** Newly added members have no roles assigned by default. Use the [Set Member Roles](#set-member-roles)
-> endpoint to assign roles after adding.
+| Field        | Description                                                                                             |
+|--------------|---------------------------------------------------------------------------------------------------------|
+| `emailed`    | New members who were sent the email                                                                     |
+| `notEmailed` | New members whose email could not be sent. They are members all the same: [send it again](#send-the-invitation-again) |
+
+Someone who was a member already gets no email and is in neither list.
 
 **What happens on add**
 
 1. For each email in the list, the system checks whether a user account exists.
 2. If no account exists, a shadow (unverified) account is created with that email.
-3. The user is linked to the tenant as a member.
+3. The user is linked to the tenant as a member and gets the roles.
+4. New members get an email. What it says depends on their account:
+
+| Account                                              | Link in the email                                                                                        |
+|------------------------------------------------------|----------------------------------------------------------------------------------------------------------|
+| None before, or the address was never confirmed      | `{BASE_URL}/invitation/{token}?client_id={tenant domain}`: the person says their name and chooses a password |
+| Confirmed                                            | `{BASE_URL}/login?client_id={tenant domain}`: the person logs in as usual                                  |
+
+The invitation link works once, within 7 days (`TOKEN_INVITATION_EXPIRATION_TIME`). Using it confirms the email address,
+so the link goes to the person by email only and is never part of an API response. After it has expired, "Forgot
+password" on the login page does the same.
 
 **Error Responses**
 
 | Status | Description                                             |
 |--------|---------------------------------------------------------|
-| `400`  | Invalid request body (e.g., malformed email address)    |
+| `400`  | Invalid request body (e.g., malformed email address), or a role that the tenant doesn't have |
 | `401`  | Missing or invalid access token                         |
 | `403`  | Insufficient permissions (requires `TENANT_ADMIN` role) |
 | `404`  | Tenant not found                                        |
+
+---
+
+## Send the Invitation Again
+
+```http
+POST /api/tenant/my/member/:userId/send-invitation
+```
+
+`protected`  `application/json`
+
+Sends a member the email from [Add Members](#add-members) again, with a new link. Links that were sent before keep working
+until one of them is used.
+
+Requires the `TENANT_ADMIN` role.
+
+Returns `204` without a body.
+
+**Error Responses**
+
+| Status | Description                                             |
+|--------|---------------------------------------------------------|
+| `400`  | `userId` is not a UUID                                  |
+| `401`  | Missing or invalid access token                         |
+| `403`  | Insufficient permissions (requires `TENANT_ADMIN` role) |
+| `404`  | The user is not a member of this tenant                 |
+| `503`  | The email could not be sent                             |
 
 ---
 
@@ -710,6 +755,7 @@ Returns an array of role objects:
 |----------|--------------------------------------------------------|-------------------------------------------|-----------------|
 | `GET`    | `/api/tenant/my/members`                               | List all members                          | `TENANT_VIEWER` |
 | `POST`   | `/api/tenant/my/members/add`                           | Add members by email                      | `TENANT_ADMIN`  |
+| `POST`   | `/api/tenant/my/member/{userId}/send-invitation`       | Send a member the invitation again        | `TENANT_ADMIN`  |
 | `DELETE` | `/api/tenant/my/members/delete`                        | Remove members by email                   | `TENANT_ADMIN`  |
 | `GET`    | `/api/tenant/my/member/{userId}`                       | Get a specific member's details           | `TENANT_VIEWER` |
 | `GET`    | `/api/tenant/my/member/{userId}/roles`                 | Get a member's roles                      | `TENANT_VIEWER` |

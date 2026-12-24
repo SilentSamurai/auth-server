@@ -41,6 +41,12 @@ export const ResetPasswordSchema = yup.object().shape({
         .required("Password is required")
         .matches(PASSWORD_REGEXP, PASSWORD_MESSAGE)
         .max(128),
+    // Whoever sets up an account through an invitation says their name, too
+    name: yup
+        .string()
+        .optional()
+        .max(128)
+        .matches(USERNAME_REGEXP, USERNAME_MESSAGE),
 });
 
 export const UpdateMyUsernameSchema = yup.object().shape({

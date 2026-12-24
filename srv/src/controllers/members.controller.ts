@@ -5,10 +5,13 @@ import {
     Delete,
     ForbiddenException,
     Get,
+    HttpCode,
     NotFoundException,
     Param,
+    ParseUUIDPipe,
     Post,
     Put,
+    ServiceUnavailableException,
     UseGuards,
     UseInterceptors,
 } from "@nestjs/common";
@@ -23,6 +26,7 @@ import {User} from "../entity/user.entity";
 import {Role} from "../entity/role.entity";
 import {SecurityService} from "../casl/security.service";
 import {RoleService} from "../services/role.service";
+import {MemberInvitationService, MembersAdded} from "../services/member-invitation.service";
 import {Action} from "../casl/actions.enum";
 import {SubjectEnum} from "../entity/subjectEnum";
 import {InjectRepository} from "@nestjs/typeorm";
@@ -40,6 +44,7 @@ export class MemberController {
         private readonly usersService: UsersService,
         private readonly roleService: RoleService,
         private readonly securityService: SecurityService,
+        private readonly invitationService: MemberInvitationService,
         @InjectRepository(User) private usersRepository: Repository<User>,
     ) {
     }
@@ -61,9 +66,22 @@ export class MemberController {
         @CurrentPermission() permission: Permission,
         @CurrentTenantId() tenantId: string,
         @Body(new ValidationPipe(AddMembersSchema))
-        body: { emails: string[] },
-    ): Promise<Tenant> {
-        return this._addMember(permission, tenantId, body);
+        body: { emails: string[]; roles?: string[] },
+    ): Promise<MembersAdded> {
+        return this.invitationService.addMembers(permission, tenantId, body.emails, body.roles);
+    }
+
+    @Post("/my/member/:userId/send-invitation")
+    @HttpCode(204)
+    @UseGuards(JwtAuthGuard)
+    async sendInvitationAgain(
+        @CurrentPermission() permission: Permission,
+        @CurrentTenantId() tenantId: string,
+        @Param("userId", ParseUUIDPipe) userId: string,
+    ): Promise<void> {
+        if (!(await this.invitationService.sendAgain(permission, tenantId, userId))) {
+            throw new ServiceUnavailableException("The email could not be sent. Try again later.");
+        }
     }
 
     @Delete("/my/members/delete")
@@ -220,29 +238,6 @@ export class MemberController {
             );
         }
         return members;
-    }
-
-    private async _addMember(permission: Permission, tenantId: string, body: { emails: string[] }): Promise<Tenant> {
-        let tenant = await this.tenantService.findById(permission, tenantId);
-        permission.isAuthorized(
-            Action.Update,
-            SubjectEnum.TENANT,
-            {id: tenant.id},
-        );
-        const adminPermission = this.securityService.createPermissionForMemberManagement(tenantId);
-        for (const email of body.emails) {
-            const isPresent = await this.usersService.existByEmail(
-                adminPermission,
-                email,
-            );
-            if (!isPresent) {
-                await this.usersService.createShadowUser(adminPermission, email, email);
-            }
-            const user = await this.usersService.findByEmail(adminPermission, email);
-            await this.tenantService.addMember(permission, tenant.id, user);
-        }
-        tenant = await this.tenantService.findById(permission, tenantId);
-        return tenant;
     }
 
     private async _removeMember(permission: Permission, tenantId: string, body: { emails: string[] }): Promise<Tenant> {

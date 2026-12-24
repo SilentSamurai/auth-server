@@ -18,6 +18,11 @@ const NOTICES: Record<string, LoginNotice> = {
         title: 'Your password has been changed',
         text: 'Log in with your new password.',
     },
+    'account-ready': {
+        tone: 'success',
+        title: 'Your account is ready',
+        text: 'Log in with your email address and the password you just chose.',
+    },
     'registered': {
         tone: 'success',
         title: 'Your organization is registered',

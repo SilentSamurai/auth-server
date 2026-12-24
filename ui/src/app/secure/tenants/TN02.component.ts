@@ -145,7 +145,18 @@ import {serverMessage} from '../server-message';
                                     >View Role Assignments
                                     </a>
                                 </td>
-                                <td class="">
+                                <td class="text-nowrap">
+                                    <button
+                                        (click)="sendInvitationAgain(user)"
+                                        [disabled]="!isTenantAdmin || sendingTo === user.id"
+                                        class="btn"
+                                        [attr.data-cy-invite]="user.email"
+                                        type="button"
+                                        title="Send the email again that tells them how to get in"
+                                        aria-label="Send email again"
+                                    >
+                                        <i class="fa fa-solid fa-envelope"></i>
+                                    </button>
                                     <button
                                         (click)="removeMember(user)"
                                         [disabled]="!isTenantAdmin"
@@ -511,6 +522,8 @@ export class TN02Component implements OnInit {
         publicKey: 'NA',
     };
     isTenantAdmin = false;
+    /** The member who is being sent the email again */
+    sendingTo: string | null = null;
     // Each list loads on its own, when its tab opens
     memberDataModel: ServerListSource<any>;
     rolesDataModel: ServerListSource<any>;
@@ -641,6 +654,22 @@ export class TN02Component implements OnInit {
         });
         if (deletedRole) {
             this.rolesDataModel.refresh();
+        }
+    }
+
+    async sendInvitationAgain(user: any) {
+        this.sendingTo = user.id;
+        try {
+            await this.tenantService.sendInvitationAgain(user.id);
+            this.messageService.add({severity: 'success', summary: 'Success', detail: `Email sent to ${user.email}`});
+        } catch (e) {
+            this.messageService.add({
+                severity: 'error',
+                summary: 'Email not sent',
+                detail: serverMessage(e, 'The email could not be sent.'),
+            });
+        } finally {
+            this.sendingTo = null;
         }
     }
 

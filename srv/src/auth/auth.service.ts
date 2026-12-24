@@ -17,6 +17,7 @@ import {Environment} from "../config/environment.service";
 import {UsersService} from "../services/users.service";
 import {User} from "../entity/user.entity";
 import * as argon2 from "argon2";
+import {JwtSignOptions} from "@nestjs/jwt";
 import {Tenant} from "../entity/tenant.entity";
 import {ValidationPipe} from "../validation/validation.pipe";
 import {SecurityService} from "../casl/security.service";
@@ -468,9 +469,19 @@ export class AuthService {
     }
 
     /**
+     * Create the token of an invitation: one to set the password, but good for days. Nobody waits for it.
+     */
+    async createInvitationToken(user: User): Promise<string> {
+        return this.createResetPasswordToken(user, this.configService.get('TOKEN_INVITATION_EXPIRATION_TIME', '7d'));
+    }
+
+    /**
      * Create a reset password token for the user.
      */
-    async createResetPasswordToken(user: User): Promise<string> {
+    async createResetPasswordToken(
+        user: User,
+        expiresIn: JwtSignOptions['expiresIn'] = this.configService.get('TOKEN_RESET_PASSWORD_EXPIRATION_TIME'),
+    ): Promise<string> {
         const payload: ResetPasswordToken = {
             sub: user.email,
         };
@@ -479,14 +490,14 @@ export class AuthService {
         // All tokens generated before a successful password change would get invalidated.
         return this.hs256TokenGenerator.sign(payload, {
             secret: user.password,
-            expiresIn: this.configService.get('TOKEN_RESET_PASSWORD_EXPIRATION_TIME')
+            expiresIn,
         });
     }
 
     /**
-     * Reset the user's password.
+     * Reset the user's password, and set their name if one is given.
      */
-    async resetPassword(token: string, password: string): Promise<boolean> {
+    async resetPassword(token: string, password: string, name?: string): Promise<boolean> {
         // Get the user. A malformed token decodes to null; guard it so the
         // caller gets a clean 401 rather than a 500 from dereferencing null.
         let payload: ResetPasswordToken;
@@ -520,6 +531,9 @@ export class AuthService {
             await this.userService.updateVerified(permission, user.id, true);
         }
 
+        if (name) {
+            await this.userService.updateName(permission, user.id, name);
+        }
         await this.userService.updatePassword(permission, user.id, password);
 
         return true;

@@ -419,7 +419,8 @@ POST /api/admin/tenant/:tenantId/members/add
 
 `protected`  `application/json`
 
-Adds users to a tenant by email address. Shadow accounts are created if the email does not exist.
+Adds people to a tenant by email address, gives them roles, and emails each new member how to get in. Shadow accounts are
+created if the email does not exist. See [Add Members](member-management-api.md#add-members) for the emails.
 
 **Path Parameters**
 
@@ -431,17 +432,30 @@ Adds users to a tenant by email address. Shadow accounts are created if the emai
 
 ```json
 {
-    "emails": ["alice@example.com", "bob@example.com"]
+    "emails": ["alice@example.com", "bob@example.com"],
+    "roles": ["accountant"]
 }
 ```
 
 | Parameter | Required | Type     | Description                             |
 |-----------|----------|----------|-----------------------------------------|
-| `emails`  | Yes      | string[] | Valid email addresses to add (max 128 chars each); if one is invalid, nobody is added |
+| `emails`  | Yes      | string[] | Valid email addresses to add (1 to 100, max 128 chars each); if one is invalid, nobody is added |
+| `roles`   | No       | string[] | Names of the tenant's roles that all of them get; if one does not exist, nobody is added |
 
 **Response**
 
-Returns the updated tenant object.
+Returns the tenant with two more fields: `emailed` and `notEmailed`, the new members who were and were not sent the email.
+
+### Send the Invitation Again
+
+```http
+POST /api/admin/tenant/:tenantId/member/:userId/send-invitation
+```
+
+`protected`
+
+Sends a member the email from Add Members again, with a new link. Returns `204`, `404` if the user is not a member of the
+tenant, and `503` if the email could not be sent.
 
 ### Remove Members
 

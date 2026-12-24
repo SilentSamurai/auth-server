@@ -34,6 +34,27 @@ import {errorMessage} from '../../error-message';
                             Email is required!
                         </div>
                     </div>
+                    <fieldset class="mb-3" *ngIf="roles.length">
+                        <legend class="form-label fs-6">Roles</legend>
+                        <div class="roles">
+                            <div class="form-check" *ngFor="let role of roles; let i = index">
+                                <input
+                                    [(ngModel)]="role.chosen"
+                                    [id]="'add.member.role.' + i"
+                                    [name]="'role' + i"
+                                    class="form-check-input"
+                                    type="checkbox"
+                                />
+                                <label class="form-check-label" [for]="'add.member.role.' + i">
+                                    {{ role.name }}
+                                    <small *ngIf="role.description" class="d-block text-body-secondary">
+                                        {{ role.description }}
+                                    </small>
+                                </label>
+                            </div>
+                        </div>
+                    </fieldset>
+                    <p class="form-text mb-0">They get an email that tells them how to get in.</p>
                 </form>
             </app-dialog-tab>
             <app-dialog-footer>
@@ -52,7 +73,12 @@ import {errorMessage} from '../../error-message';
             </app-dialog-footer>
         </app-standard-dialog>
     `,
-    styles: [''],
+    styles: [`
+        .roles {
+            max-height: 14rem;
+            overflow-y: auto;
+        }
+    `],
 })
 export class AddMemberAdminComponent implements OnInit {
     @Input() readonly tenant: any;
@@ -66,6 +92,8 @@ export class AddMemberAdminComponent implements OnInit {
         email: '',
     };
 
+    roles: { name: string; description?: string; chosen: boolean }[] = [];
+
     constructor(
         private adminTenantService: AdminTenantService,
         private messageService: MessageService,
@@ -73,7 +101,13 @@ export class AddMemberAdminComponent implements OnInit {
     ) {
     }
 
-    ngOnInit(): void {
+    async ngOnInit(): Promise<void> {
+        try {
+            const roles: any[] = await this.adminTenantService.getTenantRoles(this.tenant.id);
+            this.roles = roles.map(({name, description}) => ({name, description, chosen: false}));
+        } catch (e) {
+            this.errorMessage = errorMessage(e, 'The roles could not be loaded. You can still add the member without one.');
+        }
     }
 
     async onSubmit() {
@@ -83,19 +117,33 @@ export class AddMemberAdminComponent implements OnInit {
         try {
             const result = await this.adminTenantService.addMember(
                 this.tenant.id,
-                [this.form.email],
+                [this.form.email.trim()],
+                this.roles.filter(({chosen}) => chosen).map(({name}) => name),
             );
-            this.messageService.add({
-                severity: 'success',
-                summary: 'Success',
-                detail: 'Member Added',
-            });
+            this.showResult(result);
             this.passEntry.emit(result);
             this.activeModal.close(result);
         } catch (e) {
             this.errorMessage = errorMessage(e, 'The member could not be added.');
         } finally {
             this.submitting = false;
+        }
+    }
+
+    /** What the server did besides adding the member. */
+    private showResult({emailed, notEmailed}: { emailed: string[]; notEmailed: string[] }) {
+        if (notEmailed.length) {
+            this.messageService.add({
+                severity: 'warn',
+                summary: 'Member Added',
+                detail: `The email to ${notEmailed[0]} could not be sent. You can send it again from the member list.`,
+            });
+        } else {
+            this.messageService.add({
+                severity: 'success',
+                summary: 'Success',
+                detail: emailed.length ? 'Member Added. We have sent them an email.' : 'They were a member already.',
+            });
         }
     }
 }

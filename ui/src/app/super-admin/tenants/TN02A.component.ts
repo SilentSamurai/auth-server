@@ -114,7 +114,18 @@ import {errorMessage, loadErrorMessage} from '../error-message';
                                         [routerLink]="['/admin/TNRL01', tenant_id, user.id]"
                                     >View Role Assignments</a>
                                 </td>
-                                <td>
+                                <td class="text-nowrap">
+                                    <button
+                                        (click)="sendInvitationAgain(user)"
+                                        [disabled]="sendingTo === user.id"
+                                        class="btn"
+                                        [attr.data-cy-invite]="user.email"
+                                        type="button"
+                                        title="Send the email again that tells them how to get in"
+                                        aria-label="Send email again"
+                                    >
+                                        <i class="fa fa-solid fa-envelope"></i>
+                                    </button>
                                     <button
                                         (click)="removeMember(user)"
                                         class="btn"
@@ -418,6 +429,8 @@ export class TN02AComponent implements OnInit {
     /** Why there is no tenant to show; empty when there is one */
     loadError = '';
     tenant_id = '';
+    /** The member who is being sent the email again */
+    sendingTo: string | null = null;
     tenant: any = {};
     credentials: any = {clientId: 'NA', publicKey: 'NA'};
     memberDataModel: StaticSource<any>;
@@ -574,6 +587,18 @@ export class TN02AComponent implements OnInit {
         });
         if (deleted) {
             await this.loadData();
+        }
+    }
+
+    async sendInvitationAgain(user: any) {
+        this.sendingTo = user.id;
+        try {
+            await this.adminTenantService.sendInvitationAgain(this.tenant_id, user.id);
+            this.messageService.add({severity: 'success', summary: 'Success', detail: `Email sent to ${user.email}`});
+        } catch (e) {
+            this.messageService.add({severity: 'error', summary: 'Error', detail: errorMessage(e, 'The email could not be sent')});
+        } finally {
+            this.sendingTo = null;
         }
     }
 
