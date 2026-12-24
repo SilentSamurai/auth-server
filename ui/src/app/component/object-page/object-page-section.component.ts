@@ -3,8 +3,9 @@ import {Component, Input, OnInit, TemplateRef, ViewChild,} from '@angular/core';
 @Component({
     selector: 'app-op-section',
     template: `
-        <div class="row my-3 my-md-4" id="{{ name.toUpperCase() }}">
-            <div class="col-md-8">
+        <div class="row my-0 my-md-4" id="{{ name.toUpperCase() }}">
+            <!-- On a phone the tab right above says it already -->
+            <div class="col-md-8 d-none d-md-block">
                 <span class="h4 text-capitalize">{{ name }}</span>
             </div>
             <div class="col-md-4 d-flex justify-content-end">

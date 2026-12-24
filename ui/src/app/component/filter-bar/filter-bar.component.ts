@@ -1,4 +1,15 @@
-import {Component, ContentChildren, EventEmitter, Input, OnInit, Output, QueryList, ViewChildren,} from '@angular/core';
+import {
+    booleanAttribute,
+    Component,
+    ContentChildren,
+    EventEmitter,
+    HostBinding,
+    Input,
+    OnInit,
+    Output,
+    QueryList,
+    ViewChildren,
+} from '@angular/core';
 import {Operators} from '../model/Operator';
 import {FilterFieldComponent} from './filter-field.component';
 import {FilterSelectFieldComponent, FilterSelectOption} from './filter-select-field.component';
@@ -26,18 +37,18 @@ export class FilterBarColumnComponent implements OnInit {
     selector: 'app-fb',
     template: `
         <div class="row">
-            <div class="col-md col-sm-12 my-2">
-                <div class="row row-cols-auto" (keydown.enter)="onEnter($event)">
+            <div class="col-md col-sm-12 my-2" [class.closed]="!visibility">
+                <div class="row row-cols-auto" [class.d-none]="!visibility" (keydown.enter)="onEnter($event)">
                     <!-- Render a filter field for each projected column -->
                     <div *ngFor="let column of columns" class="col-12 col-md-auto">
                         <app-filter-field
-                            *ngIf="visibility && column.type === 'text'"
+                            *ngIf="column.type === 'text'"
                             [name]="column.name"
                             [label]="column.label"
                         >
                         </app-filter-field>
                         <app-filter-select-field
-                            *ngIf="visibility && column.type === 'select'"
+                            *ngIf="column.type === 'select'"
                             [name]="column.name"
                             [label]="column.label"
                             [options]="column.options"
@@ -73,7 +84,7 @@ export class FilterBarColumnComponent implements OnInit {
                         (click)="toggleVisibility()"
                         class="btn btn-sm px-3"
                         [attr.aria-label]="
-                            visibility ? 'Hide Filters' : 'Show Filters'
+                            (visibility ? 'Hide Filters' : 'Show Filters') + activeCountLabel
                         "
                         title="{{
                             visibility ? 'Hide Filters' : 'Show Filters'
@@ -84,6 +95,7 @@ export class FilterBarColumnComponent implements OnInit {
                                 visibility ? 'fa-eye-slash' : 'fa-filter'
                             }}"
                         ></i>
+                        <span class="d-md-none ms-2">{{ visibility ? 'Hide' : 'Filters' }}{{ activeCountLabel }}</span>
                     </button>
                 </div>
             </div>
@@ -92,6 +104,13 @@ export class FilterBarColumnComponent implements OnInit {
     styles: [
         // Styles remain the same as they are functional and theme-aware
         `
+            /* On a desktop its empty space keeps the button at the right */
+            @media (max-width: 767.98px) {
+                .closed {
+                    display: none;
+                }
+            }
+
             .btn {
                 transition: background-color 0.3s ease,
                 color 0.3s ease,
@@ -101,7 +120,6 @@ export class FilterBarColumnComponent implements OnInit {
             .btn-primary {
                 background-color: var(--bs-primary);
                 border-color: var(--bs-primary);
-                color: var(--bs-primary-text);
             }
 
             .btn-primary:hover {
@@ -142,6 +160,12 @@ export class FilterBarComponent implements OnInit {
     /** Controls the visibility of the filter fields and Go button. */
     @Input() visibility: boolean = true;
 
+    /**
+     * On a phone the fields start behind the Filters button and go back there after 'Go', so the
+     * list is on the first screen. False where a search is the first step, such as in a picker.
+     */
+    @Input({transform: booleanAttribute}) closedOnPhone: boolean = true;
+
     /** Emits an array of active filters when the 'Go' button is clicked. */
     @Output() onFilter = new EventEmitter<Filter[]>();
 
@@ -159,11 +183,31 @@ export class FilterBarComponent implements OnInit {
 
     goButtonId: string = '';
 
+    /** How many filters the list has now; the button shows it on a phone, where the fields are closed */
+    activeCount = 0;
+
     constructor() {
     }
 
     ngOnInit(): void {
         this.goButtonId = `${this.name}_FILTER_BAR_GO_BTN`;
+        this.closeOnPhone();
+    }
+
+    /** Takes the whole width while its fields are shown, see styles.scss */
+    @HostBinding('class.open')
+    get isOpen(): boolean {
+        return this.visibility;
+    }
+
+    get activeCountLabel(): string {
+        return this.activeCount > 0 ? ` (${this.activeCount})` : '';
+    }
+
+    private closeOnPhone(): void {
+        if (this.closedOnPhone && window.matchMedia('(max-width: 767.98px)').matches) {
+            this.visibility = false;
+        }
     }
 
     getFilters(): Filter[] {
@@ -196,7 +240,9 @@ export class FilterBarComponent implements OnInit {
 
     onGo(): void {
         const activeFilters = this.getFilters();
+        this.activeCount = activeFilters.length;
         this.onFilter.emit(activeFilters);
+        this.closeOnPhone();
     }
 
     onClear(): void {
@@ -204,6 +250,7 @@ export class FilterBarComponent implements OnInit {
         this.filterSelectFields?.forEach(f => {
             f.selectedValue = f.options.length > 0 ? f.options[0].value : '';
         });
+        this.activeCount = 0;
         this.onFilter.emit([]);
     }
 }

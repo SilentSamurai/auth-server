@@ -5,7 +5,7 @@
  *
  *   - No page scrolls sideways, however long its title is.
  *   - The menu opens, leads to a page and gets out of the way again.
- *   - A list shows a whole row, with its buttons, on the width of the screen.
+ *   - A list is on the first screen, shows whole rows with their buttons, and scrolls with the page.
  *   - A client can be opened, edited and deleted; a dialog's buttons are within reach.
  *   - Nothing lies over the buttons of a row, and the browser doesn't zoom in on a field.
  *
@@ -70,6 +70,9 @@ describe('The UI on a phone', {viewportWidth: 375, viewportHeight: 812}, () => {
         expect(element.contains(hit), `${name} is not covered`).to.equal(true);
     }
 
+    /** The label a cell shows in front of its value; 'none' for the heading of the row */
+    const labelOf = (cell: HTMLElement) => getComputedStyle(cell, '::before').content;
+
     /** The row of a list whose first link or cell has this text */
     const row = (text: string) => cy.contains('app-table tbody tr', text);
 
@@ -116,6 +119,17 @@ describe('The UI on a phone', {viewportWidth: 375, viewportHeight: 812}, () => {
             });
         });
 
+        it('opens the list a tile is about, not the details above it', () => {
+            for (const [tile, button] of [['Members', 'OPEN_ADD_MEMBER_DIALOG_BTN'], ['Clients', 'CREATE_CLIENT_BTN']]) {
+                cy.goToSecurePage('home');
+                cy.contains('app-tile', tile).click();
+                cy.get(`#${button}`).should(expectWithinReach);
+                cy.get('app-table tbody tr.a-table-row').first().should(expectWithinReach);
+                cy.get(`button#${tile.toUpperCase()}_SECTION_NAV`).should(expectWithinReach)
+                    .and('have.attr', 'aria-current', 'page');
+            }
+        });
+
         it('creates a client, with the buttons of the long dialog within reach', () => {
             openTab('CLIENTS');
             cy.get('#CREATE_CLIENT_BTN').click();
@@ -134,7 +148,7 @@ describe('The UI on a phone', {viewportWidth: 375, viewportHeight: 812}, () => {
             row(CLIENT_NAME).should('exist');
         });
 
-        it('shows a whole row of a list, each value with the name of its column', () => {
+        it('shows a whole row of a list: its name with the buttons, then each value with its label', () => {
             openTab('CLIENTS');
             row(CLIENT_NAME).scrollIntoView().find('td').should(($cells) => {
                 const width = $cells[0].ownerDocument.documentElement.clientWidth;
@@ -142,10 +156,14 @@ describe('The UI on a phone', {viewportWidth: 375, viewportHeight: 812}, () => {
                     const {left, right} = cell.getBoundingClientRect();
                     expect(left, 'left edge of a cell').to.be.at.least(0);
                     expect(right, 'right edge of a cell').to.be.at.most(width);
-                    return getComputedStyle(cell, '::before').content;
+                    return labelOf(cell);
                 });
-                expect(labels).to.deep.equal(
-                    ['"Name"', '"Client ID"', '"Client Type"', '"Grant Types"', '""']);
+                expect(labels).to.deep.equal(['none', '"Client ID"', '"Client Type"', '"Grant Types"', '""']);
+
+                const [name, clientId] = $cells.toArray().map((cell) => cell.getBoundingClientRect());
+                const buttons = $cells.last()[0].getBoundingClientRect();
+                expect(buttons.left, 'buttons next to the name').to.be.at.least(name.right);
+                expect(buttons.top, 'buttons above the values').to.be.lessThan(clientId.top);
             });
             row(CLIENT_NAME).find('button[aria-label="Delete client"]').should(expectWithinReach);
         });
@@ -252,8 +270,22 @@ describe('The UI on a phone', {viewportWidth: 375, viewportHeight: 812}, () => {
             }
         });
 
+        it('scrolls a list with the page and loads the rest of it on the way', () => {
+            cy.goToAdminPage('UR01');
+            cy.get('app-table tbody tr.a-table-row').should('have.length', 50);
+            cy.get('app-table tbody tr.a-table-row').eq(1).should(expectWithinReach);
+            cy.get('app-table .table-responsive').should(($list) => {
+                expect($list[0].scrollHeight, 'no scrolling of its own').to.be.at.most($list[0].clientHeight);
+            });
+            cy.scrollTo('bottom');
+            cy.get('app-table tbody tr.a-table-row').should('have.length.greaterThan', 50);
+        });
+
         it('finds a tenant with the filter and opens the dialog of its row', () => {
             cy.goToAdminPage('TN01');
+            cy.get('app-table tbody tr.a-table-row').first().should(expectWithinReach);
+            cy.get('#FILTER_FIELD_domain').should('not.be.visible');
+            cy.contains('app-fb button', 'Filters').should(expectWithinReach).click();
             cy.get('#FILTER_FIELD_domain').should(($input) => {
                 // iOS zooms in on a field with a smaller text
                 expect(parseFloat(getComputedStyle($input[0]).fontSize), 'text size').to.be.at.least(16);
@@ -261,6 +293,12 @@ describe('The UI on a phone', {viewportWidth: 375, viewportHeight: 812}, () => {
             cy.get('#FILTER_FIELD_domain').type(TENANT_DOMAIN);
             cy.get('#default_FILTER_BAR_GO_BTN').should(expectWithinReach).click();
             cy.get('app-table tbody tr').should('have.length', 1);
+
+            // The fields make room for the result; the button says that there is a filter, and still has it
+            cy.get('#FILTER_FIELD_domain').should('not.be.visible');
+            cy.contains('app-fb button', 'Filters (1)').should(expectWithinReach).click();
+            cy.get('#FILTER_FIELD_domain').should('be.visible').and('have.value', TENANT_DOMAIN);
+            cy.contains('app-fb button', 'Hide').should(expectWithinReach).click();
 
             row(TENANT_DOMAIN).scrollIntoView().find('button[aria-label="Delete tenant"]').should(expectWithinReach);
             row(TENANT_DOMAIN).find('button[aria-label="Edit tenant"]').should(expectWithinReach).click();
@@ -286,6 +324,12 @@ describe('The UI on a phone', {viewportWidth: 375, viewportHeight: 812}, () => {
             cy.contains('app-op-title', TENANT_NAME).should('be.visible');
             cy.get('#DELETE_TENANT_BTN').should(expectWithinReach);
             expectNoSidewaysScroll();
+
+            // A version number says nothing on its own
+            cy.get('button#KEYS_SECTION_NAV').click();
+            cy.get('app-table tbody tr.a-table-row td').first().should(($version) => {
+                expect(labelOf($version[0])).to.equal('"Version"');
+            });
         });
 
         it('has nothing lying over the buttons of a list on a tablet', () => {
