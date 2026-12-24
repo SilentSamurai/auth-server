@@ -39,6 +39,21 @@ export function isValidRedirectUri(uri: string): boolean {
     return url.protocol.includes('.') && uri.slice(url.protocol.length).startsWith('/');
 }
 
+/** http on a loopback IP address, with or without a port, up to the path. */
+const LOOPBACK_IP_ORIGIN = /^(http:\/\/(?:127\.0\.0\.1|\[::1\]))(?::\d{1,5})?(?=[/?]|$)/;
+
+/**
+ * Whether the redirect URI of a request is the registered one. They are compared character by character
+ * (RFC 9700 §2.1), except for the port of a loopback IP address: a native app listens on whatever port the system
+ * gives it, so any port is accepted there (RFC 8252 §7.3). "localhost" is a name, not a loopback IP address
+ * (RFC 8252 §8.3), so its port must match.
+ */
+export function matchesRegisteredRedirectUri(registered: string, requested: string): boolean {
+    if (registered === requested) return true;
+    return LOOPBACK_IP_ORIGIN.test(registered) && LOOPBACK_IP_ORIGIN.test(requested)
+        && registered.replace(LOOPBACK_IP_ORIGIN, '$1') === requested.replace(LOOPBACK_IP_ORIGIN, '$1');
+}
+
 /** For addresses registered before {@link isValidRedirectUri} refused them: never send a browser to one of these. */
 export function isScriptUri(uri: string): boolean {
     const url = parse(uri);

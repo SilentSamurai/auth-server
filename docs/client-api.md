@@ -308,7 +308,9 @@ Each redirect URI is one of these, without a fragment (RFC 6749 §3.1.2). Anythi
 | Loopback `http`      | `http://127.0.0.1:3000/callback`          | `127.0.0.1`, `[::1]` or `localhost` only (RFC 8252 §7.3, RFC 9700 §2.6)               |
 | Native app's scheme  | `com.example.app:/oauth2redirect`         | A reversed domain name, so with a period, followed by a slash (RFC 8252 §7.1 and §8.4) |
 
-A redirect URI has to match a registered one exactly, port included.
+The redirect URI of a sign-in has to match a registered one exactly. Only the port may differ, and only for `http` on
+`127.0.0.1` or `[::1]`: a native app listens on whatever port the system gives it (RFC 8252 §7.3). Such an app registers
+`http://127.0.0.1/callback` once. For `localhost` the port has to match, because it is a name and not an IP address.
 
 ---
 

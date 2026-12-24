@@ -56,10 +56,10 @@ A session is considered **valid** only when all of the following are true:
 ## Session Lifetime and Expiration
 
 The session lifetime is controlled by the `LOGIN_SESSION_DURATION_SECONDS` environment variable. The default is
-**86400 seconds (24 hours)**.
+**1296000 seconds (15 days)**.
 
 ```
-LOGIN_SESSION_DURATION_SECONDS=86400   # 24 hours (default)
+LOGIN_SESSION_DURATION_SECONDS=1296000   # 15 days (default)
 ```
 
 The `expires_at` timestamp is set at session creation time and does not slide — it is an absolute deadline from the

@@ -153,6 +153,27 @@ What follows from them:
 - `isPublic`, `grantTypes`, `responseTypes` and `tokenEndpointAuthMethod` stay fixed at creation. Rotating the secret of
   a public client is the one way to turn it into a confidential one.
 
+### Decision 11 — Port of Loopback Redirect URIs
+
+**Chosen: any port is accepted for a redirect URI on a loopback IP address** (December 2026; until then the port had to
+match, so a native app could only use a port that was registered in advance)
+
+What the standards say:
+
+- **RFC 8252 §7.3**: a native app such as the [Tenant CLI](tenant-cli.md) listens on a port that the system picks when it
+  starts. The server MUST allow any port for the redirect URI of a loopback IP address.
+- **RFC 9700 §2.1** asks for an exact comparison of redirect URIs, with this port as the only exception.
+- **RFC 8252 §8.3** advises against `localhost`: the name can lead to another interface than the loopback one.
+
+What follows from them:
+
+- `http://127.0.0.1/callback` and `http://[::1]/callback` match with any port or none. The scheme, the address, the path
+  and the query still have to be identical.
+- For `localhost` and every other host the port has to match, as before.
+- The authorization code stays bound to the redirect URI of its request, port included (RFC 6749 §4.1.3).
+- Another program on the same computer could take the place of the app. PKCE protects the code (RFC 8252 §8.1), and the
+  user is asked for consent, because a loopback address never counts as the auth server's own.
+
 ---
 
 ## Changes By Component
@@ -405,7 +426,8 @@ Downgrade prevention: if `require_pkce = true`, reject `plain`.
 
 ### `redirect_uri` Validation
 
-1. Must exactly match one of client's registered `redirect_uris[]`
+1. Must exactly match one of client's registered `redirect_uris[]`, except for the port of a loopback IP address
+   (Decision 11)
 2. If present in `/authorize`, must also be present in `/token`
 3. In `/token`, must match the value from `/authorize`
 

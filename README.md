@@ -103,6 +103,7 @@ docker run -d \
 │   └── package.json    → Frontend dependencies and scripts
 ├── compat-tests        → OIDC compatibility and integration tests
 ├── external-user-app   → Mock external application for testing integrations
+├── cli                 → auth-idp, the command line for tenant admins and their AI agents
 ├── helm                → Kubernetes Helm charts
 ├── Taskfile.yml        → Task runner configuration for orchestration
 └── docker-compose.yml  → Local multi-container setup
@@ -117,6 +118,8 @@ docker run -d \
 * **User Management**: Registration with email verification, password reset, and profile management.
 * **Role-Based Access Control**: Permissions powered by **CASL**.
 * **Security**: JWT-based authentication, password hashing with Argon2, and CORS protection.
+* **Command Line for Tenant Admins**: `auth-idp` manages members, roles, groups, clients and apps, by hand or with an AI
+  agent. See [Tenant CLI](docs/tenant-cli.md).
 * **Developer Friendly**:
     * Fake SMTP server for local email testing.
     * Comprehensive test suites (Unit, Integration, E2E, OIDC Compatibility).

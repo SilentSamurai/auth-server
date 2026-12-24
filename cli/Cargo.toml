@@ -1,0 +1,25 @@
+[package]
+name = "auth-idp"
+version = "1.0.0"
+description = "Manage a tenant of the auth server from the command line, by hand or with an AI agent"
+license = "MIT"
+edition = "2024"
+rust-version = "1.89"
+publish = false
+
+[dependencies]
+base64 = "0.22"
+clap = { version = "4", features = ["derive", "wrap_help"] }
+getrandom = "0.4"
+serde = { version = "1", features = ["derive"] }
+# preserve_order: the fields of a result appear in the order they are written in
+serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.11"
+# platform-verifier: trusts the certificates that the computer trusts, those of a company included
+ureq = { version = "3", default-features = false, features = ["rustls", "platform-verifier", "gzip"] }
+url = "2"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

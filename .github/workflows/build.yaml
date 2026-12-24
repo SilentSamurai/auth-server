@@ -13,6 +13,11 @@ jobs:
             -   name: Check out the repo
                 uses: actions/checkout@v4
 
+            # The backend tests run it against the server
+            -   name: Build the tenant CLI
+                working-directory: cli
+                run: cargo build --locked
+
             -   name: Build and test the backend
                 working-directory: srv
                 run: |
@@ -55,6 +60,10 @@ jobs:
                     (cd srv && npm ci)
                     (cd external-user-app && npm ci)
                     (cd ui && npm ci)
+
+            -   name: Build the tenant CLI
+                working-directory: cli
+                run: cargo build --locked
 
             -   name: Run the browser tests
                 working-directory: ui
@@ -139,6 +148,10 @@ jobs:
         steps:
             -   name: Check out the repo
                 uses: actions/checkout@v4
+
+            -   name: Build the tenant CLI
+                working-directory: cli
+                run: cargo build --locked
 
             -   name: Run backend test suite against PostgreSQL
                 working-directory: srv

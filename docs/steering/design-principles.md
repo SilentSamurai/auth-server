@@ -21,6 +21,8 @@ convenience, not internal consistency preferences.
       PKCE violations, nonce violations. Once the `redirect_uri` is confirmed safe, errors go there.
 - `scope` is optional per RFC 6749 §3.3. When omitted, default to the client's `allowedScopes`.
 - `redirect_uri` is optional per RFC 6749 §3.1.2.3 when the client has exactly one registered URI.
+- `redirect_uri` is compared exactly, except that a loopback IP address matches with any port (RFC 8252 §7.3). See
+  Decision 11 in [OIDC Compliance Requirements](../oauth-oidc-compliance-requirements.md).
 - A client's `allowedScopes` and `allowedResources` can be changed after it was created (RFC 7592 §2.2, RFC 8707 §2.2).
   Only what the user granted counts for tokens issued before: a renewal never gains a scope (RFC 6749 §6). See Decision 10 in
   [OIDC Compliance Requirements](../oauth-oidc-compliance-requirements.md).

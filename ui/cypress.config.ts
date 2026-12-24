@@ -1,4 +1,5 @@
 import {defineConfig} from 'cypress'
+import {authIdpTasks, removeAuthIdpHome} from './cypress/auth-idp-tasks'
 
 export default defineConfig({
 
@@ -7,6 +8,10 @@ export default defineConfig({
         experimentalStudio: true,
         chromeWebSecurity: false,
         experimentalOriginDependencies: true,
+        setupNodeEvents(on) {
+            on('task', authIdpTasks);
+            on('after:run', removeAuthIdpHome);
+        },
     },
 
     env: {

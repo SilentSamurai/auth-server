@@ -9,6 +9,7 @@ import {ResourceIndicatorValidator} from './resource-indicator.validator';
 import {IdTokenHintValidator} from './id-token-hint.validator';
 import {AmbiguousClientIdException} from '../exceptions/ambiguous-client-id.exception';
 import {idTokenHintAlgorithmsForClient} from '../core/signing-algorithms';
+import {matchesRegisteredRedirectUri} from '../util/redirect-uri.validator';
 
 export interface AuthorizeQueryParams {
     response_type?: string;
@@ -150,7 +151,7 @@ export class AuthorizeService {
             );
         }
 
-        if (!registeredUris.includes(redirectUri)) {
+        if (!registeredUris.some(registered => matchesRegisteredRedirectUri(registered, redirectUri))) {
             throw OAuthException.invalidRequest(
                 'The redirect_uri does not match any registered redirect URI',
             );
