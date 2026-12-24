@@ -3,4 +3,14 @@
     bottom: 1rem;
     right: 1rem;
     z-index: 1000;
+
+    // On phones and tablets it lay over the lists and took the taps meant for a row's buttons.
+    // There it has a place of its own at the top right, see .navbar in styles.scss.
+    @media (max-width: 991.98px) {
+        position: absolute;
+        top: 0.5rem;
+        bottom: auto;
+        right: 0.5rem;
+        z-index: 1031;
+    }
 }

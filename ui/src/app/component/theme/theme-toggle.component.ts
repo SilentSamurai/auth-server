@@ -15,7 +15,7 @@ import {ThemeService} from './theme.service';
     styles: [
         `
             .btn-link {
-                color: var(--bs-body-color);
+                color: var(--theme-toggle-color, var(--bs-body-color));
                 text-decoration: none;
                 padding: 0.5rem;
             }

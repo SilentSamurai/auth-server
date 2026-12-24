@@ -285,3 +285,25 @@ $toast-accents: (
         }
     }
 }
+
+/*
+ * Phones and tablets.
+ *
+ * Below lg (992px) the navigation is behind a menu button; below md (768px) is a phone.
+ * Nothing here applies to a desktop window.
+ */
+@include media-breakpoint-down(lg) {
+    // Room for the theme button, which sits at the top right (see app.component.scss)
+    .navbar > .container-fluid {
+        padding-right: 3.5rem;
+    }
+
+    #app:has(.navbar-dark) app-theme-toggle {
+        --theme-toggle-color: #fff;
+    }
+
+    .navbar .dropdown-item {
+        padding-top: 0.5rem;
+        padding-bottom: 0.5rem;
+    }
+}

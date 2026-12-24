@@ -93,6 +93,20 @@ import {ProfileComponent} from '../open-pages/profile.component';
                 z-index: 1030;
             }
 
+            /* A long page title is cut on a phone, so the menu button stays next to it */
+            @media (max-width: 991.98px) {
+                .navbar-brand {
+                    max-width: calc(100% - 4rem);
+                    margin-right: 0.5rem;
+                    font-size: 1.125rem;
+                }
+
+                .navbar-brand span {
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                }
+            }
+
             .navbar-toggler:focus {
                 box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.5);
             }

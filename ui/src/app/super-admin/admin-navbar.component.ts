@@ -16,6 +16,7 @@ import {ProfileComponent} from '../open-pages/profile.component';
                 <a
                     class="navbar-brand d-flex align-items-center"
                     routerLink="/admin"
+                    (click)="isCollapsed = true"
                 >
                     <img
                         alt="Logo"
@@ -40,7 +41,8 @@ import {ProfileComponent} from '../open-pages/profile.component';
                     [ngbCollapse]="isCollapsed"
                     class="collapse navbar-collapse"
                 >
-                    <ul class="navbar-nav me-auto">
+                    <!-- The bar stays when the page changes: close the menu, or it covers the page on a phone -->
+                    <ul class="navbar-nav me-auto" (click)="isCollapsed = true">
                         <li class="nav-item">
                             <a class="nav-link text-white" routerLink="/admin/TN01"
                                routerLinkActive="active">Tenants</a>
@@ -110,6 +112,20 @@ import {ProfileComponent} from '../open-pages/profile.component';
             /* Above the sticky bar of the home page */
             .dropdown-menu {
                 z-index: 1030;
+            }
+
+            /* A long page title is cut on a phone, so the menu button stays next to it */
+            @media (max-width: 991.98px) {
+                .navbar-brand {
+                    max-width: calc(100% - 4rem);
+                    margin-right: 0.5rem;
+                    font-size: 1.125rem;
+                }
+
+                .navbar-brand span {
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                }
             }
 
             .navbar-toggler:focus {
