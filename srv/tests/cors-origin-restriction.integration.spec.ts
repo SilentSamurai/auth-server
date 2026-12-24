@@ -9,7 +9,7 @@ import {TenantClient} from "./api-client/tenant-client";
  *
  * Validates that:
  * - Token endpoint (/api/oauth/token) sets CORS based on the specific authenticated client's redirect URIs
- * - Authenticated endpoints (/api/oauth/userinfo) set CORS based on the JWT's client_id
+ * - Authenticated endpoints (/api/oauth/userinfo, /api/oauth/revoke) set CORS based on the JWT's client_id
  * - Discovery endpoints (/.well-known/*) allow all origins (wildcard CORS)
  * - Preflight (OPTIONS) requests are handled correctly on the token endpoint
  * - Server-to-server requests (no Origin header) are allowed
@@ -203,6 +203,40 @@ describe('CORS origin restriction', () => {
 
         expect(res.status).toEqual(200);
         expect(res.headers['access-control-allow-origin']).toEqual('*');
+    });
+
+    // ─── Revocation endpoint: a browser app revokes its refresh token when the user logs out ───
+
+    it('should allow the Authorization header in the preflight for /api/oauth/revoke', async () => {
+        const res = await app.getHttpServer()
+            .options('/api/oauth/revoke')
+            .set('Origin', 'https://app.example.com')
+            .set('Access-Control-Request-Method', 'POST')
+            .set('Access-Control-Request-Headers', 'authorization');
+
+        expect(res.status).toEqual(204);
+        expect(res.headers['access-control-allow-origin']).toEqual('*');
+        expect(res.headers['access-control-allow-headers']).toContain('Authorization');
+    });
+
+    it.each([
+        ['matching', 'https://app.example.com', 'https://app.example.com'],
+        ['non-matching', 'https://evil.example.com', undefined],
+    ])('should only answer /api/oauth/revoke to a registered origin: %s', async (_, origin, allowed) => {
+        const tokenRes = await new TokenFixture(app).fetchClientCredentialsTokenFlow(
+            tenantCredentials.clientId,
+            tenantCredentials.clientSecret
+        );
+
+        const res = await app.getHttpServer()
+            .post('/api/oauth/revoke')
+            .send({token: 'unknown-token'})
+            .set('Authorization', `Bearer ${tokenRes.accessToken}`)
+            .set('Origin', origin)
+            .set('Accept', 'application/json');
+
+        expect(res.status).toEqual(200);
+        expect(res.headers['access-control-allow-origin']).toEqual(allowed);
     });
 
     // ─── Discovery preflight ───

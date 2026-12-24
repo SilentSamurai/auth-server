@@ -135,7 +135,7 @@ export default async function globalSetup(): Promise<void> {
 
         // OPTIONS preflight: allow all origins on public OIDC endpoints only (mirrors setup.ts)
         // All other endpoints: deny by default (no ACAO header)
-        const PUBLIC_OIDC_PATHS = ['/api/oauth/token', '/api/oauth/userinfo'];
+        const PUBLIC_OIDC_PATHS = ['/api/oauth/token', '/api/oauth/userinfo', '/api/oauth/revoke'];
         app.use('/', (req, res, next) => {
             if (req.method === 'OPTIONS') {
                 const isPublicOidc = PUBLIC_OIDC_PATHS.some(p => req.path.startsWith(p))
