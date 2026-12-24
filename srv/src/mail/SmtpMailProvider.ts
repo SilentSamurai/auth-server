@@ -15,6 +15,8 @@ export class SmtpMailProvider implements IMailProvider {
                 user: config.MAIL_USER,
                 pass: config.MAIL_PASSWORD,
             },
+            // The default is two minutes, and people wait for the answer to what they did
+            connectionTimeout: 10_000,
         });
     }
 

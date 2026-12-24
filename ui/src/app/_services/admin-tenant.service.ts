@@ -180,11 +180,22 @@ export class AdminTenantService {
         ) as Promise<any[]>;
     }
 
-    async addMember(tenantId: string, emails: string[]) {
+    async addMember(tenantId: string, emails: string[], roles: string[]) {
+        return lastValueFrom(
+            this.http.post<{ emailed: string[]; notEmailed: string[] }>(
+                `${API_URL}/admin/tenant/${tenantId}/members/add`,
+                {emails, roles},
+                this.getHttpOptions(),
+            ),
+        );
+    }
+
+    /** Sends a member the email again that tells them how to get in. */
+    async sendInvitationAgain(tenantId: string, userId: string) {
         return lastValueFrom(
             this.http.post(
-                `${API_URL}/admin/tenant/${tenantId}/members/add`,
-                {emails},
+                `${API_URL}/admin/tenant/${tenantId}/member/${userId}/send-invitation`,
+                {},
                 this.getHttpOptions(),
             ),
         );

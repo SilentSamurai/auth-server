@@ -77,7 +77,9 @@ POST /api/oauth/reset-password/:token
 
 `public`  `application/json`
 
-Completes the password reset flow. Accepts the reset token from the email link and the new password.
+Completes the password reset flow. Accepts the reset token from the email link and the new password. The token of an
+[invitation](member-management-api.md#add-members) works the same way: the person chooses their first password and says
+their name.
 
 **Path Parameters**
 
@@ -96,6 +98,7 @@ Completes the password reset flow. Accepts the reset token from the email link a
 | Parameter  | Required | Type   | Description          |
 |------------|----------|--------|----------------------|
 | `password` | Yes      | string | The new password     |
+| `name`     | No       | string | The person's name, if it should be set, too |
 
 **Response**
 
@@ -106,7 +109,8 @@ Completes the password reset flow. Accepts the reset token from the email link a
 ```
 
 After a successful reset:
-- The user's password is updated.
+- The user's password is updated, and their name if one was given.
+- The user's email address counts as confirmed, because the link was sent there.
 - The reset token is invalidated (single-use).
 - Any existing sessions for the user may be invalidated (depending on configuration).
 
@@ -114,7 +118,7 @@ After a successful reset:
 
 | Status | Description                                       |
 |--------|---------------------------------------------------|
-| `400`  | Invalid password (too weak or validation failure) |
+| `400`  | Invalid password or name (too weak or validation failure) |
 | `401`  | Invalid, expired or already used reset token      |
 
 ---

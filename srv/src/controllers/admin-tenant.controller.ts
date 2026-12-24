@@ -6,6 +6,7 @@ import {
     ForbiddenException,
     Get,
     Header,
+    HttpCode,
     Inject,
     NotFoundException,
     Param,
@@ -13,6 +14,7 @@ import {
     Patch,
     Post,
     Put,
+    ServiceUnavailableException,
     UseGuards,
     UseInterceptors,
 } from "@nestjs/common";
@@ -22,6 +24,7 @@ import {CurrentPermission, CurrentUser, Permission} from "../auth/auth.decorator
 import {TenantService} from "../services/tenant.service";
 import {UsersService} from "../services/users.service";
 import {RoleService} from "../services/role.service";
+import {MemberInvitationService, MembersAdded} from "../services/member-invitation.service";
 import {SecurityService} from "../casl/security.service";
 import {GroupService} from "../services/group.service";
 import {ClientService} from "../services/client.service";
@@ -55,6 +58,7 @@ export class AdminTenantController {
         private readonly usersService: UsersService,
         private readonly roleService: RoleService,
         private readonly securityService: SecurityService,
+        private readonly invitationService: MemberInvitationService,
         private readonly groupService: GroupService,
         private readonly clientService: ClientService,
         private readonly appService: AppService,
@@ -219,19 +223,21 @@ export class AdminTenantController {
         @CurrentPermission() permission: Permission,
         @Param("tenantId", ParseUUIDPipe) tenantId: string,
         @Body(new ValidationPipe(AddMembersSchema))
-        body: { emails: string[] },
-    ): Promise<Tenant> {
-        let tenant = await this.tenantService.findById(permission, tenantId);
-        const adminPermission = this.securityService.createPermissionForMemberManagement(tenantId);
-        for (const email of body.emails) {
-            const isPresent = await this.usersService.existByEmail(adminPermission, email);
-            if (!isPresent) {
-                await this.usersService.createShadowUser(adminPermission, email, email);
-            }
-            const user = await this.usersService.findByEmail(adminPermission, email);
-            await this.tenantService.addMember(permission, tenant.id, user);
+        body: { emails: string[]; roles?: string[] },
+    ): Promise<MembersAdded> {
+        return this.invitationService.addMembers(permission, tenantId, body.emails, body.roles);
+    }
+
+    @Post("/:tenantId/member/:userId/send-invitation")
+    @HttpCode(204)
+    async sendInvitationAgain(
+        @CurrentPermission() permission: Permission,
+        @Param("tenantId", ParseUUIDPipe) tenantId: string,
+        @Param("userId", ParseUUIDPipe) userId: string,
+    ): Promise<void> {
+        if (!(await this.invitationService.sendAgain(permission, tenantId, userId))) {
+            throw new ServiceUnavailableException("The email could not be sent. Try again later.");
         }
-        return this.tenantService.findById(permission, tenantId);
     }
 
     @Delete("/:tenantId/members/delete")

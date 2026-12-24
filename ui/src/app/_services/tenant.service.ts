@@ -112,13 +112,25 @@ export class TenantService {
         )) as Promise<any[]>;
     }
 
-    async addMember(email: string) {
+    async addMember(email: string, roles: string[]) {
         return lastValueFrom(
-            this.http.post(
+            this.http.post<{ emailed: string[]; notEmailed: string[] }>(
                 `${API_URL}/tenant/my/members/add`,
                 {
                     emails: [email],
+                    roles,
                 },
+                this.getHttpOptions(),
+            ),
+        );
+    }
+
+    /** Sends a member the email again that tells them how to get in. */
+    async sendInvitationAgain(userId: string) {
+        return lastValueFrom(
+            this.http.post(
+                `${API_URL}/tenant/my/member/${userId}/send-invitation`,
+                {},
                 this.getHttpOptions(),
             ),
         );

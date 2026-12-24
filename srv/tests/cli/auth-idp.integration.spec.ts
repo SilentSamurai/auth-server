@@ -147,10 +147,28 @@ const PASSWORD = 'admin9000';
 
         it('adds members and says who already was one', async () => {
             const {stdout} = await cli.run('member', 'add', ANNA, BEN);
-            expect(stdout).toContain(`Added ${ANNA}, ${BEN} to ${TENANT}.`);
+            expect(stdout).toContain(`Added ${ANNA}, ${BEN} to ${TENANT} and sent them an email.`);
             expect((await cli.run('member', 'add', ANNA)).stdout).toContain(`Already a member: ${ANNA}.`);
             const members: any[] = await cli.json('member', 'list');
             expect(members.map(({email}) => email).sort()).toEqual([ADMIN, ANNA, BEN].sort());
+        });
+
+        it('sends the email again', async () => {
+            const emails = async () => (await app.smtp.listEmails({to: ANNA, subject: "You've been added to"})).emails.length;
+            const before = await emails();
+            expect(await cli.json('member', 'send-invitation', ANNA)).toEqual({emailed: [ANNA]});
+            expect(await emails()).toEqual(before + 1);
+        });
+
+        it('adds a member with roles, and says when the email could not be sent', async () => {
+            const REFUSED = 'rita-cli@refused.example.com';
+            expect(await cli.error('member', 'add', REFUSED, '--role', 'TENANT_VIEWR')).toMatchObject({code: 'not_found'});
+            expect(await cli.error('member', 'add', REFUSED, '--role', 'TENANT_ADMIN')).toMatchObject({exitCode: 4});
+            expect(await cli.error('member', 'show', REFUSED)).toMatchObject({code: 'not_found'});
+
+            expect(await cli.json('member', 'add', REFUSED, '--role', 'TENANT_VIEWER')).toMatchObject([{email: REFUSED, roles: ['TENANT_VIEWER'], emailed: false}]);
+            expect((await cli.error('member', 'send-invitation', REFUSED)).status).toEqual(503);
+            await cli.json('member', 'remove', REFUSED, '--yes');
         });
 
         it('creates a role with policies and gives it to a member', async () => {
@@ -336,8 +354,7 @@ const PASSWORD = 'admin9000';
 
         beforeAll(async () => {
             viewer = new AuthIdp(app);
-            await cli.json('member', 'add', OTHER_ADMIN, '--tenant', TENANT);
-            await cli.json('member', 'add-role', OTHER_ADMIN, 'TENANT_VIEWER', '--tenant', TENANT);
+            await cli.json('member', 'add', OTHER_ADMIN, '--role', 'TENANT_VIEWER', '--tenant', TENANT);
         });
 
         afterAll(async () => {

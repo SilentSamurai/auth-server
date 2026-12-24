@@ -44,7 +44,10 @@ export const AddMembersSchema = yup.object().shape({
     emails: yup.array()
         .of(yup.string().required("Email is required").email("${value} is not a valid email address").max(128))
         .required("Email is required")
-        .min(1, "Email is required"),
+        .min(1, "Email is required")
+        .max(100, "At most 100 people can be added at once"),
+    // The roles that all of them get, by name
+    roles: yup.array().of(yup.string().required().max(100)),
 });
 
 export const MemberOperationSchema = yup.object().shape({

@@ -13,3 +13,4 @@ export {CorsOriginService} from './cors-origin.service';
 export {SubscriptionService} from './subscription.service';
 export {KeyManagementService} from './key-management.service';
 export {OnboardingService} from './onboarding.service';
+export {MemberInvitationService} from './member-invitation.service';

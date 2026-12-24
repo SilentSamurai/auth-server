@@ -67,21 +67,20 @@ If you sign in to several tenants, commands work with the last one. `auth-idp us
 
 `auth-idp --help` lists all commands, `auth-idp member add --help` explains one.
 
-| Area     | What you can do                                                                            |
-|----------|--------------------------------------------------------------------------------------------|
-| `tenant` | Show the tenant and the addresses apps need, change its name or whether people can sign up |
-| `member` | List, add and remove members, give them roles and take roles away                          |
-| `role`   | List, create, change and delete roles                                                      |
-| `policy` | Say what a role allows in your apps                                                        |
-| `group`  | Manage groups with their members and roles                                                 |
-| `client` | Register applications for sign-in, change them, give them a new secret, delete them        |
-| `app`    | Offer apps to other tenants, use the apps of others                                        |
+| Area     | What you can do                                                                             |
+|----------|---------------------------------------------------------------------------------------------|
+| `tenant` | Show the tenant and the addresses apps need, change its name or whether people can sign up  |
+| `member` | List, add and remove members, email them how to get in, give them roles and take roles away |
+| `role`   | List, create, change and delete roles                                                       |
+| `policy` | Say what a role allows in your apps                                                         |
+| `group`  | Manage groups with their members and roles                                                  |
+| `client` | Register applications for sign-in, change them, give them a new secret, delete them         |
+| `app`    | Offer apps to other tenants, use the apps of others                                         |
 
 Members, roles, groups, clients and apps can be named the way you know them, by email address, name or alias, or by id.
 
 ```bash
-auth-idp member add anna@example.com
-auth-idp member add-role anna@example.com accountant
+auth-idp member add anna@example.com --role accountant
 auth-idp client create billing --redirect-uri https://billing.example.com/callback --secret-file ./billing.secret
 ```
 
