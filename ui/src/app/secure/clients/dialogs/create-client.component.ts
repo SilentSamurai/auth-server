@@ -9,9 +9,6 @@ import {serverMessage} from '../../server-message';
         <app-standard-dialog title="Create Client" subtitle="Register a new OAuth client for your tenant">
             <app-dialog-tab name="Client Details">
                 <form (ngSubmit)="onSubmit()">
-                    <div class="alert alert-danger" *ngIf="errorMessage">
-                        {{ errorMessage }}
-                    </div>
                     <div class="mb-3">
                         <label for="name" class="form-label">Name</label>
                         <input type="text" class="form-control" id="name" [(ngModel)]="name" name="name" required>
@@ -32,6 +29,16 @@ import {serverMessage} from '../../server-message';
                         <label for="allowedScopes" class="form-label">Allowed Scopes</label>
                         <input type="text" class="form-control" id="allowedScopes" [(ngModel)]="allowedScopes"
                                name="allowedScopes">
+                        <small class="form-text text-muted">Separated by spaces, for example openid profile email. A
+                            sign-in that asks for none of these is refused.</small>
+                    </div>
+                    <div class="mb-3">
+                        <label for="allowedResources" class="form-label">Allowed Resources</label>
+                        <textarea class="form-control" id="allowedResources" [(ngModel)]="allowedResources"
+                                  name="allowedResources"
+                                  rows="2" placeholder="Comma-separated URIs"></textarea>
+                        <small class="form-text text-muted">The APIs this client can ask for access to, for example
+                            https://api.example.com. Needed only if it sends the resource parameter.</small>
                     </div>
                     <div class="mb-3">
                         <label for="grantTypes" class="form-label">Grant Types</label>
@@ -76,6 +83,9 @@ import {serverMessage} from '../../server-message';
             </app-dialog-tab>
 
             <app-dialog-footer>
+                <div *ngIf="errorMessage" class="alert alert-danger w-100 mb-0" role="alert">
+                    {{ errorMessage }}
+                </div>
                 <button type="button" class="btn btn-primary" (click)="onSubmit()" [disabled]="saving">Create</button>
                 <button type="button" class="btn btn-secondary" (click)="activeModal.dismiss()">Cancel</button>
             </app-dialog-footer>
@@ -91,6 +101,7 @@ export class CreateClientComponent implements OnInit {
     alias: string = '';
     redirectUris: string = '';
     allowedScopes: string = '';
+    allowedResources: string = '';
     grantTypes: string = 'authorization_code';
     responseTypes: string = 'code';
     isPublic: boolean = false;
@@ -139,12 +150,18 @@ export class CreateClientComponent implements OnInit {
                 .map(uri => uri.trim())
                 .filter(uri => uri.length > 0);
 
+            const parsedResources = this.allowedResources
+                .split(',')
+                .map(uri => uri.trim())
+                .filter(uri => uri.length > 0);
+
             const body: CreateClientRequest = {
                 tenantId: this.tenantId,
                 name: this.name.trim(),
                 alias: this.alias.trim(),
                 redirectUris: parsedUris,
-                allowedScopes: this.allowedScopes || undefined,
+                allowedScopes: this.allowedScopes.trim() || undefined,
+                allowedResources: parsedResources.length ? parsedResources : undefined,
                 grantTypes: this.grantTypes || undefined,
                 responseTypes: this.responseTypes || undefined,
                 isPublic: this.isPublic,

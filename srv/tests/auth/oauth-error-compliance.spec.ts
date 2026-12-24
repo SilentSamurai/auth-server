@@ -145,6 +145,25 @@ describe('OAuth Error Response Compliance (RFC 6749 §5.2)', () => {
             expectOAuthErrorHeaders(response.headers);
         });
 
+        it('invalid_scope — a scope the client may not use returns 400 with RFC body', async () => {
+            const response = await app.getHttpServer()
+                .post('/api/oauth/token')
+                .send({
+                    grant_type: 'password',
+                    username: 'admin@auth.server.com',
+                    password: 'admin9000',
+                    client_id: 'auth.server.com',
+                    scope: 'calendar',
+                })
+                .set('Accept', 'application/json');
+
+            expect(response.status).toEqual(400);
+            expect(response.body.error).toEqual('invalid_scope');
+            expect(typeof response.body.error_description).toBe('string');
+            expectRfcErrorBody(response.body);
+            expectOAuthErrorHeaders(response.headers);
+        });
+
         it('invalid_request — missing client_secret for client_credentials returns 400', async () => {
             const response = await app.getHttpServer()
                 .post('/api/oauth/token')

@@ -1,7 +1,7 @@
 import * as fc from 'fast-check';
 import {ScopeNormalizer} from '../../../src/casl/scope-normalizer';
 import {ScopeResolverService} from '../../../src/casl/scope-resolver.service';
-import {BadRequestException} from '@nestjs/common';
+import {OAuthException} from '../../../src/exceptions/oauth-exception';
 
 /**
  * Feature: scope-model-refactoring, Property 4: Scope intersection correctness (two-way)
@@ -40,7 +40,7 @@ describe('Property 4: Scope intersection correctness', () => {
 
                     if (expected.length === 0) {
                         expect(() => resolver.resolveScopes(requestedStr, clientAllowedStr))
-                            .toThrow(BadRequestException);
+                            .toThrow(OAuthException);
                     } else {
                         const result = resolver.resolveScopes(requestedStr, clientAllowedStr);
                         expect(result).toEqual(expected);

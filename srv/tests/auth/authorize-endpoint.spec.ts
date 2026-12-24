@@ -223,6 +223,26 @@ describe('GET /api/oauth/authorize', () => {
             expect(location.searchParams.get('error_description')).toContain('S256');
             expect(location.searchParams.get('state')).toEqual('pkce-plain');
         });
+
+        it.each([
+            ['an API client', 'application/json'],
+            ['a browser', 'text/html,application/xhtml+xml'],
+        ])('should redirect with invalid_scope when the client may use none of the requested scopes: %s (RFC 6749 §4.1.2.1)', async (_caller, accept) => {
+            const response = await authorizeRequest({
+                response_type: 'code',
+                client_id: singleUriClientId,
+                redirect_uri: REDIRECT_URI,
+                scope: 'calendar contacts',
+                state: 'scope-test',
+            }).set('Accept', accept);
+
+            expect(response.status).toEqual(302);
+            const location = new URL(response.headers.location);
+            expect(location.origin + location.pathname).toEqual(REDIRECT_URI);
+            expect(location.searchParams.get('error')).toEqual('invalid_scope');
+            expect(location.searchParams.get('error_description')).toContain('scope');
+            expect(location.searchParams.get('state')).toEqual('scope-test');
+        });
     });
 
     // ─── Redirect URI Resolution ─────────────────────────────────────

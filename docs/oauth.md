@@ -87,6 +87,8 @@ an unvalidated client `redirect_uri`:
 | `code_challenge_method` is `plain` when S256 is required | `invalid_request` |
 | PKCE downgrade from S256 to plain                        | `invalid_request` |
 | `nonce` exceeds 512 characters                           | `invalid_request` |
+| The client may use none of the requested scopes          | `invalid_scope`   |
+| `resource` is not one of the client's allowed resources  | `invalid_target`  |
 
 ```
 HTTP/1.1 302 Found
@@ -162,6 +164,7 @@ This is the recommended grant type for all user-facing applications. PKCE is man
 | `400`  | `invalid_request`   | Missing required parameters          |
 | `401`  | `invalid_client`    | Invalid client credentials           |
 | `400`  | `invalid_grant`     | PKCE code_verifier does not match    |
+| `400`  | `invalid_scope`     | The client may use none of the requested scopes |
 
 ---
 

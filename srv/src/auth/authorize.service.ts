@@ -91,17 +91,13 @@ export class AuthorizeService {
             // 7. Validate resource indicator (post-redirect error)
             this.validateResourceIndicator(params.resource, client, redirectUri, params.state);
 
-            // 8. Resolve scope
+            // 8. Resolve scope (post-redirect error)
             // OIDC Core §11: The offline_access scope is only honored when the response_type
             // results in an authorization code being returned. Since this server only supports
             // response_type=code, this condition is always satisfied — any offline_access scope
             // that passes scope resolution will result in an authorization code that can be
             // exchanged for a refresh token. No additional response_type check is needed here.
-            const resolvedScopes = this.scopeResolver.resolveScopes(
-                params.scope || null,
-                client.allowedScopes,
-            );
-            const scope = resolvedScopes.join(' ');
+            const scope = this.resolveScope(params.scope, client, redirectUri, params.state);
 
             // 9. Validate id_token_hint (post-redirect error)
             let idTokenHintSub: string | undefined;
@@ -310,6 +306,27 @@ export class AuthorizeService {
 
         try {
             ResourceIndicatorValidator.validateResource(resource, client.allowedResources);
+        } catch (error) {
+            if (error instanceof OAuthException) {
+                throw new AuthorizeRedirectException(
+                    redirectUri,
+                    error.errorCode,
+                    error.errorDescription,
+                    state,
+                );
+            }
+            throw error;
+        }
+    }
+
+    private resolveScope(
+        requestedScope: string | undefined,
+        client: Client,
+        redirectUri: string,
+        state?: string,
+    ): string {
+        try {
+            return this.scopeResolver.resolveScopes(requestedScope || null, client.allowedScopes).join(' ');
         } catch (error) {
             if (error instanceof OAuthException) {
                 throw new AuthorizeRedirectException(

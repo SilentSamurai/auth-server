@@ -9,6 +9,8 @@ export interface Client {
     clientId: string;
     redirectUris: string[];
     allowedScopes: string;
+    /** URIs the client may send as `resource` (RFC 8707); null and [] both mean none */
+    allowedResources: string[] | null;
     grantTypes: string;
     responseTypes: string;
     tokenEndpointAuthMethod: string;
@@ -30,6 +32,7 @@ export interface CreateClientRequest {
     alias: string;
     redirectUris: string[];
     allowedScopes?: string;
+    allowedResources?: string[];
     grantTypes?: string;
     responseTypes?: string;
     tokenEndpointAuthMethod?: string;
@@ -48,6 +51,8 @@ export interface CreateClientResponse {
 export interface UpdateClientRequest {
     name?: string;
     redirectUris?: string[];
+    allowedScopes?: string;
+    allowedResources?: string[];
     requirePkce?: boolean;
     allowPasswordGrant?: boolean;
     allowRefreshToken?: boolean;

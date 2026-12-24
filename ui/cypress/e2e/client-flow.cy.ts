@@ -71,6 +71,8 @@ describe('Client Flow', () => {
         cy.contains('Client Type').should('exist');
         cy.contains('Redirect URIs').should('exist');
         cy.contains('Allowed Scopes').should('exist');
+        cy.get('#CLIENT_ALLOWED_SCOPES').should('have.text', 'openid profile');
+        cy.contains('Allowed Resources').should('exist');
         cy.contains('Grant Types').should('exist');
         cy.contains('Response Types').should('exist');
         cy.contains('Token Endpoint Auth Method').should('exist');

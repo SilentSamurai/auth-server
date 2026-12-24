@@ -57,7 +57,7 @@ Creates a new OAuth client for a tenant. The caller must have permission to crea
 | `tenantId`                | Yes      | —                       | UUID of the tenant to create the client in                                    |
 | `name`                    | Yes      | —                       | Display name for the client (max 128 characters)                              |
 | `redirectUris`            | No       | `[]`                    | Array of redirect URIs (see [Redirect URIs](#redirect-uris))                  |
-| `allowedScopes`           | No       | `""` (empty)            | Space-delimited scope string (e.g., `"openid profile email"`)                 |
+| `allowedScopes`           | No       | `""` (empty)            | Space-delimited scope string (e.g., `"openid profile email"`), see [Allowed scopes and resources](#allowed-scopes-and-resources) |
 | `grantTypes`              | No       | `"authorization_code"`  | Space-delimited grant types (e.g., `"authorization_code client_credentials"`) |
 | `responseTypes`           | No       | `"code"`                | Space-delimited response types (e.g., `"code"`)                               |
 | `tokenEndpointAuthMethod` | No       | `"client_secret_basic"` | Token endpoint auth method (e.g., `"client_secret_post"`, `"none"`)           |
@@ -65,7 +65,7 @@ Creates a new OAuth client for a tenant. The caller must have permission to crea
 | `requirePkce`             | No       | `false`                 | If `true`, PKCE is required for authorization code flows                      |
 | `allowPasswordGrant`      | No       | `false`                 | If `true`, the resource owner password grant is enabled                       |
 | `allowRefreshToken`       | No       | `true`                  | If `false`, refresh tokens will not be issued                                 |
-| `allowedResources`        | No       | `null`                  | Array of absolute URIs for resource indicators (RFC 8707)                     |
+| `allowedResources`        | No       | `null`                  | Array of absolute URIs for resource indicators (RFC 8707), see [Allowed scopes and resources](#allowed-scopes-and-resources) |
 | `idTokenSignedResponseAlg` | No      | `"RS256"`               | Algorithm of this client's ID tokens: `RS256` or the tenant's signing algorithm (see [ID token signing algorithm](#id-token-signing-algorithm)) |
 
 **Response** `201 Created`
@@ -243,8 +243,8 @@ PATCH /api/clients/{clientId}
 `protected`  `application/json`
 
 Updates mutable properties of a client. The caller must have permission to update clients in the client's tenant. Only
-the fields listed below can be updated — other fields (such as `grantTypes`, `allowedScopes`, or
-`tokenEndpointAuthMethod`) are immutable after creation.
+the fields listed below can be updated — other fields (such as `grantTypes`, `isPublic`, or
+`tokenEndpointAuthMethod`) are fixed after creation, and an update ignores them.
 
 **Path Parameters**
 
@@ -258,6 +258,8 @@ the fields listed below can be updated — other fields (such as `grantTypes`, `
 |----------------------|------------|--------------------------------------------------------|
 | `name`               | `string`   | New display name (max 128 characters)                  |
 | `redirectUris`       | `string[]` | Replacement list of [redirect URIs](#redirect-uris)    |
+| `allowedScopes`      | `string`   | Replacement for the [allowed scopes](#allowed-scopes-and-resources) |
+| `allowedResources`   | `string[]` | Replacement list of [allowed resources](#allowed-scopes-and-resources); `[]` or `null` removes them all |
 | `requirePkce`        | `boolean`  | Enable or disable PKCE requirement                     |
 | `allowPasswordGrant` | `boolean`  | Enable or disable the resource owner password grant    |
 | `allowRefreshToken`  | `boolean`  | Enable or disable refresh token issuance               |
@@ -307,6 +309,30 @@ Each redirect URI is one of these, without a fragment (RFC 6749 §3.1.2). Anythi
 | Native app's scheme  | `com.example.app:/oauth2redirect`         | A reversed domain name, so with a period, followed by a slash (RFC 8252 §7.1 and §8.4) |
 
 A redirect URI has to match a registered one exactly, port included.
+
+---
+
+## Allowed scopes and resources
+
+`allowedScopes` lists the scopes a client may request (`scope` in RFC 7591 §2), separated by spaces and in the syntax of
+RFC 6749 §3.3. `allowedResources` lists the values it may send as `resource` (RFC 8707). Each is an absolute URI without a
+fragment, and a request has to match one exactly. Anything else is a `400`.
+
+A request gets the scopes that it asks for and the client is allowed. If there are none, it is refused with
+`invalid_scope`, so nobody can sign in through the authorize endpoint while `allowedScopes` is empty. A `resource` that is
+not in the list is refused with `invalid_target`.
+
+Both can be changed at any time, in the API and in the client's Edit dialog. The change applies like this:
+
+| Change           | Next sign-in                                        | Refresh tokens issued before                                             |
+|------------------|-----------------------------------------------------|--------------------------------------------------------------------------|
+| Scope added      | Can be requested; the user may be asked for consent | Don't get it: a renewal can't exceed the original grant (RFC 6749 §6)    |
+| Scope removed    | Is no longer granted                                | Keep it, because the user granted it. Revoke the tokens to end it sooner |
+| Resource added   | Can be requested                                    | Can be requested at the next renewal                                     |
+| Resource removed | Is refused with `invalid_target`                    | Is refused with `invalid_target` at the next renewal that names it       |
+
+Access tokens that were already issued stay valid until they expire. Why these settings can be changed is recorded as
+Decision 10 in [OIDC Compliance Requirements](oauth-oidc-compliance-requirements.md).
 
 ---
 

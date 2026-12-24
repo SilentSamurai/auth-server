@@ -121,14 +121,15 @@
 
     /**
      * Start the OAuth authorization code flow with PKCE.
-     * Reads client_id, scope, and optional prompt from the button's data attributes
-     * so Cypress can set them before clicking (via data-client-id / data-scope / data-prompt).
+     * Reads client_id, scope, and optional prompt and resource from the button's data attributes so Cypress
+     * can set them before clicking (via data-client-id / data-scope / data-prompt / data-resource).
      */
     async function startLogin() {
         const btn = document.getElementById('login-btn');
         const clientId = btn.dataset.clientId;
         const scope = btn.dataset.scope || DEFAULT_SCOPE;
         const prompt = btn.dataset.prompt || null;
+        const resource = btn.dataset.resource || null;
 
         if (!clientId) {
             document.getElementById('decodedToken').innerText =
@@ -157,6 +158,9 @@
 
         if (prompt) {
             params.set('prompt', prompt);
+        }
+        if (resource) {
+            params.set('resource', resource);
         }
 
         window.location.href = `${BASE_URL}/api/oauth/authorize?${params.toString()}`;
