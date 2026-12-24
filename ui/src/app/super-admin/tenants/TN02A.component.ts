@@ -389,7 +389,7 @@ import {errorMessage, loadErrorMessage} from '../error-message';
                                 </button>
                             </app-table-actions>
                             <ng-template let-key #table_body>
-                                <td>{{ key.keyVersion }}</td>
+                                <td class="with-label">{{ key.keyVersion }}</td>
                                 <td>{{ key.kid ? key.kid.substring(0, 8) + '\u2026' : '' }}</td>
                                 <td>{{ key.algorithm }}</td>
                                 <td>

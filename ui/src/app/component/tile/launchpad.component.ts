@@ -69,10 +69,21 @@ import {TileGroup} from './models';
                 color: var(--bs-body-color);
             }
 
-            /* The bar has two lines on a phone: a heading it leads to stops below it */
+            /* On a phone the bar is one line to swipe; a heading it leads to stops below it */
             @media (max-width: 767.98px) {
+                .nav {
+                    flex-wrap: nowrap;
+                    overflow-x: auto;
+                    white-space: nowrap;
+                }
+
                 .h3 {
-                    scroll-margin-top: 5.5rem;
+                    scroll-margin-top: 3.5rem;
+                }
+
+                /* With one group there is nothing to choose */
+                .launchpad-container:not(:has(.nav-item ~ .nav-item)) {
+                    display: none;
                 }
             }
         `,

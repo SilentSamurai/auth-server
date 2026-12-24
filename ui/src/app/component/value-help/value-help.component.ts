@@ -48,7 +48,7 @@ export class ValueHelpResult {
             </div>
             <div class="row ">
                 <div class="col">
-                    <app-fb (onFilter)="vhtable.filter($event)" editable="false">
+                    <app-fb (onFilter)="vhtable.filter($event)" editable="false" closedOnPhone="false">
                         <app-fb-col
                             *ngFor="let filter of filters"
                             name="{{ filter.name }}"

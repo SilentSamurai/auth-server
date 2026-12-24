@@ -202,7 +202,7 @@ import {serverMessage} from '../server-message';
                             ></app-table-col>
 
                             <ng-template #table_body let-policy>
-                                <td>{{ policy.effect }}</td>
+                                <td class="with-label">{{ policy.effect }}</td>
                                 <td>{{ policy.action }}</td>
                                 <td>{{ policy.subject }}</td>
                                 <td>

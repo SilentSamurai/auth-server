@@ -4,15 +4,26 @@ import {Component, Input, OnInit} from '@angular/core';
     selector: 'app-attribute',
     template: `
         <div class="row mb-2 py-md-1">
-            <span class="col-auto col-md-4 p-disabled fw-semibold text-end "
+            <span class="col-4 col-md-4 p-disabled fw-semibold text-md-end attribute-label"
             >{{ label }}:</span
             >
-            <span class="col-auto col-md-8 fw-semibold text-break {{ valueClass }}">
+            <span class="col-8 col-md-8 fw-semibold text-break {{ valueClass }}">
                 <ng-content></ng-content>
             </span>
         </div>
     `,
-    styles: [],
+    styles: [
+        `
+            /* One column of labels and one of values, like the lines of a list */
+            @media (max-width: 767.98px) {
+                .attribute-label {
+                    padding-right: 0;
+                    font-size: 0.875rem;
+                    line-height: 1.5rem;
+                }
+            }
+        `,
+    ],
 })
 export class AttributeComponent implements OnInit {
     @Input() label: string = '';
