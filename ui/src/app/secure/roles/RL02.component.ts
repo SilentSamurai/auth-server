@@ -49,7 +49,7 @@ import {serverMessage} from '../server-message';
             </app-op-actions>
             <app-op-header>
                 <div class="row">
-                    <div class="col">
+                    <div class="col-md">
                         <app-attribute label="Name">
                             {{ role.name }}
                         </app-attribute>
@@ -57,7 +57,7 @@ import {serverMessage} from '../server-message';
                             {{ role.description }}
                         </app-attribute>
                     </div>
-                    <div class="col">
+                    <div class="col-md">
                         <app-attribute label="Tenant Id">
                             {{ role.tenant.id }}
                         </app-attribute>
@@ -67,7 +67,7 @@ import {serverMessage} from '../server-message';
                     </div>
                 </div>
                 <div class="row mt-2">
-                    <div class="col">
+                    <div class="col-md">
                         <app-attribute label="Assigned App">
                             <span *ngIf="role.app">{{ role.app.name }}</span>
                             <span *ngIf="!role.app">No app assigned</span>

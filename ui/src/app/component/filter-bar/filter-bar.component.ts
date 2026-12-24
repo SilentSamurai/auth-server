@@ -29,7 +29,7 @@ export class FilterBarColumnComponent implements OnInit {
             <div class="col-md col-sm-12 my-2">
                 <div class="row row-cols-auto" (keydown.enter)="onEnter($event)">
                     <!-- Render a filter field for each projected column -->
-                    <div *ngFor="let column of columns" class="col-auto">
+                    <div *ngFor="let column of columns" class="col-12 col-md-auto">
                         <app-filter-field
                             *ngIf="visibility && column.type === 'text'"
                             [name]="column.name"

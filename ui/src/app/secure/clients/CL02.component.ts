@@ -83,21 +83,21 @@ import {serverMessage} from '../server-message';
                     </div>
                     <div class="col-lg-6">
                         <app-attribute label="Discovery URL">
-                            <div class="d-flex align-items-center gap-1 mb-1">
+                            <div class="d-flex flex-wrap flex-md-nowrap align-items-center gap-2 gap-md-1 mb-1">
                                 <code class="small text-wrap text-break">{{ getDiscoveryPath() }}</code>
-                                <button class="btn btn-sm btn-outline-secondary p-0 px-1"
+                                <button class="btn btn-sm btn-outline-secondary p-md-0 px-md-1"
                                         type="button"
                                         (click)="copyDiscoveryUrl()"
                                         aria-label="Copy discovery URL">
                                     <i class="fa fa-copy"></i>
                                 </button>
-                                <button class="btn btn-sm btn-outline-secondary p-0 px-1"
+                                <button class="btn btn-sm btn-outline-secondary p-md-0 px-md-1"
                                         type="button"
                                         (click)="openDiscoveryUrl()"
                                         aria-label="Open discovery URL in new tab">
                                     <i class="fa fa-external-link"></i>
                                 </button>
-                                <button class="btn btn-sm btn-outline-info p-0 px-1"
+                                <button class="btn btn-sm btn-outline-info p-md-0 px-md-1"
                                         type="button"
                                         (click)="toggleDiscoveryDocument()"
                                         aria-label="Toggle discovery document view">

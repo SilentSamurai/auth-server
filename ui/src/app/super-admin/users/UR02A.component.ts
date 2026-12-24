@@ -29,7 +29,7 @@ import {errorMessage, loadErrorMessage} from '../error-message';
             </app-op-subtitle>
             <app-op-header>
                 <div class="row">
-                    <div class="col">
+                    <div class="col-md">
                         <app-attribute label="Email">
                             {{ user.email }}
                         </app-attribute>
@@ -40,7 +40,7 @@ import {errorMessage, loadErrorMessage} from '../error-message';
                             {{ user.verified ? 'Yes' : 'No' }}
                         </app-attribute>
                     </div>
-                    <div class="col">
+                    <div class="col-md">
                         <app-attribute label="Created At">
                             {{ user.createdAt | date }}
                         </app-attribute>

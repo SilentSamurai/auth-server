@@ -32,7 +32,7 @@ export class InternalFilter {
 @Component({
     selector: 'app-filter-field',
     template: `
-        <div class="" style="width: 300px">
+        <div class="filter-field">
             <label class="d-block text-truncate text-muted" for="FILTER_FIELD_{{ internalFilter.name }}">
                 <strong>{{ internalFilter.label }}:</strong>
             </label>
@@ -74,6 +74,16 @@ export class InternalFilter {
     `,
     styles: [
         `
+            .filter-field {
+                width: 300px;
+            }
+
+            @media (max-width: 767.98px) {
+                .filter-field {
+                    width: 100%;
+                }
+            }
+
             :host ::ng-deep .filter-chip {
                 font-size: 0.75rem;
                 background-color: var(--bs-primary);

@@ -83,7 +83,7 @@ import {errorMessage, loadErrorMessage} from '../error-message';
                         </app-attribute>
                         <app-attribute label="Public Key">
                             <code>
-                                <pre class="text-wrap text-break">{{ credentials.publicKey }}</pre>
+                                <pre class="public-key text-wrap text-break">{{ credentials.publicKey }}</pre>
                             </code>
                         </app-attribute>
                     </div>
@@ -330,7 +330,7 @@ import {errorMessage, loadErrorMessage} from '../error-message';
             <app-op-tab name="Keys">
                 <app-op-section name="Keys" id="KEYS_SECTION_NAV">
                     <app-section-content>
-                        <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3">
                             <div>
                                 <!-- JWKS_MAX_ACTIVE_KEYS_PER_TENANT applies per algorithm -->
                                 <div id="ACTIVE_KEY_COUNTS" class="d-flex flex-wrap gap-3">
@@ -401,7 +401,17 @@ import {errorMessage, loadErrorMessage} from '../error-message';
             </app-op-tab>
         </app-object-page>
     `,
-    styles: [''],
+    styles: [
+        `
+            /* On a phone the whole key pushes the lists off the screen: it scrolls in its own box */
+            @media (max-width: 767.98px) {
+                .public-key {
+                    max-height: 5.5rem;
+                    overflow-y: auto;
+                }
+            }
+        `,
+    ],
 })
 export class TN02AComponent implements OnInit {
     loading = false;

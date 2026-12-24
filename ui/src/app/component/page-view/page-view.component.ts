@@ -9,7 +9,7 @@ import {firstValueFrom} from 'rxjs';
     template: `
         <div class="container-fluid mb-5 px-0" *ngIf="!loading">
             <div class="card shadow-sm" style="border-radius: 0">
-                <div class="{{ containerClass }} mt-4 mb-4 px-4">
+                <div class="{{ containerClass }} my-3 my-md-4 px-3 px-md-4">
                     <div class="row">
                         <div class="col">
                             <ng-content

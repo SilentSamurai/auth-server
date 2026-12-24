@@ -18,7 +18,7 @@ import {Condition, InternalFilter} from './filter-field.component';
                         index as i
                     "
                 >
-                    <div class="col-3">
+                    <div class="col-12 col-md-3">
                         <select
                             class="form-select"
                             [attr.aria-label]="'Operator of condition ' + (i + 1)"
@@ -30,7 +30,7 @@ import {Condition, InternalFilter} from './filter-field.component';
                         </select>
                     </div>
 
-                    <div class="col-8">
+                    <div class="col-10 col-md-8 mt-2 mt-md-0">
                         <input
                             type="text"
                             [attr.aria-label]="'Value of condition ' + (i + 1)"
@@ -39,7 +39,7 @@ import {Condition, InternalFilter} from './filter-field.component';
                         />
                     </div>
 
-                    <div class="col-1 px-0 py-1">
+                    <div class="col-2 col-md-1 px-0 py-1 mt-2 mt-md-0">
                         <button
                             class="btn btn-sm py-0"
                             (click)="removeFilter(i)"

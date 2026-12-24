@@ -10,7 +10,7 @@ export interface FilterSelectOption {
 @Component({
     selector: 'app-filter-select-field',
     template: `
-        <div class="" style="width: 300px">
+        <div class="filter-field">
             <label class="d-block text-truncate text-muted" for="FILTER_FIELD_{{ name }}">
                 <strong>{{ label }}:</strong>
             </label>
@@ -29,6 +29,16 @@ export interface FilterSelectOption {
     `,
     styles: [
         `
+            .filter-field {
+                width: 300px;
+            }
+
+            @media (max-width: 767.98px) {
+                .filter-field {
+                    width: 100%;
+                }
+            }
+
             .form-select {
                 background-color: var(--bs-body-bg);
                 color: var(--bs-body-color);
