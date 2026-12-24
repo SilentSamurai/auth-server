@@ -125,6 +125,34 @@ keys.
 entity per app makes the model cleaner and supports the real-world case where one tenant has a web app, a mobile app,
 and a backend service — each needing different OAuth configs.
 
+### Decision 10 — Client Settings That Can Change
+
+**Chosen: a client's allowed scopes and allowed resources can be changed after it was created** (December 2026; until
+then they were fixed at creation, for no recorded reason)
+
+What the standards say:
+
+- **RFC 7591 §2** lists `scope` as ordinary client metadata, next to the name and the redirect URIs.
+- **RFC 7592 §2.2** defines the update of a registered client. It covers all client metadata, `scope` included. Only the
+  `client_id` must never change, and a client can't choose its own secret. The RFC is experimental and optional, and a
+  server may refuse updates, so fixed values were allowed too, but nothing asks for them.
+- **OIDC Dynamic Client Registration 1.0 §4.3** expects that registered values may change later and leaves the way to
+  do it open.
+- **RFC 8707 §2.2** leaves it to the server which resources it accepts. It defines no list per client, so
+  `allowedResources` is a setting of our own.
+- **RFC 9700 §2.3** wants tokens to carry only the privileges they need. That is easier when an administrator can take
+  one away without replacing the client.
+
+What follows from them:
+
+- A renewal never gets a scope that the user did not grant (RFC 6749 §6). A new scope needs a new sign-in.
+- Values are checked when they are saved: the scope syntax of RFC 6749 §3.3, and absolute URIs without a fragment for
+  resources (RFC 8707 §2).
+- `PATCH /api/clients/{clientId}` is our own management API, not the client configuration endpoint of RFC 7592. It
+  changes only the fields that are sent, and needs an administrator's access token.
+- `isPublic`, `grantTypes`, `responseTypes` and `tokenEndpointAuthMethod` stay fixed at creation. Rotating the secret of
+  a public client is the one way to turn it into a confidential one.
+
 ---
 
 ## Changes By Component
@@ -361,7 +389,10 @@ WHERE id = ?
 final_scope = requested ∩ client.allowed_scopes ∩ user_role.permitted_scopes
 ```
 
-Normalize: split → deduplicate → sort. Empty scope = `invalid_request`. Omitted scope = client defaults.
+Normalize: split → deduplicate → sort. Omitted scope = client defaults.
+
+If nothing is left, the error is `invalid_scope`: from `/authorize` in a redirect to the client (RFC 6749 §4.1.2.1), from
+`/token` in the JSON response (RFC 6749 §5.2).
 
 ### PKCE Verification
 

@@ -15,6 +15,8 @@ import {ClientService} from '../services/client.service';
 import {schemaPipe} from '../validation/validation.pipe';
 import {CurrentPermission, CurrentTenantId, Permission} from '../auth/auth.decorator';
 import {isValidRedirectUri} from '../util/redirect-uri.validator';
+import {ResourceIndicatorValidator} from '../auth/resource-indicator.validator';
+import {ScopeNormalizer} from '../casl/scope-normalizer';
 import {Action} from '../casl/actions.enum';
 import {SubjectEnum} from '../entity/subjectEnum';
 import * as yup from 'yup';
@@ -45,12 +47,26 @@ const redirectUriSchema = yup.string().test(
     (value) => isValidRedirectUri(value),
 );
 
+/** The scopes a client may request: the `scope` client metadata of RFC 7591 §2, in the syntax of RFC 6749 §3.3. */
+const allowedScopesSchema = yup.string().strict(true).max(1024).test(
+    'is-scope',
+    'allowedScopes must be scope values separated by spaces (RFC 6749 §3.3)',
+    (value) => ScopeNormalizer.validate(value),
+);
+
+/** The resources a client may name in the `resource` parameter; null and an empty list both mean none. */
+const allowedResourcesSchema = yup.array().strict(true).nullable().of(yup.string().test(
+    'is-absolute-uri',
+    'each allowedResource must be an absolute URI (RFC 8707 §2)',
+    (value) => ResourceIndicatorValidator.isValidResourceUri(value) && !/\s/.test(value),
+));
+
 const CreateClientSchema = yup.object().shape({
     tenantId: yup.string().uuid('tenantId must be a valid UUID').required('tenantId is required'),
     name: yup.string().required('name is required').max(128),
     alias: aliasSchema,
     redirectUris: yup.array().of(redirectUriSchema).default([]),
-    allowedScopes: yup.string().max(1024),
+    allowedScopes: allowedScopesSchema,
     grantTypes: yup.string().max(256),
     responseTypes: yup.string().max(256),
     tokenEndpointAuthMethod: yup.string().max(64),
@@ -58,22 +74,7 @@ const CreateClientSchema = yup.object().shape({
     requirePkce: yup.boolean(),
     allowPasswordGrant: yup.boolean(),
     allowRefreshToken: yup.boolean(),
-    allowedResources: yup.array().of(yup.string().test(
-        'is-absolute-uri',
-        'each allowedResource must be an absolute URI (RFC 8707 §2)',
-        (value) => {
-            if (!value) return true;
-            // Must not contain a fragment
-            if (value.includes('#')) return false;
-            try {
-                const url = new URL(value);
-                // Must have a scheme (absolute URI per RFC 3986 §4.3)
-                return !!url.protocol && url.protocol !== ':';
-            } catch {
-                return false;
-            }
-        },
-    )),
+    allowedResources: allowedResourcesSchema,
     idTokenSignedResponseAlg: idTokenSignedResponseAlgSchema,
 });
 
@@ -81,6 +82,8 @@ const UpdateClientSchema = yup.object().shape({
     name: yup.string().max(128),
     alias: aliasUpdateSchema,
     redirectUris: yup.array().of(redirectUriSchema),
+    allowedScopes: allowedScopesSchema,
+    allowedResources: allowedResourcesSchema,
     requirePkce: yup.boolean(),
     allowPasswordGrant: yup.boolean(),
     allowRefreshToken: yup.boolean(),
@@ -112,7 +115,7 @@ export class ClientController {
             requirePkce?: boolean;
             allowPasswordGrant?: boolean;
             allowRefreshToken?: boolean;
-            allowedResources?: string[];
+            allowedResources?: string[] | null;
             idTokenSignedResponseAlg?: SigningAlgorithm;
         },
     ) {
@@ -185,6 +188,8 @@ export class ClientController {
             name?: string;
             alias?: string;
             redirectUris?: string[];
+            allowedScopes?: string;
+            allowedResources?: string[] | null;
             requirePkce?: boolean;
             allowPasswordGrant?: boolean;
             allowRefreshToken?: boolean;

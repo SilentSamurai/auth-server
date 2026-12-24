@@ -52,6 +52,8 @@ export class ClientEntityClient extends HttpClient {
         name?: string;
         alias?: string;
         redirectUris?: string[];
+        allowedScopes?: string;
+        allowedResources?: string[] | null;
         requirePkce?: boolean;
         allowPasswordGrant?: boolean;
         allowRefreshToken?: boolean;

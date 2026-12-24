@@ -112,7 +112,7 @@ export class ClientService {
         requirePkce?: boolean,
         allowPasswordGrant?: boolean,
         allowRefreshToken?: boolean,
-        allowedResources?: string[],
+        allowedResources?: string[] | null,
         idTokenSignedResponseAlg: SigningAlgorithm = DEFAULT_ID_TOKEN_SIGNING_ALGORITHM,
     ): Promise<{ client: Client; plainSecret: string | null }> {
         permission.isAuthorized(Action.Create, SubjectEnum.CLIENT, {tenantId});
@@ -341,6 +341,11 @@ export class ClientService {
         return {client: saved, plainSecret: generated.plainSecret};
     }
 
+    /**
+     * Changes a client's registration (the update of RFC 7592 §2.2, field by field). Allowed scopes and resources
+     * are read at each sign-in, so a change applies from the next one; refresh tokens keep the scopes the user
+     * granted (RFC 6749 §6).
+     */
     async updateClient(
         permission: Permission,
         clientId: string,
@@ -348,6 +353,8 @@ export class ClientService {
             name?: string;
             alias?: string;
             redirectUris?: string[];
+            allowedScopes?: string;
+            allowedResources?: string[] | null;
             requirePkce?: boolean;
             allowPasswordGrant?: boolean;
             allowRefreshToken?: boolean;
@@ -380,6 +387,8 @@ export class ClientService {
 
         if (updates.name !== undefined) client.name = updates.name;
         if (updates.redirectUris !== undefined) client.redirectUris = updates.redirectUris;
+        if (updates.allowedScopes !== undefined) client.allowedScopes = updates.allowedScopes;
+        if (updates.allowedResources !== undefined) client.allowedResources = updates.allowedResources;
         if (updates.requirePkce !== undefined) client.requirePkce = updates.requirePkce;
         if (updates.allowPasswordGrant !== undefined) client.allowPasswordGrant = updates.allowPasswordGrant;
         if (updates.allowRefreshToken !== undefined) client.allowRefreshToken = updates.allowRefreshToken;

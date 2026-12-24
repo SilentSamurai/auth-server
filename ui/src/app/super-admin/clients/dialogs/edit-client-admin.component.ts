@@ -20,6 +20,21 @@ import {errorMessage} from '../../error-message';
                                   rows="3" placeholder="Comma-separated URIs"></textarea>
                     </div>
                     <div class="mb-3">
+                        <label for="allowedScopes" class="form-label">Allowed Scopes</label>
+                        <input type="text" class="form-control" id="allowedScopes" [(ngModel)]="form.allowedScopes"
+                               name="allowedScopes">
+                        <small class="form-text text-muted">Separated by spaces, for example openid profile email. A
+                            sign-in that asks for none of these is refused.</small>
+                    </div>
+                    <div class="mb-3">
+                        <label for="allowedResources" class="form-label">Allowed Resources</label>
+                        <textarea class="form-control" id="allowedResources" [(ngModel)]="form.allowedResources"
+                                  name="allowedResources"
+                                  rows="2" placeholder="Comma-separated URIs"></textarea>
+                        <small class="form-text text-muted">The APIs this client can ask for access to, for example
+                            https://api.example.com. Needed only if it sends the resource parameter.</small>
+                    </div>
+                    <div class="mb-3">
                         <label for="idTokenSignedResponseAlg" class="form-label">ID Token Signing Algorithm</label>
                         <select class="form-select" id="idTokenSignedResponseAlg"
                                 [(ngModel)]="form.idTokenSignedResponseAlg" name="idTokenSignedResponseAlg">
@@ -63,6 +78,8 @@ export class EditClientAdminComponent implements OnInit {
     form = {
         name: '',
         redirectUris: '',
+        allowedScopes: '',
+        allowedResources: '',
         requirePkce: false,
         allowPasswordGrant: false,
         allowRefreshToken: true,
@@ -82,6 +99,8 @@ export class EditClientAdminComponent implements OnInit {
         this.form = {
             name: this.client.name || '',
             redirectUris: this.client.redirectUris?.join(', ') || '',
+            allowedScopes: this.client.allowedScopes || '',
+            allowedResources: this.client.allowedResources?.join(', ') || '',
             requirePkce: this.client.requirePkce,
             allowPasswordGrant: this.client.allowPasswordGrant,
             allowRefreshToken: this.client.allowRefreshToken,
@@ -112,6 +131,10 @@ export class EditClientAdminComponent implements OnInit {
             const parsedUris = this.form.redirectUris.split(',').map(u => u.trim()).filter(u => u.length > 0);
             const originalUris = (this.client.redirectUris || []).join(', ');
             if (this.form.redirectUris.trim() !== originalUris) body.redirectUris = parsedUris;
+            if (this.form.allowedScopes.trim() !== (this.client.allowedScopes || '')) body.allowedScopes = this.form.allowedScopes.trim();
+            const parsedResources = this.form.allowedResources.split(',').map(r => r.trim()).filter(r => r.length > 0);
+            const originalResources = (this.client.allowedResources || []).join(', ');
+            if (this.form.allowedResources.trim() !== originalResources) body.allowedResources = parsedResources;
             if (this.form.requirePkce !== this.client.requirePkce) body.requirePkce = this.form.requirePkce;
             if (this.form.allowPasswordGrant !== this.client.allowPasswordGrant) body.allowPasswordGrant = this.form.allowPasswordGrant;
             if (this.form.allowRefreshToken !== this.client.allowRefreshToken) body.allowRefreshToken = this.form.allowRefreshToken;

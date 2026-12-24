@@ -72,7 +72,10 @@ import {serverMessage} from '../server-message';
                             {{ client.redirectUris.join(', ') }}
                         </app-attribute>
                         <app-attribute label="Allowed Scopes">
-                            {{ client.allowedScopes }}
+                            <span id="CLIENT_ALLOWED_SCOPES">{{ client.allowedScopes }}</span>
+                        </app-attribute>
+                        <app-attribute label="Allowed Resources">
+                            <span id="CLIENT_ALLOWED_RESOURCES">{{ client.allowedResources?.join(', ') }}</span>
                         </app-attribute>
                         <app-attribute label="Grant Types">
                             {{ client.grantTypes }}
