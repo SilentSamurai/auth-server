@@ -1,13 +1,14 @@
 import {Body, Controller, Get, HttpCode, Param, Post} from "@nestjs/common";
 import {ModuleRef} from "@nestjs/core";
 import {InjectRepository} from "@nestjs/typeorm";
-import {IsNull, Repository} from "typeorm";
+import {DataSource, IsNull, Repository} from "typeorm";
 import {LoginSession} from "../src/entity/login-session.entity";
 import {AuthCode} from "../src/entity/auth_code.entity";
 import {User} from "../src/entity/user.entity";
 import {Tenant} from "../src/entity/tenant.entity";
 import {RefreshToken} from "../src/entity/refresh-token.entity";
 import {hashToken} from "../src/auth/refresh-token.service";
+import {CliClientForEveryTenant1800000000010} from "../src/migrations/1800000000010-cli-client-for-every-tenant";
 import {TenantService} from "../src/services/tenant.service";
 import {SecurityService} from "../src/casl/security.service";
 import {SigningAlgorithm} from "../src/core/signing-algorithms";
@@ -35,6 +36,7 @@ export class TestUtilsController {
         @InjectRepository(RefreshToken)
         private readonly refreshTokenRepo: Repository<RefreshToken>,
         private readonly moduleRef: ModuleRef,
+        private readonly dataSource: DataSource,
     ) {
     }
 
@@ -58,6 +60,21 @@ export class TestUtilsController {
         await this.refreshTokenRepo.update(record.id, {
             expiresAt: earlier(record.expiresAt), absoluteExpiresAt: earlier(record.absoluteExpiresAt),
         });
+    }
+
+    /**
+     * Runs the migration that registers auth-idp in the tenants that exist already. The tests start with an empty
+     * database, so at startup it has no tenants to work on.
+     */
+    @Post("migrations/cli-client-for-every-tenant")
+    @HttpCode(204)
+    async registerCliClients(): Promise<void> {
+        const queryRunner = this.dataSource.createQueryRunner();
+        try {
+            await new CliClientForEveryTenant1800000000010().up(queryRunner);
+        } finally {
+            await queryRunner.release();
+        }
     }
 
     /**

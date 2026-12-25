@@ -25,18 +25,6 @@ const PASSWORD = 'admin9000';
     const issuerOf = async (domain: string): Promise<string> =>
         (await app.getHttpServer().get(`/${domain}/.well-known/openid-configuration`)).body.issuer;
 
-    /** What an admin does once in the UI, with the values that "auth-idp login" tells them. */
-    async function registerCli(domain: string, scopes = 'openid profile email offline_access'): Promise<void> {
-        const {accessToken, jwt} = await tokens.fetchAccessTokenFlow(`admin@${domain}`, PASSWORD, domain);
-        await new ClientEntityClient(app, accessToken).createClient(jwt.tenant.id, 'auth-idp', {
-            alias: 'auth-idp',
-            redirectUris: ['http://127.0.0.1/callback'],
-            allowedScopes: scopes,
-            isPublic: true,
-            requirePkce: true,
-        });
-    }
-
     beforeAll(async () => {
         app = new SharedTestFixture();
         tokens = new TokenFixture(app);
@@ -50,15 +38,6 @@ const PASSWORD = 'admin9000';
     describe('before the first sign-in', () => {
         it('asks to sign in', async () => {
             expect(await cli.error('member', 'list')).toMatchObject({exitCode: 3, code: 'sign_in_needed'});
-        });
-
-        it('explains the setup when the tenant has no client for it yet', async () => {
-            const {exitCode, code, message} = await cli.error('login', address, '--no-browser');
-            expect(exitCode).toEqual(1);
-            expect(code).toEqual('setup_needed');
-            expect(message).toContain('http://127.0.0.1/callback');
-            expect(message).toMatch(/Alias +auth-idp\n/);
-            expect(message).toMatch(/Allowed Scopes +openid profile email offline_access\n/);
         });
 
         it('refuses an address that is not the address of a tenant', async () => {
@@ -76,9 +55,7 @@ const PASSWORD = 'admin9000';
     });
 
     describe('signing in', () => {
-        beforeAll(() => registerCli(TENANT));
-
-        it('signs an admin in through the browser and keeps the sign-in', async () => {
+        it('signs an admin in through the browser, in a tenant where nobody set anything up', async () => {
             const {exitCode, stdout} = await cli.login(address, ADMIN);
             expect(exitCode).toEqual(0);
             expect(stdout).toContain(`Signed in to ${TENANT} as ${ADMIN}. You are an admin of this tenant.`);
@@ -319,10 +296,25 @@ const PASSWORD = 'admin9000';
     describe('apps and a second tenant', () => {
         const EDITOR = `${TENANT}.notes:editor`;
 
-        beforeAll(async () => {
-            // Registered without offline_access
-            await registerCli(OTHER_TENANT, 'openid profile email');
-            const {stdout} = await cli.login(otherAddress, OTHER_ADMIN);
+        it('says what to do when the client is missing, and works with these values', async () => {
+            const {accessToken, jwt} = await tokens.fetchAccessTokenFlow(OTHER_ADMIN, PASSWORD, OTHER_TENANT);
+            // Not the one that every tenant has: other suites count on that
+            const missing = ['--client-id', `${OTHER_TENANT}.my-cli`];
+            const {exitCode, code, message} = await cli.error('login', otherAddress, '--no-browser', ...missing);
+            expect({exitCode, code}).toEqual({exitCode: 1, code: 'setup_needed'});
+            expect(message).toMatch(/Alias +my-cli\n/);
+            expect(message).toMatch(/Redirect URIs +http:\/\/127\.0\.0\.1\/callback\n/);
+            expect(message).toMatch(/Allowed Scopes +openid profile email offline_access\n/);
+
+            // Only without the scope that keeps people signed in
+            await new ClientEntityClient(app, accessToken).createClient(jwt.tenant.id, 'auth-idp', {
+                alias: 'my-cli',
+                redirectUris: ['http://127.0.0.1/callback'],
+                allowedScopes: 'openid profile email',
+                isPublic: true,
+                requirePkce: true,
+            });
+            const {stdout} = await cli.login(otherAddress, OTHER_ADMIN, PASSWORD, ...missing);
             expect(stdout).toContain('an admin adds the scope offline_access to the client');
         });
 

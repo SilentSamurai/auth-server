@@ -174,11 +174,11 @@ describe('The UI on a phone', {viewportWidth: 375, viewportHeight: 812}, () => {
             cy.contains('app-table .sort-button', 'Name').as('sort').scrollIntoView();
             cy.get('@sort').should(expectWithinReach).click();
             cy.get('app-table tbody td a').should(($links) => {
-                expect(names($links)).to.deep.equal(['Default Client', CLIENT_NAME]);
+                expect(names($links)).to.deep.equal(['auth-idp', 'Default Client', CLIENT_NAME]);
             });
             cy.get('@sort').click();
             cy.get('app-table tbody td a').should(($links) => {
-                expect(names($links)).to.deep.equal([CLIENT_NAME, 'Default Client']);
+                expect(names($links)).to.deep.equal([CLIENT_NAME, 'Default Client', 'auth-idp']);
             });
         });
 

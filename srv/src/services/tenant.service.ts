@@ -28,6 +28,7 @@ import {
 } from "../core/signing-algorithms";
 import {KeyManagementService} from "./key-management.service";
 import {Client} from "../entity/client.entity";
+import {CLI_CLIENT, CLI_CLIENT_ALIAS} from "../core/cli-client";
 import {UserRole} from "../entity/user.roles.entity";
 import {GroupUser} from "../entity/group.users.entity";
 import {randomUUID} from "crypto";
@@ -162,8 +163,9 @@ export class TenantService implements OnModuleInit {
 
     /**
      * Everything a tenant needs before anyone uses it: the tenant row, its
-     * default client, its initial signing keys and its default roles. Every
-     * way of creating a tenant goes through here, so each gets one key set.
+     * default client, the client of the command line, its initial signing keys
+     * and its default roles. Every way of creating a tenant goes through here,
+     * so each gets one key set.
      */
     private async provision(
         permission: Permission,
@@ -198,6 +200,7 @@ export class TenantService implements OnModuleInit {
         // Create the default client for the tenant
         // Requirements: 1.1, 1.2, 1.3, 1.4, 1.5
         await this.createDefaultClient(tenant.id, domain);
+        await this.createCliClient(tenant.id, domain);
 
         // RS256 key (default ID token algorithm) plus, for a non-RS256 algorithm, the access-token key.
         await this.keyManagementService.createInitialKeys(tenant.id, tenant.signingAlgorithm);
@@ -693,6 +696,17 @@ export class TenantService implements OnModuleInit {
         }
 
         return user;
+    }
+
+    private async createCliClient(tenantId: string, domain: string): Promise<void> {
+        const alias = `${domain}.${CLI_CLIENT_ALIAS}`;
+        // Taken if someone registered this as the domain of a tenant. No reason to refuse the new one.
+        if (alias.length > 253 || await this.clientRepository.exists({where: {alias}})) {
+            return;
+        }
+        await this.clientRepository.save(this.clientRepository.create({
+            ...CLI_CLIENT, alias, tenantId, clientId: randomUUID(), clientSecrets: [],
+        }));
     }
 
     private async createDefaultClient(tenantId: string, domain: string): Promise<Client> {

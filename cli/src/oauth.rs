@@ -150,9 +150,9 @@ fn setup_instructions(issuer: &str, client_id: &str, reason: &str) -> String {
     let alias = client_id.strip_prefix(&format!("{domain}.")).unwrap_or("auth-idp");
     let server = issuer.strip_suffix(domain).unwrap_or(issuer);
     format!(
-        "This tenant doesn't accept sign-ins from auth-idp yet ({reason}).
+        "This tenant doesn't accept sign-ins from auth-idp ({reason}).
 
-An admin of the tenant sets that up once:
+Every tenant does, unless an admin has deleted the client. To bring it back, an admin of the tenant does this once:
   1. Open {server} and sign in to {domain}.
   2. Go to Tenant Overview > Clients > Create and fill in:
        Name              auth-idp

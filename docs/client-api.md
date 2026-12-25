@@ -3,6 +3,9 @@
 OAuth clients (applications) are registered per tenant. Each client has a unique `clientId` and, for confidential
 clients, a `clientSecret`. The secret is only revealed at creation time or when rotated.
 
+Every tenant starts with two clients: the default client, which the auth server's own pages use, and `auth-idp`, the
+[command line](tenant-cli.md). Delete the second one if nobody should use the command line in the tenant.
+
 All endpoints require a valid JWT bearer token (`Authorization: Bearer <token>`).
 
 ---

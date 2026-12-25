@@ -24,10 +24,13 @@ cargo install --path cli
 
 ---
 
-## Set Up a Tenant (Once)
+## The Client in Each Tenant
 
-An admin of the tenant registers `auth-idp` as a client. Sign in to the auth server, open **Tenant Overview → Clients →
-Create**, and fill in:
+There is nothing to set up: every tenant has a client named `auth-idp` from the start. It gives nobody more access. People
+still sign in and agree, and can do what their roles allow.
+
+To stop all use of `auth-idp` in a tenant, an admin deletes this client. It does not come back by itself. To allow it
+again, open **Tenant Overview → Clients → Create** and fill in:
 
 | Field          | Value                                 |
 |----------------|---------------------------------------|
@@ -39,8 +42,7 @@ Create**, and fill in:
 | Require PKCE   | on                                    |
 
 Leave the rest as it is. The scope `offline_access` keeps people signed in; without it they have to sign in again after a
-while. `auth-idp login` shows the same list if the client is missing. To stop all use of `auth-idp`
-in the tenant, delete the client.
+while. `auth-idp login` shows the same list if the client is missing.
 
 ---
 

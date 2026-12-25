@@ -10,7 +10,7 @@ auth-idp member list
 auth-idp --help
 ```
 
-- **Using it:** [docs/tenant-cli.md](../docs/tenant-cli.md), including the one-time setup of a tenant
+- **Using it:** [docs/tenant-cli.md](../docs/tenant-cli.md)
 - **For AI agents:** [skills/auth-idp/SKILL.md](skills/auth-idp/SKILL.md), which `auth-idp guide` also prints
 
 ## Working on it
