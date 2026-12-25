@@ -102,7 +102,34 @@ describe('Consent Screen Flow', () => {
             startAuthorizeFlow(['openid', 'profile', 'email']);
 
             cy.contains(`${CLIENT_NAME} is requesting access`).should('be.visible');
-            cy.contains(`Signed in as ${TEST_USER.email}`).should('be.visible');
+            cy.contains('app-consent-view p', `Signed in as ${TEST_USER.email}`).should('be.visible');
+        });
+
+        it('names the account in the top bar instead of offering to log in', () => {
+            startAuthorizeFlow(['openid', 'profile', 'email']);
+
+            cy.get('app-open-navbar').within(() => {
+                cy.contains(`Signed in as ${TEST_USER.email}`).should('be.visible');
+                cy.contains('a', 'Login').should('not.exist');
+                cy.contains('a', 'Register Domain').should('not.exist');
+                cy.contains('a', 'Sign Up').should('not.exist');
+            });
+        });
+
+        it('offers to log in or sign up in the top bar until the user is signed in', () => {
+            cy.visit("/");
+            cy.visit(EXTERNAL_APP_URL);
+            cy.get('#login-btn')
+                .invoke('attr', 'data-client-id', clientId)
+                .invoke('attr', 'data-scope', 'openid')
+                .click();
+
+            cy.get('app-authorize[data-view="login"]').should('exist');
+            cy.get('app-open-navbar').within(() => {
+                cy.contains('a', 'Login').should('be.visible');
+                cy.contains('a', 'Sign Up').should('be.visible');
+                cy.contains('Signed in as').should('not.exist');
+            });
         });
 
         it('shows human-readable scope descriptions for all requested scopes', () => {
