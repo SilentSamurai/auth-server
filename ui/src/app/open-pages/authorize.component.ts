@@ -92,7 +92,7 @@ const EMAIL_NOT_VERIFIED =
 @Component({
     selector: 'app-authorize',
     template: `
-        <app-open-navbar></app-open-navbar>
+        <app-open-navbar [signedIn]="signedIn" [userEmail]="userEmail"></app-open-navbar>
         <app-centered-card imageUrl="/assets/logo.svg">
             <ng-container [ngSwitch]="viewKind">
 
@@ -181,8 +181,8 @@ export class AuthorizeComponent implements OnInit, OnDestroy {
      */
     errorRecoverable = false;
     /**
-     * Email fetched from `GET /api/oauth/session-info` for the `consent` and
-     * `session-confirm` views. `null` while the request is in flight — the
+     * Email fetched from `GET /api/oauth/session-info` for the views of a
+     * signed-in user, see `signedIn`. `null` while the request is in flight — the
      * sub-views render a placeholder and keep their buttons disabled (Req 11.8).
      */
     userEmail: string | null = null;
@@ -301,6 +301,16 @@ export class AuthorizeComponent implements OnInit, OnDestroy {
     /** The parsed OAuth `client_id`, or empty string before parse completes. */
     get clientId(): string {
         return this.oauthParams?.client_id ?? '';
+    }
+
+    /**
+     * Whether the backend sent a signed-in user here, so the navbar names the account instead of
+     * offering "Login". Not for the tenants of a login response: that login is not complete yet.
+     */
+    get signedIn(): boolean {
+        return this.viewKind === 'consent'
+            || this.viewKind === 'session-confirm'
+            || (this._pickForSession && this.viewKind !== 'error');
     }
 
     /** The parsed OAuth `scope`, or null when absent. */
@@ -1028,16 +1038,17 @@ export class AuthorizeComponent implements OnInit, OnDestroy {
     }
 
     /**
-     * Fetch the tenants the signed-in user can pick from, then show them.
+     * Fetch the tenants the signed-in user can pick from and the user's email, then show them.
      * On failure: the error view is shown with a "Start Over" option, like in
      * `fetchSessionInfo`.
      */
     private fetchSessionTenants(): void {
-        from(this.api.sessionTenants(this.clientId))
+        from(Promise.all([this.api.sessionTenants(this.clientId), this.api.sessionInfo()]))
             .pipe(takeUntil(this.destroy$))
             .subscribe({
-                next: ({tenants}) => {
+                next: ([{tenants}, {email}]) => {
                     this._pendingTenants = tenants;
+                    this.userEmail = email;
                     this.viewKind = 'tenant-selection';
                 },
                 error: () => {

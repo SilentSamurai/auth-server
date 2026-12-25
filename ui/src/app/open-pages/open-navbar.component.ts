@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, Input, OnInit} from '@angular/core';
 import {ActivatedRoute, Params} from '@angular/router';
 import {carriedParams, loginUrl} from './app-request';
 
@@ -12,7 +12,11 @@ import {carriedParams, loginUrl} from './app-request';
                     <span>Auth Server</span>
                 </a>
 
-                <div class="actions d-flex flex-wrap justify-content-end ms-auto gap-2">
+                <div *ngIf="signedIn" class="actions navbar-text text-end text-break ms-auto" data-signed-in>
+                    <ng-container *ngIf="userEmail">Signed in as <strong>{{ userEmail }}</strong></ng-container>
+                </div>
+
+                <div *ngIf="!signedIn" class="actions d-flex flex-wrap justify-content-end ms-auto gap-2">
                     <a class="btn btn-outline-primary" [href]="loginUrl">Login</a>
                     <a class="btn btn-outline-secondary" routerLink="/register">Register Domain</a>
                     <a class="btn btn-primary" routerLink="/signup" [queryParams]="linkParams">Sign Up</a>
@@ -99,6 +103,11 @@ import {carriedParams, loginUrl} from './app-request';
     `]
 })
 export class OpenNavbarComponent implements OnInit {
+    /** Set by a page that is shown to a signed-in user: the account then takes the place of the links */
+    @Input() signedIn = false;
+    /** `null` while it is still being fetched */
+    @Input() userEmail: string | null = null;
+
     loginUrl = '/login';
     linkParams: Params = {};
 

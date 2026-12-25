@@ -78,6 +78,12 @@ describe('Ambiguous Tenant Flow', () => {
         cy.get('button').contains(domain).click();
     }
 
+    /** The top bar names the account of the live session and does not offer to log in */
+    function expectAccountInTopBar(email: string) {
+        cy.contains('app-open-navbar nav', `Signed in as ${email}`).should('be.visible')
+            .contains('a', 'Login').should('not.exist');
+    }
+
     function approveConsent() {
         cy.get('app-authorize[data-view="consent"]').should('exist');
         cy.get('button').contains('Approve').click();
@@ -181,8 +187,11 @@ describe('Ambiguous Tenant Flow', () => {
         cy.visit(APP_PAGE);
         cy.get('#login-btn').contains('Login').click();
         cy.get('app-authorize[data-view="session-confirm"]').should('exist');
+        expectAccountInTopBar(AMBIGUOUS_USER.email);
         cy.get('button').contains('Continue').click();
 
+        cy.get('app-authorize[data-view="tenant-selection"]').should('exist');
+        expectAccountInTopBar(AMBIGUOUS_USER.email);
         pickTenant(TENANTS.rohan.domain);
         expectLoggedInToApp(TENANTS.rohan.domain);
     });
