@@ -17,8 +17,8 @@ pub enum SessionCommand {
     /// The tenant address is the server followed by the tenant's domain, for example
     /// https://auth.example.com/acme.example.com
     ///
-    /// The command waits up to 5 minutes for you to sign in. The first time, an admin of the tenant has to create a
-    /// client for auth-idp. The command says how if it is missing.
+    /// The command waits up to 5 minutes for you to sign in. If an admin has deleted the client of auth-idp in the
+    /// tenant, it says how to bring it back.
     Login {
         tenant_address: String,
         /// The client to sign in with [default: <tenant domain>.auth-idp]

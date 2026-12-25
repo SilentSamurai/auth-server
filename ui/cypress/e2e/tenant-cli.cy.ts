@@ -1,8 +1,8 @@
 import type {AuthIdpRun} from '../auth-idp-tasks';
 
 /**
- * auth-idp, the command line for tenant admins: the one-time setup of a tenant, the sign-in through the browser, and
- * commands whose results show up in the UI. The command is the real one, started by the tasks in auth-idp-tasks.ts.
+ * auth-idp, the command line for tenant admins: the sign-in through the browser in a tenant where nobody set anything
+ * up, commands whose results show up in the UI, and how an admin registers the client again after deleting it. The command is the real one, started by the tasks in auth-idp-tasks.ts.
  */
 describe('Tenant CLI', () => {
     const DOMAIN = 'tenant-cli-test.local';
@@ -24,18 +24,18 @@ describe('Tenant CLI', () => {
     });
 
     /** Opens the address that "auth-idp login" prints and signs in there, up to the question for consent. */
-    function signInFromTerminal() {
+    function signInFromTerminal(clientName = 'auth-idp', ...options: string[]) {
         cy.clearAllCookies();
-        cy.task<string>('authIdpLogin', [ADDRESS, '--client-id', `${DOMAIN}.${ALIAS}`]).then((url) => cy.visit(url));
+        cy.task<string>('authIdpLogin', [ADDRESS, ...options]).then((url) => cy.visit(url));
         cy.get('#username').should('be.visible').type(EMAIL);
         cy.get('#password').should('be.visible').type(PASSWORD);
         cy.get('#login-btn').click();
-        cy.contains(`${NAME} is requesting access`).should('be.visible');
+        cy.contains(`${clientName} is requesting access`).should('be.visible');
         cy.contains('Maintain access when you are not present').should('be.visible');
         return cy.url().then((url) => new URL(new URL(url).searchParams.get('redirect_uri')!).origin);
     }
 
-    it('tells an admin what to register, and the admin registers it', () => {
+    it('tells an admin what to register if the client is missing, and accepts what the admin registers', () => {
         cy.task<AuthIdpRun>('authIdp', ['login', ADDRESS, '--no-browser', '--client-id', `${DOMAIN}.${ALIAS}`]).then(({exitCode, output}) => {
             expect(exitCode).to.equal(1);
             // The values that the form gets below
@@ -56,6 +56,8 @@ describe('Tenant CLI', () => {
         cy.get('#requirePkce').check();
         cy.get('.modal-footer').contains('button', 'Create').click();
         cy.contains('td', NAME).should('exist');
+
+        signInFromTerminal(NAME, '--client-id', `${DOMAIN}.${ALIAS}`);
     });
 
     it('stays signed out when the person does not agree', () => {
