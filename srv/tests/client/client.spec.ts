@@ -110,7 +110,6 @@ describe("E2E Client Entity Management", () => {
             redirectUris: ["https://original.example.com/callback"],
             requirePkce: false,
             allowPasswordGrant: false,
-            allowRefreshToken: true,
         });
         const clientId = created.client.clientId;
 
@@ -124,17 +123,14 @@ describe("E2E Client Entity Management", () => {
         // Unchanged fields should remain the same
         expect(updated.requirePkce).toBe(false);
         expect(updated.allowPasswordGrant).toBe(false);
-        expect(updated.allowRefreshToken).toBe(true);
 
         // Update boolean flags
         const updated2 = await clientApi.updateClient(clientId, {
             requirePkce: true,
             allowPasswordGrant: true,
-            allowRefreshToken: false,
         });
         expect(updated2.requirePkce).toBe(true);
         expect(updated2.allowPasswordGrant).toBe(true);
-        expect(updated2.allowRefreshToken).toBe(false);
         // Name should remain from previous update
         expect(updated2.name).toBe("Updated Client Name");
 
@@ -143,7 +139,6 @@ describe("E2E Client Entity Management", () => {
         expect(fetched.name).toBe("Updated Client Name");
         expect(fetched.requirePkce).toBe(true);
         expect(fetched.allowPasswordGrant).toBe(true);
-        expect(fetched.allowRefreshToken).toBe(false);
         expect(fetched.redirectUris).toEqual(["https://new.example.com/callback", "https://other.example.com/callback"]);
 
         // Cleanup

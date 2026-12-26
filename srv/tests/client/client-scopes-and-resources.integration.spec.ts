@@ -120,7 +120,7 @@ describe("Client allowed scopes and resources", () => {
         expect(fetched.allowedScopes).toEqual("openid profile offline_access");
         expect(fetched.allowedResources).toEqual([RESOURCE, OTHER_RESOURCE]);
         // RFC 7592 §2.2: the client identifier never changes
-        for (const field of ["clientId", "name", "alias", "redirectUris", "isPublic", "requirePkce", "grantTypes", "allowRefreshToken"]) {
+        for (const field of ["clientId", "name", "alias", "redirectUris", "isPublic", "requirePkce", "grantTypes"]) {
             expect(fetched[field]).toEqual(client[field]);
         }
 

@@ -49,7 +49,6 @@ export class ClientService {
             responseTypes: 'code',
             allowedScopes: 'openid profile email',
             allowPasswordGrant: false,
-            allowRefreshToken: true,
             requirePkce: true,
             redirectUris: [input.appUrl],
             clientSecrets: [],
@@ -111,7 +110,6 @@ export class ClientService {
         isPublic?: boolean,
         requirePkce?: boolean,
         allowPasswordGrant?: boolean,
-        allowRefreshToken?: boolean,
         allowedResources?: string[] | null,
         idTokenSignedResponseAlg: SigningAlgorithm = DEFAULT_ID_TOKEN_SIGNING_ALGORITHM,
     ): Promise<{ client: Client; plainSecret: string | null }> {
@@ -157,7 +155,6 @@ export class ClientService {
             isPublic: isPublic || false,
             requirePkce: requirePkce || false,
             allowPasswordGrant: allowPasswordGrant || false,
-            allowRefreshToken: allowRefreshToken !== undefined ? allowRefreshToken : true,
             name,
             tenant,
             allowedResources: allowedResources || null,
@@ -225,7 +222,6 @@ export class ClientService {
             responseTypes: 'code',
             tokenEndpointAuthMethod: 'none',
             requirePkce: false,
-            allowRefreshToken: true,
             clientSecrets: [],
             tenantId,
         });
@@ -365,7 +361,6 @@ export class ClientService {
             allowedResources?: string[] | null;
             requirePkce?: boolean;
             allowPasswordGrant?: boolean;
-            allowRefreshToken?: boolean;
             idTokenSignedResponseAlg?: SigningAlgorithm;
         },
     ): Promise<Client> {
@@ -399,7 +394,6 @@ export class ClientService {
         if (updates.allowedResources !== undefined) client.allowedResources = updates.allowedResources;
         if (updates.requirePkce !== undefined) client.requirePkce = updates.requirePkce;
         if (updates.allowPasswordGrant !== undefined) client.allowPasswordGrant = updates.allowPasswordGrant;
-        if (updates.allowRefreshToken !== undefined) client.allowRefreshToken = updates.allowRefreshToken;
         if (updates.idTokenSignedResponseAlg !== undefined) client.idTokenSignedResponseAlg = updates.idTokenSignedResponseAlg;
         if (updates.alias !== undefined) client.alias = updates.alias;
         return this.clientRepository.save(client);

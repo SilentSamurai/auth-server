@@ -126,9 +126,6 @@ import {serverMessage} from '../server-message';
                         <app-attribute label="Allow Password Grant">
                             {{ client.allowPasswordGrant ? 'Yes' : 'No' }}
                         </app-attribute>
-                        <app-attribute label="Allow Refresh Token">
-                            {{ client.allowRefreshToken ? 'Yes' : 'No' }}
-                        </app-attribute>
                     </div>
                 </div>
             </app-op-header>

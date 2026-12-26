@@ -264,13 +264,12 @@ const PASSWORD = 'admin9000';
         });
 
         it('changes what is named and leaves the rest', async () => {
-            await cli.json('client', 'create', 'web', '--public', '--name', 'Web', '--redirect-uri', 'https://web.example.com/a', '--refresh-token', 'no');
+            await cli.json('client', 'create', 'web', '--public', '--name', 'Web', '--redirect-uri', 'https://web.example.com/a');
             await cli.json('client', 'update', 'web', '--add-redirect-uri', 'https://web.example.com/b', '--add-scope', 'offline_access');
             expect(await cli.json('client', 'show', 'web')).toMatchObject({
                 name: 'Web',
                 type: 'public',
                 requirePkce: true,
-                allowRefreshToken: false,
                 redirectUris: ['https://web.example.com/a', 'https://web.example.com/b'],
                 allowedScopes: 'openid profile email offline_access',
             });

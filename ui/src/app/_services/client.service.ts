@@ -17,7 +17,6 @@ export interface Client {
     isPublic: boolean;
     requirePkce: boolean;
     allowPasswordGrant: boolean;
-    allowRefreshToken: boolean;
     /** id_token_signed_response_alg: RS256 or the tenant's signing algorithm */
     idTokenSignedResponseAlg: string;
     name: string;
@@ -39,7 +38,6 @@ export interface CreateClientRequest {
     isPublic?: boolean;
     requirePkce?: boolean;
     allowPasswordGrant?: boolean;
-    allowRefreshToken?: boolean;
     idTokenSignedResponseAlg?: string;
 }
 
@@ -55,7 +53,6 @@ export interface UpdateClientRequest {
     allowedResources?: string[];
     requirePkce?: boolean;
     allowPasswordGrant?: boolean;
-    allowRefreshToken?: boolean;
     idTokenSignedResponseAlg?: string;
 }
 

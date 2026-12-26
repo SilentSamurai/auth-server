@@ -14,7 +14,7 @@ import {GRANT_TYPES} from "../casl/grant-types";
 
 interface RefreshTokenDecision {
     eligible: boolean;
-    reason: 'offline_access_scope' | 'client_allow_refresh_token' | 'refresh_token_not_eligible';
+    reason: 'offline_access_scope' | 'user_sign_in' | 'refresh_token_not_eligible';
 }
 
 @Injectable()
@@ -81,7 +81,6 @@ export class TokenClaimsService {
 
     shouldIssueRefreshToken(
         grantedScopes: string[],
-        client: Client,
         grantType: string,
     ): RefreshTokenDecision {
         if (grantType === GRANT_TYPES.CLIENT_CREDENTIALS) {
@@ -90,10 +89,7 @@ export class TokenClaimsService {
         if (grantedScopes.includes(OFFLINE_ACCESS_SCOPE)) {
             return {eligible: true, reason: 'offline_access_scope'};
         }
-        if (client?.allowRefreshToken === true) {
-            return {eligible: true, reason: 'client_allow_refresh_token'};
-        }
-        return {eligible: false, reason: 'refresh_token_not_eligible'};
+        return {eligible: true, reason: 'user_sign_in'};
     }
 
     private formatRoleNamesForToken(roles: Role[]): string[] {

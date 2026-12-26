@@ -29,7 +29,7 @@ const logger = new Logger("TokenIssuanceService");
  */
 interface RefreshTokenDecision {
     eligible: boolean;
-    reason: 'offline_access_scope' | 'client_allow_refresh_token' | 'refresh_token_not_eligible';
+    reason: 'offline_access_scope' | 'user_sign_in' | 'refresh_token_not_eligible';
 }
 
 /**
@@ -87,6 +87,8 @@ export interface IssueTokenOptions {
     resource?: string;
     /** The OAuth client_id from the authorization request. Used as the ID token audience (aud) claim per OIDC Core §2. */
     oauthClientId?: string;
+    /** The family of the refresh token, if there is one. Random if absent. */
+    familyId?: string;
 }
 
 @Injectable()
@@ -157,7 +159,6 @@ export class TokenIssuanceService {
         // Determine refresh token eligibility (Requirements: 1.1, 1.2, 1.3, 2.1, 2.2, 8.1, 8.2, 8.3)
         const refreshTokenDecision = this.claimsService.shouldIssueRefreshToken(
             scopes,
-            client,
             options?.grant_type ?? GRANT_TYPES.PASSWORD,
         );
 
@@ -180,6 +181,7 @@ export class TokenIssuanceService {
                 tenantId: tenant.id,
                 scope: ScopeNormalizer.format(scopes),
                 sid: sessionId,
+                familyId: options?.familyId,
             });
             refreshToken = plaintext;
         }
@@ -422,7 +424,6 @@ export class TokenIssuanceService {
         // Determine refresh token eligibility (Requirements: 1.1, 1.2, 2.1, 2.2, 8.1, 8.2, 8.3)
         const refreshTokenDecision = this.claimsService.shouldIssueRefreshToken(
             scopes,
-            client,
             options?.grant_type ?? GRANT_TYPES.PASSWORD,
         );
 
@@ -446,6 +447,7 @@ export class TokenIssuanceService {
                 subscriberTenantId: subscribingTenant.id,
                 scope: ScopeNormalizer.format(scopes),
                 sid: sessionId,
+                familyId: options?.familyId,
             });
             refreshToken = plaintext;
         }

@@ -16,7 +16,6 @@ export class ClientEntityClient extends HttpClient {
         isPublic?: boolean;
         requirePkce?: boolean;
         allowPasswordGrant?: boolean;
-        allowRefreshToken?: boolean;
         allowedResources?: string[];
     }) {
         const {alias, ...rest} = opts;
@@ -56,7 +55,6 @@ export class ClientEntityClient extends HttpClient {
         allowedResources?: string[] | null;
         requirePkce?: boolean;
         allowPasswordGrant?: boolean;
-        allowRefreshToken?: boolean;
     }) {
         const response = await this.patch(`/api/clients/${clientId}`).send(body);
         expect2xx(response);

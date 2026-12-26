@@ -42,9 +42,6 @@ export class Client {
     @Column({name: "allow_password_grant", type: "boolean", default: false})
     allowPasswordGrant: boolean;
 
-    @Column({name: "allow_refresh_token", type: "boolean", default: true})
-    allowRefreshToken: boolean;
-
     @Column({nullable: true})
     name: string;
 

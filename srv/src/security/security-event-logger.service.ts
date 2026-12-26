@@ -6,7 +6,8 @@ import {Injectable, Logger} from '@nestjs/common';
  * accidental inclusion of sensitive data.
  *
  * All methods log structured JSON with `event` and `timestamp` fields.
- * - loginFailure, loginLockedAccount, loginBlocked, refreshTokenReplayDetected use `warn` level
+ * - loginFailure, loginLockedAccount, loginBlocked, refreshTokenReplayDetected,
+ *   authCodeReplayDetected use `warn` level
  * - tokenIssued uses `log` (info) level
  */
 @Injectable()
@@ -103,6 +104,25 @@ export class SecurityEventLogger {
     }
 
     /**
+     * Log that an authorization code was used a second time, and the refresh tokens of its first use are revoked.
+     */
+    authCodeReplayDetected(params: {
+        familyId: string;
+        clientId: string;
+        userId: string;
+        tenantId: string;
+    }): void {
+        this.logger.warn({
+            event: 'auth_code_replay_detected',
+            timestamp: new Date().toISOString(),
+            family_id: params.familyId,
+            client_id: params.clientId,
+            user_id: params.userId,
+            tenant_id: params.tenantId,
+        });
+    }
+
+    /**
      * Log a refresh token eligibility decision.
      * Uses `log` (info) level for granted decisions, `warn` level for denied decisions.
      * Requirements: 8.1, 8.2, 8.3
@@ -113,7 +133,7 @@ export class SecurityEventLogger {
         tenantId: string;
         userId?: string;
         decision: 'granted' | 'denied';
-        reason: 'offline_access_scope' | 'client_allow_refresh_token' | 'refresh_token_not_eligible';
+        reason: 'offline_access_scope' | 'user_sign_in' | 'refresh_token_not_eligible';
     }): void {
         const logEntry: Record<string, unknown> = {
             event: 'refresh_token_decision',

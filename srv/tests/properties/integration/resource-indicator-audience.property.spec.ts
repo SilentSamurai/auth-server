@@ -217,7 +217,6 @@ describe('Feature: resource-indicator-support, Property 5: Audience construction
             isPublic: true,
             allowedResources: [resource],
             allowPasswordGrant: true,
-            allowRefreshToken: true,
         });
         const clientId = client.client.clientId;
 

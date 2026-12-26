@@ -12,6 +12,7 @@ import {TenantAndClientSigningAlgorithms1800000000008} from "./1800000000008-ten
 import {RefreshTokenSubscriberTenant1800000000009} from "./1800000000009-refresh-token-subscriber-tenant";
 import {CliClientForEveryTenant1800000000010} from "./1800000000010-cli-client-for-every-tenant";
 import {FailedLogins1800000000011} from "./1800000000011-failed-logins";
+import {DropAllowRefreshToken1800000000012} from "./1800000000012-drop-allow-refresh-token";
 
 export const migrations = [
     Milestone1InitialSchema1800000000000,
@@ -26,4 +27,5 @@ export const migrations = [
     RefreshTokenSubscriberTenant1800000000009,
     CliClientForEveryTenant1800000000010,
     FailedLogins1800000000011,
+    DropAllowRefreshToken1800000000012,
 ];

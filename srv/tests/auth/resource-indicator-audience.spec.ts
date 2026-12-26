@@ -209,7 +209,6 @@ describe('Resource Indicator Audience Claim Construction', () => {
                 isPublic: true,
                 allowedResources: [VALID_RESOURCE],
                 allowPasswordGrant: true,
-                allowRefreshToken: true,
             });
             const clientId = client.client.clientId;
 
