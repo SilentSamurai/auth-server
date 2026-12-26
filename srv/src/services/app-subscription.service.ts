@@ -15,6 +15,7 @@ import {UserRole} from '../entity/user.roles.entity';
 import {App} from '../entity/app.entity';
 import {TechnicalTokenService} from '../core/technical-token.service';
 import {ClientService} from './client.service';
+import {assertPublicWebhookUrl} from '../util/ssrf-guard';
 
 const logger = new Logger("AppSubscriptionService");
 
@@ -260,6 +261,12 @@ export class AppSubscriptionService {
         const ownerClient = await this.clientService.findByAlias(app.owner.domain);
         const token = await this.technicalTokenService.createTechnicalAccessToken(ownerClient, []);
 
+        // SSRF guard: refuse private/internal destinations before connecting.
+        await assertPublicWebhookUrl(endpoint).catch((error) => {
+            logger.warn(`Onboarding request for app "${app.name}" refused: ${error.message}`);
+            throw new BadGatewayException(`Onboarding request failed for app "${app.name}": the app did not answer`);
+        });
+
         const response = await fetch(endpoint, {
             method: 'POST',
             headers: {
@@ -267,6 +274,7 @@ export class AppSubscriptionService {
                 'Authorization': `Bearer ${token}`
             },
             body: JSON.stringify({tenantId: tenant.id}),
+            redirect: 'error', // never follow a redirect: it could point at an internal address
         }).catch((error) => {
             logger.warn(`Onboarding request for app "${app.name}" could not be sent: ${error.message}`);
             throw new BadGatewayException(`Onboarding request failed for app "${app.name}": the app did not answer`);
@@ -330,6 +338,12 @@ export class AppSubscriptionService {
         const ownerClient = await this.clientService.findByAlias(app.owner.domain);
         const token = await this.technicalTokenService.createTechnicalAccessToken(ownerClient, []);
 
+        // SSRF guard: refuse private/internal destinations before connecting.
+        await assertPublicWebhookUrl(endpoint).catch((error) => {
+            logger.warn(`Offboarding request for app "${app.name}" refused: ${error.message}`);
+            throw new BadGatewayException(`Offboarding request failed for app "${app.name}": the app did not answer`);
+        });
+
         const response = await fetch(endpoint, {
             method: 'POST',
             headers: {
@@ -337,6 +351,7 @@ export class AppSubscriptionService {
                 'Authorization': `Bearer ${token}`
             },
             body: JSON.stringify({tenantId: tenant.id}),
+            redirect: 'error', // never follow a redirect: it could point at an internal address
         }).catch((error) => {
             logger.warn(`Offboarding request for app "${app.name}" could not be sent: ${error.message}`);
             throw new BadGatewayException(`Offboarding request failed for app "${app.name}": the app did not answer`);
