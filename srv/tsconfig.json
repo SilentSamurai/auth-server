@@ -6,6 +6,9 @@
         "emitDecoratorMetadata": true,
         "experimentalDecorators": true,
         "allowSyntheticDefaultImports": true,
+        // Do not type-check the .d.ts of dependencies: the resend SDK's types name React (for its
+        // optional react-email feature, which this server does not use and does not install).
+        "skipLibCheck": true,
         "target": "es2017",
         "sourceMap": true,
         "outDir": "./dist/src",
