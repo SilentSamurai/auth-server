@@ -48,7 +48,7 @@ export class SessionHelperService {
             client.tenant,
             query.client_id!,
             validated.codeChallenge || null,
-            validated.codeChallenge ? (validated.codeChallengeMethod || 'plain') : null,
+            validated.codeChallenge ? validated.codeChallengeMethod : null,
             validated.subscriberTenantHint,
             validated.redirectUri,
             validated.scope,

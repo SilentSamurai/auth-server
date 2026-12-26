@@ -107,8 +107,7 @@ The discovery document contains the following fields:
         "sid"
     ],
     "code_challenge_methods_supported": [
-        "S256",
-        "plain"
+        "S256"
     ]
 }
 ```
@@ -152,9 +151,8 @@ automatically. You will not need to hardcode `authorization_endpoint`, `token_en
 
 ### PKCE
 
-The server supports `S256` (recommended) and `plain` PKCE methods. Clients should always prefer `S256`. Some clients may
-be configured to require `S256` exclusively — see [OAuth API](oauth.md) for details on the `code_challenge_method`
-parameter.
+The server supports the PKCE method `S256` only. A request with `plain`, or without a method, is refused — see
+[OAuth API](oauth.md) for details on the `code_challenge_method` parameter.
 
 ### Signing Algorithm
 

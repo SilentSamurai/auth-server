@@ -35,7 +35,7 @@ authorization code and redirects back to the client.
 | `state`                 | Yes         | Opaque value for CSRF protection. Returned unmodified in the redirect.                                                                     |
 | `scope`                 | No          | Space-delimited OIDC scope values (e.g., `openid profile email`). Defaults to the client's allowed scopes if omitted.                      |
 | `code_challenge`        | Conditional | Required for public clients, and for confidential ones with `requirePkce`. Base64url-encoded challenge value.                               |
-| `code_challenge_method` | No          | `plain` or `S256`. Defaults to `plain` if `code_challenge` is present but method is omitted. Must be `S256` when the client requires PKCE. |
+| `code_challenge_method` | Conditional | Must be `S256`. Required with `code_challenge`, because a missing method means `plain` (RFC 7636 §4.3), which is refused.                 |
 | `nonce`                 | No          | Opaque value for ID token replay protection. Max 512 characters.                                                                           |
 | `prompt`                | No          | Controls authentication behavior: `none`, `login`, `consent`, `select_account`. See [Login Sessions](login-sessions.md).                   |
 | `max_age`               | No          | Maximum authentication age in seconds. If exceeded, re-authentication is forced.                                                           |
@@ -84,8 +84,7 @@ an unvalidated client `redirect_uri`:
 |----------------------------------------------------------|-------------------|
 | `state` parameter missing                                | `invalid_request` |
 | `code_challenge` missing when PKCE is required           | `invalid_request` |
-| `code_challenge_method` is `plain` when S256 is required | `invalid_request` |
-| PKCE downgrade from S256 to plain                        | `invalid_request` |
+| `code_challenge` with another method than S256, or none  | `invalid_request` |
 | `nonce` exceeds 512 characters                           | `invalid_request` |
 | The client may use none of the requested scopes          | `invalid_scope`   |
 | `resource` is not one of the client's allowed resources  | `invalid_target`  |

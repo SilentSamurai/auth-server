@@ -139,10 +139,10 @@ export const AuthorizeSchema = yup.object().shape({
     code_challenge: yup
         .string()
         .optional(),
+    // Which methods there are is checked later: that error goes to the redirect_uri (RFC 7636 §4.4.1)
     code_challenge_method: yup
         .string()
-        .optional()
-        .oneOf(["plain", "S256"], "code_challenge_method must be one of: plain, S256"),
+        .optional(),
     nonce: yup
         .string()
         .optional(),
