@@ -160,21 +160,6 @@ export class AuthorizeService {
         return redirectUri;
     }
 
-    async validateRedirectUriForClient(clientId: string, redirectUri?: string): Promise<string | null> {
-        const client = await this.clientService.findByClientIdOrAlias(clientId);
-
-        const registeredUris: string[] = client.redirectUris || [];
-        if (registeredUris.length === 0) {
-            // Client has no registered redirect URIs — skip validation.
-            // The redirect_uri binding check at token exchange still applies.
-            return redirectUri || null;
-        }
-        if (!redirectUri) {
-            return null;
-        }
-        return this.validateRedirectUri(client, redirectUri);
-    }
-
     private async validateSchema(params: AuthorizeQueryParams): Promise<void> {
         try {
             await ValidationSchema.AuthorizeSchema.validate(params, {abortEarly: true});
