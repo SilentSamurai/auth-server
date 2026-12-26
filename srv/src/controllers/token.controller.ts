@@ -131,6 +131,20 @@ export class TokenController {
             throw OAuthException.invalidGrant("The authorization code was not issued to this client or the client_id is invalid.");
         }
 
+        // RFC 6749 §4.1.3: the server must authenticate confidential clients at the token endpoint.
+        // Without this, a stolen authorization code (the client_id and redirect_uri are public, carried
+        // in every sign-in URL) could be redeemed by an attacker who never held the client_secret.
+        // Public clients hold no secret, so the client_id is sufficient for them. On failure, §5.2
+        // requires invalid_client. The secret may arrive in the body or via HTTP Basic (§2.3.1), both
+        // already normalised into body.client_secret by oauthToken().
+        const client = await this.clientService.findByClientIdOrAlias(body.client_id);
+        if (!client.isPublic) {
+            if (!body.client_secret || !this.clientService.validateClientSecret(client, body.client_secret)) {
+                logger.warn(`Auth code grant: client authentication failed for confidential client_id '${body.client_id}'`);
+                throw OAuthException.invalidClient("Client authentication failed");
+            }
+        }
+
         if (authCode.redirectUri) {
             if (!body.redirect_uri) {
                 throw OAuthException.invalidGrant(
