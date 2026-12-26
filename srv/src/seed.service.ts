@@ -233,6 +233,12 @@ export class SeedService {
                     redirectUris: ['http://localhost:3000/callback']
                 },
                 {name: "Group E2E Test Tenant", domain: "group-e2e-test.local", signUp: false},
+                {
+                    name: "Code Replay Test Tenant",
+                    domain: "code-replay-test.local",
+                    signUp: false,
+                    redirectUris: ['http://localhost:3000/app-owned-roles.html']
+                },
                 {name: "Verify Binding A Test Tenant", domain: "verify-binding-a-test.local", signUp: false},
                 {name: "Verify Binding B Test Tenant", domain: "verify-binding-b-test.local", signUp: false},
                 {
