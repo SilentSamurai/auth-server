@@ -63,6 +63,9 @@ If a previously consumed token (one that already has `used_at` set) is presented
 This containment strategy ensures that a stolen token can be used at most once before the theft is detected and the
 entire session is invalidated.
 
+The server also revokes the family that came from an authorization code when the same client presents that code a second
+time (RFC 6749 §4.1.2).
+
 ### Grace Window
 
 A configurable grace window (default: 0 seconds, max: 30 seconds) handles network retry scenarios. If a client's

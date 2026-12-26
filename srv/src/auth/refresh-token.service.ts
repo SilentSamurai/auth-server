@@ -28,6 +28,17 @@ export function hashToken(plaintext: string): string {
 }
 
 /**
+ * The refresh token family of an authorization code grant: the first 16 bytes of the code's SHA-256, written as a UUID.
+ *
+ * When a code is used a second time, the tokens of its first use must be found to revoke them (RFC 6749 §4.1.2). Deriving
+ * the family from the code gives both requests the same id, so nothing has to be stored with the code. Codes are random,
+ * so the id is unique and can't be guessed.
+ */
+export function familyIdOfCode(code: string): string {
+    return hashToken(code).slice(0, 32).replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5");
+}
+
+/**
  * Validate that the requested scope is a subset of the record's scope.
  * Scopes are space-delimited strings.
  * Returns the granted scope string if valid; throws OAuthException if not.
@@ -74,10 +85,12 @@ export class RefreshTokenService {
         subscriberTenantId?: string;
         scope: string;
         sid?: string;
+        /** Random if absent. */
+        familyId?: string;
     }): Promise<{ plaintext: string; record: RefreshToken }> {
         const plaintext = generateOpaqueToken();
         const tokenHash = hashToken(plaintext);
-        const familyId = crypto.randomUUID();
+        const familyId = params.familyId ?? crypto.randomUUID();
         const now = new Date();
         const absoluteExpiresAt = new Date(now.getTime() + this.getAbsoluteExpiryMs(params.scope));
         const expiresAt = clampExpiry(this.getSlidingExpiryMs(params.scope), absoluteExpiresAt);

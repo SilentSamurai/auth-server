@@ -87,6 +87,8 @@ export interface IssueTokenOptions {
     resource?: string;
     /** The OAuth client_id from the authorization request. Used as the ID token audience (aud) claim per OIDC Core §2. */
     oauthClientId?: string;
+    /** The family of the refresh token, if there is one. Random if absent. */
+    familyId?: string;
 }
 
 @Injectable()
@@ -180,6 +182,7 @@ export class TokenIssuanceService {
                 tenantId: tenant.id,
                 scope: ScopeNormalizer.format(scopes),
                 sid: sessionId,
+                familyId: options?.familyId,
             });
             refreshToken = plaintext;
         }
@@ -446,6 +449,7 @@ export class TokenIssuanceService {
                 subscriberTenantId: subscribingTenant.id,
                 scope: ScopeNormalizer.format(scopes),
                 sid: sessionId,
+                familyId: options?.familyId,
             });
             refreshToken = plaintext;
         }

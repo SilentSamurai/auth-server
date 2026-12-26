@@ -117,6 +117,11 @@ export class AuthCodeService {
         return this.redeemAuthCodePostgres(code);
     }
 
+    /** The code if it has been redeemed before, expired or not. Null if it is unknown or was never used. */
+    async findUsedCode(code: string): Promise<AuthCode | null> {
+        return this.authCodeRepository.findOne({where: {code, used: true}});
+    }
+
     async validateAuthCode(code: string, codeVerifier: string) {
         let session = await this.findByCode(code);
         let tenant = await this.authUserService.findTenantById(
@@ -134,11 +139,11 @@ export class AuthCodeService {
     }
 
     /**
-     * Delete expired and used authorization codes.
+     * Delete expired authorization codes. A used code stays until it has expired, so that a second use is noticed.
      */
     @Cron("0 1 * * * *") // Every hour, at the start of the 1st minute.
     async deleteExpiredAuthCodes() {
-        this.LOGGER.log("Delete expired and used auth codes");
+        this.LOGGER.log("Delete expired auth codes");
 
         const now = this.isSqlite()
             ? `datetime('now')`
@@ -147,11 +152,11 @@ export class AuthCodeService {
         const result = await this.authCodeRepository
             .createQueryBuilder()
             .delete()
-            .where(`expires_at < ${now} OR used = true`)
+            .where(`expires_at < ${now}`)
             .execute();
 
         if (result.affected > 0) {
-            this.LOGGER.log(`Deleted ${result.affected} expired/used auth codes`);
+            this.LOGGER.log(`Deleted ${result.affected} expired auth codes`);
         }
     }
 
