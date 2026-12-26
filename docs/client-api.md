@@ -199,6 +199,9 @@ Generates a new client secret. The caller must have permission to update clients
 admin or a super admin), otherwise the answer is `403`. The existing secret remains valid for a 24-hour overlap window
 to allow zero-downtime rotation, after which only the new secret is accepted. A public client becomes confidential.
 
+The tenant's default client can't have a secret, because the auth server's own pages sign in with it: the answer is `400`.
+Create another client for anything that needs one.
+
 **Path Parameters**
 
 | Parameter  | Description       |
