@@ -7,7 +7,7 @@ import * as superTest from 'supertest';
 import {generateAlias, TestFixture} from './api-client/client';
 import {ClientEntityClient} from './api-client/client-entity-client';
 import {TenantClient} from './api-client/tenant-client';
-import {AuthorizeParams, TokenFixture} from './token.fixture';
+import {AuthorizeParams, TokenFixture, pkceChallenge} from './token.fixture';
 
 /**
  * ENV=production must be enough to get the production safeguards, also if NODE_ENV says something else.
@@ -37,7 +37,7 @@ const COOKIE_SECRET = 'only-this-test-knows-it';
 
 const VERIFIER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq';
 const signInTo = (clientId: string, redirectUri: string): AuthorizeParams => ({
-    clientId, redirectUri, scope: 'openid profile email', state: 'state', codeChallenge: VERIFIER, codeChallengeMethod: 'plain',
+    clientId, redirectUri, scope: 'openid profile email', state: 'state', codeChallenge: pkceChallenge(VERIFIER), codeChallengeMethod: 'S256',
 });
 const ADMIN_UI = signInTo(SUPER_TENANT, 'http://localhost:4200/oauth/callback');
 

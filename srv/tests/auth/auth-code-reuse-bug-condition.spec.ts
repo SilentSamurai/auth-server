@@ -1,5 +1,5 @@
 import {SharedTestFixture} from "../shared-test.fixture";
-import {TokenFixture} from "../token.fixture";
+import {TokenFixture, pkceChallenge} from "../token.fixture";
 import {expect2xx} from "../api-client/client";
 
 /**
@@ -14,8 +14,8 @@ describe('Bug Condition: verify-auth-code accepts used/expired codes', () => {
     const redirectUri = "http://localhost:3000/callback";
     const email = "admin@auth-code-reuse-test.local";
     const password = "admin9000";
-    const challenge = "auth-code-reuse-test-challenge-ABCDEFGHIJKLMNO";
     const verifier = "auth-code-reuse-test-challenge-ABCDEFGHIJKLMNO";
+    const challenge = pkceChallenge(verifier);
 
     beforeAll(async () => {
         app = new SharedTestFixture();
@@ -33,7 +33,7 @@ describe('Bug Condition: verify-auth-code accepts used/expired codes', () => {
         // Step 1: Get a fresh code
         const code = await tokenFixture.fetchAuthCode(email, password, clientId, redirectUri, {
             codeChallenge: challenge,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         });
 
         // Step 2: Redeem the code via token exchange (marks used = true)
@@ -71,7 +71,7 @@ describe('Bug Condition: verify-auth-code accepts used/expired codes', () => {
         // Step 1: Get a fresh code
         const code = await tokenFixture.fetchAuthCode(email, password, clientId, redirectUri, {
             codeChallenge: challenge,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         });
 
         // Step 2: Force-expire the code via test-utils
@@ -101,7 +101,7 @@ describe('Bug Condition: verify-auth-code accepts used/expired codes', () => {
         // Step 1: Get a fresh code
         const code = await tokenFixture.fetchAuthCode(email, password, clientId, redirectUri, {
             codeChallenge: challenge,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         });
 
         // Step 2: Redeem the code (marks used = true)

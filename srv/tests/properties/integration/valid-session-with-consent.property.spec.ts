@@ -57,7 +57,7 @@ describe('Feature: session-consent-direct, Property 2: Valid sessions with conse
             scope: 'openid profile email',
             state: 'consent-setup',
             codeChallenge: CODE_CHALLENGE,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         });
 
         const scopeArb = fc.constantFrom(
@@ -77,7 +77,7 @@ describe('Feature: session-consent-direct, Property 2: Valid sessions with conse
                     scope: 'openid profile email',
                     state: 'test-state',
                     codeChallenge: CODE_CHALLENGE,
-                    codeChallengeMethod: 'plain',
+                    codeChallengeMethod: 'S256',
                 });
 
                 const res = await app.getHttpServer()
@@ -89,7 +89,7 @@ describe('Feature: session-consent-direct, Property 2: Valid sessions with conse
                         scope,
                         state,
                         code_challenge: CODE_CHALLENGE,
-                        code_challenge_method: 'plain',
+                        code_challenge_method: 'S256',
                         session_confirmed: 'true',
                     })
                     .set('Cookie', sidCookie)

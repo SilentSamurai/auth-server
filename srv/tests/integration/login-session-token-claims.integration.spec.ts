@@ -1,5 +1,5 @@
 import {SharedTestFixture} from '../shared-test.fixture';
-import {TokenFixture} from '../token.fixture';
+import {TokenFixture, pkceChallenge} from '../token.fixture';
 
 const UUID_V4_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -8,7 +8,7 @@ const EMAIL = 'admin@session-claims-test.local';
 const PASSWORD = 'admin9000';
 const REDIRECT_URI = 'http://localhost:3000/callback';
 const CODE_VERIFIER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq';
-const CODE_CHALLENGE = CODE_VERIFIER; // plain method
+const CODE_CHALLENGE = pkceChallenge(CODE_VERIFIER);
 
 /**
  * Integration tests for auth_time and sid claims in ID Tokens (Requirements 2, 3).
@@ -41,7 +41,7 @@ describe('Login Session Token Claims', () => {
             scope: 'openid profile email',
             state: 'consent-state',
             codeChallenge: CODE_CHALLENGE,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         });
     }
 
@@ -55,7 +55,7 @@ describe('Login Session Token Claims', () => {
                 scope: 'openid profile email',
                 state: 'test-state',
                 codeChallenge: CODE_CHALLENGE,
-                codeChallengeMethod: 'plain',
+                codeChallengeMethod: 'S256',
             },
             CODE_VERIFIER,
         );
@@ -188,7 +188,7 @@ describe('Login Session Token Claims', () => {
             scope: 'openid profile email',
             state: 'test-state',
             codeChallenge: CODE_CHALLENGE,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         };
 
         // Step 1: Login to create an initial session via fixture (handles CSRF)
@@ -207,7 +207,7 @@ describe('Login Session Token Claims', () => {
                 scope: 'openid profile email',
                 state: 'test-state',
                 code_challenge: CODE_CHALLENGE,
-                code_challenge_method: 'plain',
+                code_challenge_method: 'S256',
                 prompt: 'login',
             })
             .set('Cookie', sidCookie)
@@ -238,7 +238,7 @@ describe('Login Session Token Claims', () => {
                 scope: 'openid profile email',
                 state: 'test-state-2',
                 code_challenge: CODE_CHALLENGE,
-                code_challenge_method: 'plain',
+                code_challenge_method: 'S256',
                 session_confirmed: 'true',
             })
             .set('Cookie', freshSidCookie)
@@ -285,7 +285,7 @@ describe('Login Session Token Claims', () => {
             scope: 'openid profile email',
             state: 'test-state',
             codeChallenge: CODE_CHALLENGE,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         });
         expect(sidCookie).toBeDefined();
 
@@ -300,7 +300,7 @@ describe('Login Session Token Claims', () => {
                 scope: 'openid profile email',
                 state: 'test-state',
                 code_challenge: CODE_CHALLENGE,
-                code_challenge_method: 'plain',
+                code_challenge_method: 'S256',
                 max_age: 3600,
                 session_confirmed: 'true',
             })

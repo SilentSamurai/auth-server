@@ -7,7 +7,6 @@ import {TokenFixture} from '../../token.fixture';
 import {generateAlias} from '../../api-client/client';
 
 const CODE_CHALLENGE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq';
-const CODE_VERIFIER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq';
 const ADMIN_EMAIL = 'admin@auth.server.com';
 const ADMIN_PASSWORD = 'admin9000';
 
@@ -67,7 +66,7 @@ describe('Feature: session-confirmed-no-bypass-consent, Property 2b: session_con
                         scope: 'openid profile email',
                         state: 'test-state',
                         codeChallenge: CODE_CHALLENGE,
-                        codeChallengeMethod: 'plain',
+                        codeChallengeMethod: 'S256',
                     });
 
                     const res = await app.getHttpServer()
@@ -79,7 +78,7 @@ describe('Feature: session-confirmed-no-bypass-consent, Property 2b: session_con
                             scope,
                             state: 'no-bypass-test',
                             code_challenge: CODE_CHALLENGE,
-                            code_challenge_method: 'plain',
+                            code_challenge_method: 'S256',
                             session_confirmed: 'true',
                         })
                         .set('Cookie', sidCookie)

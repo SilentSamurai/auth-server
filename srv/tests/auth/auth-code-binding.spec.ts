@@ -1,5 +1,5 @@
 import {SharedTestFixture} from "../shared-test.fixture";
-import {TokenFixture} from "../token.fixture";
+import {TokenFixture, pkceChallenge} from "../token.fixture";
 import {expect2xx} from "../api-client/client";
 
 /**
@@ -34,14 +34,14 @@ describe('auth code parameter binding at creation', () => {
 
     // Requirement 1.1: client_id is stored and verified at token exchange
     it('should store client_id — exchange with matching client_id succeeds', async () => {
-        const challenge = 'binding-client-id-test-ABCDEFGHIJKLMNOPQRSTU';
+        const verifier = 'binding-client-id-test-ABCDEFGHIJKLMNOPQRSTU';
         const code = await tokenFixture.fetchAuthCodeWithConsentFlow(EMAIL, PASSWORD, {
             clientId: CLIENT_ID,
             redirectUri: REDIRECT_URI,
             scope: 'openid profile email',
             state: 'test-state',
-            codeChallenge: challenge,
-            codeChallengeMethod: 'plain',
+            codeChallenge: pkceChallenge(verifier),
+            codeChallengeMethod: 'S256',
         });
 
         const response = await app.getHttpServer()
@@ -49,7 +49,7 @@ describe('auth code parameter binding at creation', () => {
             .send({
                 grant_type: 'authorization_code',
                 code,
-                code_verifier: challenge,
+                code_verifier: verifier,
                 client_id: CLIENT_ID,
                 redirect_uri: REDIRECT_URI,
             })
@@ -61,14 +61,14 @@ describe('auth code parameter binding at creation', () => {
 
     // Requirement 1.1: client_id binding is enforced — mismatched client_id is rejected
     it('should reject token exchange when client_id does not match stored value', async () => {
-        const challenge = 'binding-client-mismatch-ABCDEFGHIJKLMNOPQRST';
+        const verifier = 'binding-client-mismatch-ABCDEFGHIJKLMNOPQRST';
         const code = await tokenFixture.fetchAuthCodeWithConsentFlow(EMAIL, PASSWORD, {
             clientId: CLIENT_ID,
             redirectUri: REDIRECT_URI,
             scope: 'openid profile email',
             state: 'test-state',
-            codeChallenge: challenge,
-            codeChallengeMethod: 'plain',
+            codeChallenge: pkceChallenge(verifier),
+            codeChallengeMethod: 'S256',
         });
 
         const response = await app.getHttpServer()
@@ -76,7 +76,7 @@ describe('auth code parameter binding at creation', () => {
             .send({
                 grant_type: 'authorization_code',
                 code,
-                code_verifier: challenge,
+                code_verifier: verifier,
                 client_id: 'wrong.client.com',
             })
             .set('Accept', 'application/json');
@@ -87,14 +87,14 @@ describe('auth code parameter binding at creation', () => {
 
     // Requirement 1.2: redirect_uri is stored — exchange with matching redirect_uri succeeds
     it('should store redirect_uri — exchange with matching redirect_uri succeeds', async () => {
-        const challenge = 'binding-redirect-uri-test-ABCDEFGHIJKLMNOPQR';
+        const verifier = 'binding-redirect-uri-test-ABCDEFGHIJKLMNOPQR';
         const code = await tokenFixture.fetchAuthCodeWithConsentFlow(EMAIL, PASSWORD, {
             clientId: CLIENT_ID,
             redirectUri: REDIRECT_URI,
             scope: 'openid profile email',
             state: 'test-state',
-            codeChallenge: challenge,
-            codeChallengeMethod: 'plain',
+            codeChallenge: pkceChallenge(verifier),
+            codeChallengeMethod: 'S256',
         });
 
         const response = await app.getHttpServer()
@@ -102,7 +102,7 @@ describe('auth code parameter binding at creation', () => {
             .send({
                 grant_type: 'authorization_code',
                 code,
-                code_verifier: challenge,
+                code_verifier: verifier,
                 client_id: CLIENT_ID,
                 redirect_uri: REDIRECT_URI,
             })
@@ -114,14 +114,14 @@ describe('auth code parameter binding at creation', () => {
 
     // Requirement 1.2: redirect_uri binding is enforced — mismatched redirect_uri is rejected
     it('should reject token exchange when redirect_uri does not match stored value', async () => {
-        const challenge = 'binding-redirect-mismatch-ABCDEFGHIJKLMNOPQR';
+        const verifier = 'binding-redirect-mismatch-ABCDEFGHIJKLMNOPQR';
         const code = await tokenFixture.fetchAuthCodeWithConsentFlow(EMAIL, PASSWORD, {
             clientId: CLIENT_ID,
             redirectUri: REDIRECT_URI,
             scope: 'openid profile email',
             state: 'test-state',
-            codeChallenge: challenge,
-            codeChallengeMethod: 'plain',
+            codeChallenge: pkceChallenge(verifier),
+            codeChallengeMethod: 'S256',
         });
 
         const response = await app.getHttpServer()
@@ -129,7 +129,7 @@ describe('auth code parameter binding at creation', () => {
             .send({
                 grant_type: 'authorization_code',
                 code,
-                code_verifier: challenge,
+                code_verifier: verifier,
                 client_id: CLIENT_ID,
                 redirect_uri: 'https://evil.example.com/steal',
             })
@@ -141,14 +141,14 @@ describe('auth code parameter binding at creation', () => {
 
     // Requirement 1.3: scope is stored — exchange succeeds when scope was provided at authorize
     it('should store scope — token exchange succeeds after authorize with scope', async () => {
-        const challenge = 'binding-scope-test-ABCDEFGHIJKLMNOPQRSTUVWX';
+        const verifier = 'binding-scope-test-ABCDEFGHIJKLMNOPQRSTUVWX';
         const code = await tokenFixture.fetchAuthCodeWithConsentFlow(EMAIL, PASSWORD, {
             clientId: CLIENT_ID,
             redirectUri: REDIRECT_URI,
             scope: 'openid profile',
             state: 'test-state',
-            codeChallenge: challenge,
-            codeChallengeMethod: 'plain',
+            codeChallenge: pkceChallenge(verifier),
+            codeChallengeMethod: 'S256',
         });
 
         const response = await app.getHttpServer()
@@ -156,7 +156,7 @@ describe('auth code parameter binding at creation', () => {
             .send({
                 grant_type: 'authorization_code',
                 code,
-                code_verifier: challenge,
+                code_verifier: verifier,
                 client_id: CLIENT_ID,
                 redirect_uri: REDIRECT_URI,
             })
@@ -168,14 +168,14 @@ describe('auth code parameter binding at creation', () => {
 
     // Requirement 1.4: code_challenge is stored — PKCE verification succeeds with matching verifier
     it('should store code_challenge — PKCE verification succeeds with matching verifier', async () => {
-        const challenge = 'binding-pkce-verify-ABCDEFGHIJKLMNOPQRSTUVW';
+        const verifier = 'binding-pkce-verify-ABCDEFGHIJKLMNOPQRSTUVW';
         const code = await tokenFixture.fetchAuthCodeWithConsentFlow(EMAIL, PASSWORD, {
             clientId: CLIENT_ID,
             redirectUri: REDIRECT_URI,
             scope: 'openid profile email',
             state: 'test-state',
-            codeChallenge: challenge,
-            codeChallengeMethod: 'plain',
+            codeChallenge: pkceChallenge(verifier),
+            codeChallengeMethod: 'S256',
         });
 
         const response = await app.getHttpServer()
@@ -183,7 +183,7 @@ describe('auth code parameter binding at creation', () => {
             .send({
                 grant_type: 'authorization_code',
                 code,
-                code_verifier: challenge, // matches code_challenge since method is "plain"
+                code_verifier: verifier,
                 client_id: CLIENT_ID,
                 redirect_uri: REDIRECT_URI,
             })
@@ -195,14 +195,14 @@ describe('auth code parameter binding at creation', () => {
 
     // Requirement 1.4: code_challenge binding is enforced — wrong verifier is rejected
     it('should reject token exchange when code_verifier does not match stored code_challenge', async () => {
-        const challenge = 'binding-pkce-mismatch-ABCDEFGHIJKLMNOPQRSTUV';
+        const verifier = 'binding-pkce-mismatch-ABCDEFGHIJKLMNOPQRSTUV';
         const code = await tokenFixture.fetchAuthCodeWithConsentFlow(EMAIL, PASSWORD, {
             clientId: CLIENT_ID,
             redirectUri: REDIRECT_URI,
             scope: 'openid profile email',
             state: 'test-state',
-            codeChallenge: challenge,
-            codeChallengeMethod: 'plain',
+            codeChallenge: pkceChallenge(verifier),
+            codeChallengeMethod: 'S256',
         });
 
         const response = await app.getHttpServer()

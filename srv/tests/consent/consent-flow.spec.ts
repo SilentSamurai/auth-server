@@ -23,13 +23,13 @@
  */
 import * as crypto from 'crypto';
 import {SharedTestFixture} from '../shared-test.fixture';
-import {TokenFixture} from '../token.fixture';
+import {TokenFixture, pkceChallenge} from '../token.fixture';
 import {ClientEntityClient} from '../api-client/client-entity-client';
 import {TenantClient} from '../api-client/tenant-client';
 import {generateAlias} from '../api-client/client';
 
-const CODE_CHALLENGE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq';
 const CODE_VERIFIER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq';
+const CODE_CHALLENGE = pkceChallenge(CODE_VERIFIER);
 const REDIRECT_URI = 'https://consent-flow-test.example.com/callback';
 
 const ADMIN_EMAIL = 'admin@auth.server.com';
@@ -142,7 +142,7 @@ describe('Consent Flow Integration Tests', () => {
             scope: 'openid profile email',
             state: 'test-state',
             codeChallenge: CODE_CHALLENGE,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         });
     }
 
@@ -171,7 +171,7 @@ describe('Consent Flow Integration Tests', () => {
             scope,
             state: opts.state ?? 'consent-flow-test',
             code_challenge: CODE_CHALLENGE,
-            code_challenge_method: 'plain',
+            code_challenge_method: 'S256',
             session_confirmed: 'true',
         };
         if (opts.prompt) query.prompt = opts.prompt;
@@ -222,7 +222,7 @@ describe('Consent Flow Integration Tests', () => {
             redirect_uri: REDIRECT_URI,
             response_type: 'code',
             code_challenge: CODE_CHALLENGE,
-            code_challenge_method: 'plain',
+            code_challenge_method: 'S256',
             ...partial,
         };
     }
@@ -382,7 +382,7 @@ describe('Consent Flow Integration Tests', () => {
                         scope: 'openid profile',
                         state: 'consent-state',
                         codeChallenge: CODE_CHALLENGE,
-                        codeChallengeMethod: 'plain',
+                        codeChallengeMethod: 'S256',
                     },
                 );
 
@@ -653,7 +653,7 @@ describe('Consent Flow Integration Tests', () => {
                         scope: 'openid profile email',
                         state: 'consent-state',
                         codeChallenge: CODE_CHALLENGE,
-                        codeChallengeMethod: 'plain',
+                        codeChallengeMethod: 'S256',
                     },
                 );
 

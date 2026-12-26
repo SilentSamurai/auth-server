@@ -67,7 +67,7 @@ describe('OAuth login, verify, and exchange endpoint error response format (RFC 
                 scope: 'openid profile email',
                 state: 'test-state',
                 codeChallenge: 'test-challenge',
-                codeChallengeMethod: 'plain',
+                codeChallengeMethod: 'S256',
             });
 
             const req = app.getHttpServer()
@@ -103,7 +103,7 @@ describe('OAuth login, verify, and exchange endpoint error response format (RFC 
                 scope: 'openid profile email',
                 state: 'test-state',
                 codeChallenge: 'test-challenge',
-                codeChallengeMethod: 'plain',
+                codeChallengeMethod: 'S256',
             });
 
             const req = app.getHttpServer()

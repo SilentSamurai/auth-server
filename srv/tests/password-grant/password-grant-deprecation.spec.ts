@@ -23,7 +23,6 @@ import {HelperFixture} from '../helper.fixture';
 import {generateAlias} from '../api-client/client';
 
 const CODE_CHALLENGE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq';
-const CODE_VERIFIER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq';
 const REDIRECT_URI = 'https://password-grant-test.example.com/callback';
 
 describe('Password Grant Deprecation Integration Tests', () => {
@@ -140,7 +139,7 @@ describe('Password Grant Deprecation Integration Tests', () => {
             scope: options.scope ?? 'openid profile email',
             state: 'pg-test',
             codeChallenge: CODE_CHALLENGE,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         };
 
         // Step 1: POST /login establishes a session cookie.
@@ -160,7 +159,7 @@ describe('Password Grant Deprecation Integration Tests', () => {
                 scope: options.scope ?? 'openid profile email',
                 state: 'pg-test',
                 code_challenge: CODE_CHALLENGE,
-                code_challenge_method: 'plain',
+                code_challenge_method: 'S256',
                 session_confirmed: 'true',
             })
             .set('Cookie', sidCookie)
@@ -195,7 +194,7 @@ describe('Password Grant Deprecation Integration Tests', () => {
                 scope,
                 state: 'consent-state',
                 codeChallenge: CODE_CHALLENGE,
-                codeChallengeMethod: 'plain',
+                codeChallengeMethod: 'S256',
             },
         );
     }
@@ -576,7 +575,7 @@ describe('Password Grant Deprecation Integration Tests', () => {
                     scope: 'openid profile email',
                     state: 'consent-state',
                     codeChallenge: CODE_CHALLENGE,
-                    codeChallengeMethod: 'plain',
+                    codeChallengeMethod: 'S256',
                 },
             );
 

@@ -617,7 +617,7 @@ describe('Feature: oidc-prompt-max-age, Property 3: Force login invalidates all 
  */
 describe('Feature: oidc-prompt-max-age, Property 8: auth_time claim inclusion when required', () => {
     const {SharedTestFixture} = require('../../shared-test.fixture');
-    const {TokenFixture} = require('../../token.fixture');
+    const {TokenFixture, pkceChallenge} = require('../../token.fixture');
 
     let app: typeof SharedTestFixture.prototype;
     let tokenFixture: typeof TokenFixture.prototype;
@@ -626,8 +626,8 @@ describe('Feature: oidc-prompt-max-age, Property 8: auth_time claim inclusion wh
     const ADMIN_PASSWORD = 'admin9000';
     const CLIENT_ID = 'prompt-prop-test.local';
     const REDIRECT_URI = 'http://localhost:4200/oauth/callback';
-    const CODE_CHALLENGE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq';
     const CODE_VERIFIER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq';
+    const CODE_CHALLENGE = pkceChallenge(CODE_VERIFIER);
 
     beforeAll(async () => {
         app = new SharedTestFixture();
@@ -642,7 +642,7 @@ describe('Feature: oidc-prompt-max-age, Property 8: auth_time claim inclusion wh
             scope: 'openid profile email',
             state: 'consent-setup',
             codeChallenge: CODE_CHALLENGE,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         });
     });
 
@@ -672,7 +672,7 @@ describe('Feature: oidc-prompt-max-age, Property 8: auth_time claim inclusion wh
             scope: 'openid profile email',
             state: 'test-state',
             codeChallenge: CODE_CHALLENGE,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         });
 
         const authorizeQuery: Record<string, string> = {
@@ -682,7 +682,7 @@ describe('Feature: oidc-prompt-max-age, Property 8: auth_time claim inclusion wh
             scope: 'openid profile email',
             state: 'auth-time-test',
             code_challenge: CODE_CHALLENGE,
-            code_challenge_method: 'plain',
+            code_challenge_method: 'S256',
             session_confirmed: 'true',
         };
         if (options.max_age !== undefined) authorizeQuery.max_age = String(options.max_age);
@@ -701,7 +701,7 @@ describe('Feature: oidc-prompt-max-age, Property 8: auth_time claim inclusion wh
                 scope: 'openid profile email',
                 state: 'test-state',
                 codeChallenge: CODE_CHALLENGE,
-                codeChallengeMethod: 'plain',
+                codeChallengeMethod: 'S256',
             });
             // Server sees prompt=login and always bounces to /authorize UI; strip prompt on retry.
             const retry = await app.getHttpServer()
@@ -751,7 +751,7 @@ describe('Feature: oidc-prompt-max-age, Property 8: auth_time claim inclusion wh
                 scope: 'openid profile email',
                 state: 'test-state',
                 codeChallenge: CODE_CHALLENGE,
-                codeChallengeMethod: 'plain',
+                codeChallengeMethod: 'S256',
             });
             // max_age=0: the server notes in a cookie that this request needs a login
             const noted = ([] as string[]).concat(authorizeRes.headers['set-cookie'] ?? [])

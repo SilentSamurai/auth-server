@@ -1,5 +1,5 @@
 import {SharedTestFixture} from '../shared-test.fixture';
-import {TokenFixture} from '../token.fixture';
+import {TokenFixture, pkceChallenge} from '../token.fixture';
 import {expect2xx, generateAlias} from '../api-client/client';
 import {ClientEntityClient} from '../api-client/client-entity-client';
 import {TenantClient} from '../api-client/tenant-client';
@@ -265,7 +265,7 @@ describe('Loopback redirect URIs of native apps', () => {
     it('binds the code to the port of the request', async () => {
         const redirectUri = 'http://127.0.0.1:51004/callback';
         const params = {
-            clientId, redirectUri, scope: 'openid', state: 'loopback-test', codeChallenge: verifier, codeChallengeMethod: 'plain',
+            clientId, redirectUri, scope: 'openid', state: 'loopback-test', codeChallenge: pkceChallenge(verifier), codeChallengeMethod: 'S256',
         };
         const exchange = async (redirect_uri: string) => app.getHttpServer().post('/api/oauth/token').send({
             grant_type: 'authorization_code',
@@ -301,8 +301,8 @@ describe('Authorize endpoint redirect URI validation', () => {
     const REDIRECT_URI = 'https://login-redir-test.example.com/callback';
     const email = 'admin@auth.server.com';
     const password = 'admin9000';
-    const challenge = 'login-redir-uri-val-ABCDEFGHIJKLMNOPQRSTUVWX';
-    const verifier = challenge;
+    const verifier = 'login-redir-uri-val-ABCDEFGHIJKLMNOPQRSTUVWX';
+    const challenge = pkceChallenge(verifier);
 
     beforeAll(async () => {
         app = new SharedTestFixture();
@@ -333,7 +333,7 @@ describe('Authorize endpoint redirect URI validation', () => {
             scope: 'openid profile email',
             state: 'consent-state',
             codeChallenge: challenge,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         });
     });
 
@@ -352,7 +352,7 @@ describe('Authorize endpoint redirect URI validation', () => {
             scope: 'openid profile email',
             state: 'test-state',
             codeChallenge: challenge,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         });
 
         expect(code).toBeDefined();
@@ -382,7 +382,7 @@ describe('Authorize endpoint redirect URI validation', () => {
             scope: 'openid profile email',
             state: 'test-state',
             codeChallenge: challenge,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         });
         const res = await app.getHttpServer()
             .get('/api/oauth/authorize')
@@ -393,7 +393,7 @@ describe('Authorize endpoint redirect URI validation', () => {
                 scope: 'openid profile email',
                 state: 'test-state',
                 code_challenge: challenge,
-                code_challenge_method: 'plain',
+                code_challenge_method: 'S256',
                 session_confirmed: 'true',
             })
             .set('Cookie', sidCookie)
@@ -415,7 +415,7 @@ describe('Authorize endpoint redirect URI validation', () => {
             scope: 'openid profile email',
             state: 'test-state',
             codeChallenge: challenge,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         });
         // authorizeForCode always passes redirect_uri; use the registered one
 
@@ -457,8 +457,8 @@ describe('Token exchange redirect URI binding', () => {
     const REDIRECT_URI = 'https://token-xchg-redir-test.example.com/callback';
     const email = 'admin@auth.server.com';
     const password = 'admin9000';
-    const challenge = 'token-xchg-redir-val-ABCDEFGHIJKLMNOPQRSTUVWX';
-    const verifier = challenge;
+    const verifier = 'token-xchg-redir-val-ABCDEFGHIJKLMNOPQRSTUVWX';
+    const challenge = pkceChallenge(verifier);
 
     beforeAll(async () => {
         app = new SharedTestFixture();
@@ -489,7 +489,7 @@ describe('Token exchange redirect URI binding', () => {
             scope: 'openid profile email',
             state: 'consent-state',
             codeChallenge: challenge,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         });
     });
 
@@ -507,7 +507,7 @@ describe('Token exchange redirect URI binding', () => {
             scope: 'openid profile email',
             state: 'test-state',
             codeChallenge: challenge,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         });
     }
 
@@ -582,8 +582,8 @@ describe('Error response format compliance', () => {
     const REGISTERED_URI = 'https://errfmt-registered.example.com/callback';
     const email = 'admin@auth.server.com';
     const password = 'admin9000';
-    const challenge = 'errfmt-redir-val-ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-    const verifier = challenge;
+    const verifier = 'errfmt-redir-val-ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    const challenge = pkceChallenge(verifier);
 
     beforeAll(async () => {
         app = new SharedTestFixture();
@@ -614,7 +614,7 @@ describe('Error response format compliance', () => {
             scope: 'openid profile email',
             state: 'consent-state',
             codeChallenge: challenge,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         });
     });
 
@@ -656,7 +656,7 @@ describe('Error response format compliance', () => {
             scope: 'openid profile email',
             state: 'test-state',
             codeChallenge: challenge,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         });
 
         const mismatchUri = 'https://unique-leak-test-token-67890.example.com/callback';
@@ -688,7 +688,7 @@ describe('Error response format compliance', () => {
             scope: 'openid profile email',
             state: 'test-state',
             codeChallenge: challenge,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         });
 
         const res = await app.getHttpServer()
@@ -737,7 +737,7 @@ describe('Error response format compliance', () => {
             scope: 'openid profile email',
             state: 'test-state',
             codeChallenge: challenge,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         });
 
         const leakProbe = 'https://unique-leak-test-token-probe-88888.example.com/callback';

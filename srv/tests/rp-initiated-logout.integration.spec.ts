@@ -1,5 +1,5 @@
 import {SharedTestFixture} from "./shared-test.fixture";
-import {TokenFixture} from "./token.fixture";
+import {TokenFixture, pkceChallenge} from "./token.fixture";
 import {expect2xx, generateAlias} from "./api-client/client";
 import {ClientEntityClient} from "./api-client/client-entity-client";
 import {TenantClient} from "./api-client/tenant-client";
@@ -37,8 +37,8 @@ describe('RP-Initiated Logout', () => {
                 redirectUri: REDIRECT_URI,
                 scope: 'openid profile email',
                 state: 'logout-test-state',
-                codeChallenge: CODE_VERIFIER,
-                codeChallengeMethod: 'plain',
+                codeChallenge: pkceChallenge(CODE_VERIFIER),
+                codeChallengeMethod: 'S256',
             },
         );
 
@@ -111,8 +111,8 @@ describe('RP-Initiated Logout', () => {
             redirectUri: REDIRECT_URI,
             scope: 'openid profile email',
             state: 'consent-state',
-            codeChallenge: CODE_VERIFIER,
-            codeChallengeMethod: 'plain',
+            codeChallenge: pkceChallenge(CODE_VERIFIER),
+            codeChallengeMethod: 'S256',
         });
     });
 
@@ -191,8 +191,8 @@ describe('RP-Initiated Logout', () => {
             redirectUri: 'https://other.example.com/callback',
             scope: 'openid profile email',
             state: 'consent-state',
-            codeChallenge: CODE_VERIFIER,
-            codeChallengeMethod: 'plain',
+            codeChallenge: pkceChallenge(CODE_VERIFIER),
+            codeChallengeMethod: 'S256',
         });
 
         // Get id_token for the other client
@@ -202,8 +202,8 @@ describe('RP-Initiated Logout', () => {
                 redirectUri: 'https://other.example.com/callback',
                 scope: 'openid profile email',
                 state: 'logout-test-state',
-                codeChallenge: CODE_VERIFIER,
-                codeChallengeMethod: 'plain',
+                codeChallenge: pkceChallenge(CODE_VERIFIER),
+                codeChallengeMethod: 'S256',
             },
         );
 

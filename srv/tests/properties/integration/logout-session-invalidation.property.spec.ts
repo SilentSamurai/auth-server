@@ -62,7 +62,7 @@ describe('Feature: logout-session-invalidation, Property 6: Logout invalidates s
             scope: 'openid profile email',
             state: 'test-state',
             codeChallenge: CODE_CHALLENGE,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         });
         const sid = extractSidValue(sidCookie);
         expect(sid).toBeTruthy();
@@ -89,7 +89,7 @@ describe('Feature: logout-session-invalidation, Property 6: Logout invalidates s
                 scope: 'openid',
                 state: 'logout-test',
                 code_challenge: CODE_CHALLENGE,
-                code_challenge_method: 'plain',
+                code_challenge_method: 'S256',
             })
             .set('Cookie', sidCookie)
             .redirects(0);
@@ -105,7 +105,7 @@ describe('Feature: logout-session-invalidation, Property 6: Logout invalidates s
             scope: 'openid profile email',
             state: 'test-state',
             codeChallenge: CODE_CHALLENGE,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         });
         const sid = extractSidValue(sidCookie);
 

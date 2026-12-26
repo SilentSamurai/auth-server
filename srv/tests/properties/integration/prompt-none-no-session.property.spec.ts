@@ -61,7 +61,7 @@ describe('Feature: prompt-none-no-session, Property 7: prompt=none with no sessi
                         scope,
                         state,
                         code_challenge: CODE_CHALLENGE,
-                        code_challenge_method: 'plain',
+                        code_challenge_method: 'S256',
                         prompt: 'none',
                     })
                     .redirects(0);
@@ -84,7 +84,7 @@ describe('Feature: prompt-none-no-session, Property 7: prompt=none with no sessi
             scope: 'openid profile email',
             state: 'consent-setup',
             codeChallenge: CODE_CHALLENGE,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         });
 
         const sidCookie = await tokenFixture.fetchSidCookieFlow(ADMIN_EMAIL, ADMIN_PASSWORD, {
@@ -93,7 +93,7 @@ describe('Feature: prompt-none-no-session, Property 7: prompt=none with no sessi
             scope: 'openid profile email',
             state: 'test-state',
             codeChallenge: CODE_CHALLENGE,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         });
 
         const res = await app.getHttpServer()
@@ -105,7 +105,7 @@ describe('Feature: prompt-none-no-session, Property 7: prompt=none with no sessi
                 scope: 'openid',
                 state: 'prompt-none-with-session',
                 code_challenge: CODE_CHALLENGE,
-                code_challenge_method: 'plain',
+                code_challenge_method: 'S256',
                 prompt: 'none',
                 session_confirmed: 'true',
             })
@@ -135,7 +135,7 @@ describe('Feature: prompt-none-no-session, Property 7: prompt=none with no sessi
                 scope: 'openid profile email',
                 state: 'test-state',
                 codeChallenge: CODE_CHALLENGE,
-                codeChallengeMethod: 'plain',
+                codeChallengeMethod: 'S256',
             });
 
             const res = await app.getHttpServer()
@@ -147,7 +147,7 @@ describe('Feature: prompt-none-no-session, Property 7: prompt=none with no sessi
                     scope: 'openid',
                     state: 'prompt-none-no-consent',
                     code_challenge: CODE_CHALLENGE,
-                    code_challenge_method: 'plain',
+                    code_challenge_method: 'S256',
                     prompt: 'none',
                 })
                 .set('Cookie', sidCookie)

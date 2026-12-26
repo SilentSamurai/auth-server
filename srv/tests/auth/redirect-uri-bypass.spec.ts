@@ -62,7 +62,7 @@ describe('Issue #93: domain-based client_id must not bypass redirect URI validat
             scope: 'openid profile email',
             state: 'test-state',
             codeChallenge: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq',
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         });
 
         // Now try to authorize with an unregistered redirect_uri
@@ -75,7 +75,7 @@ describe('Issue #93: domain-based client_id must not bypass redirect URI validat
                 scope: 'openid profile email',
                 state: 'test-state',
                 code_challenge: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq',
-                code_challenge_method: 'plain',
+                code_challenge_method: 'S256',
                 session_confirmed: 'true',
             })
             .set('Cookie', sidCookie)
@@ -93,7 +93,7 @@ describe('Issue #93: domain-based client_id must not bypass redirect URI validat
             scope: 'openid profile email',
             state: 'test-state',
             codeChallenge: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq',
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         });
 
         const response = await app.getHttpServer()
@@ -105,7 +105,7 @@ describe('Issue #93: domain-based client_id must not bypass redirect URI validat
                 scope: 'openid profile email',
                 state: 'test-state',
                 code_challenge: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq',
-                code_challenge_method: 'plain',
+                code_challenge_method: 'S256',
                 session_confirmed: 'true',
             })
             .set('Cookie', sidCookie)

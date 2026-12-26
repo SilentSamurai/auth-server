@@ -6,7 +6,7 @@ import {AdminTenantClient} from '../../api-client/admin-tenant-client';
 import {ClientEntityClient} from '../../api-client/client-entity-client';
 import {TenantClient} from '../../api-client/tenant-client';
 import {SharedTestFixture} from '../../shared-test.fixture';
-import {TokenFixture} from '../../token.fixture';
+import {TokenFixture, pkceChallenge} from '../../token.fixture';
 import {generateAlias} from '../../api-client/client';
 
 /**
@@ -451,7 +451,7 @@ describe('Feature: redirect-uri-validation, Property 3: Auth code stores redirec
     const email = 'admin@auth.server.com';
     const password = 'admin9000';
     const verifier = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq';
-    const challenge = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq';
+    const challenge = pkceChallenge(verifier);
 
     beforeAll(async () => {
         app = new SharedTestFixture();
@@ -478,7 +478,7 @@ describe('Feature: redirect-uri-validation, Property 3: Auth code stores redirec
             scope: 'openid profile email',
             state: 'consent-state',
             codeChallenge: challenge,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         });
 
         // Resolve user id for direct auth-code seeding (null-redirect-uri case).
@@ -497,7 +497,7 @@ describe('Feature: redirect-uri-validation, Property 3: Auth code stores redirec
     async function loginForCodeWithRegisteredUri(): Promise<string> {
         return tokenFixture.fetchAuthCode(email, password, testClientId, REGISTERED_URI, {
             codeChallenge: challenge,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         });
     }
 
@@ -510,7 +510,7 @@ describe('Feature: redirect-uri-validation, Property 3: Auth code stores redirec
                 tenantId,
                 clientId: testClientId,
                 codeChallenge: challenge,
-                method: 'plain',
+                method: 'S256',
                 redirectUri: null,
                 scope: 'openid profile email',
             })
@@ -645,8 +645,8 @@ describe('Feature: redirect-uri-validation, Property 4: Token exchange binding a
             redirectUri: REGISTERED_URI,
             scope: 'openid profile email',
             state: 'consent-state',
-            codeChallenge: verifier,
-            codeChallengeMethod: 'plain',
+            codeChallenge: pkceChallenge(verifier),
+            codeChallengeMethod: 'S256',
         });
     });
 
@@ -659,8 +659,8 @@ describe('Feature: redirect-uri-validation, Property 4: Token exchange binding a
     /** Obtain a fresh auth code via login → authorize (cookie flow), bound to REGISTERED_URI. */
     async function loginForCode(): Promise<string> {
         return tokenFixture.fetchAuthCode(email, password, testClientId, REGISTERED_URI, {
-            codeChallenge: verifier,
-            codeChallengeMethod: 'plain',
+            codeChallenge: pkceChallenge(verifier),
+            codeChallengeMethod: 'S256',
         });
     }
 
@@ -790,7 +790,7 @@ describe('Feature: redirect-uri-validation, Property 5: Null stored redirect_uri
                 tenantId,
                 clientId: testClientId,
                 codeChallenge: challenge,
-                method: 'plain',
+                method: 'plain', // a code issued before /authorize refused plain can still be redeemed
                 redirectUri: null,
                 scope: 'openid profile email',
             })
@@ -894,8 +894,8 @@ describe('Feature: redirect-uri-validation, Property 6: Error responses never le
             redirectUri: REGISTERED_URI,
             scope: 'openid profile email',
             state: 'consent-state',
-            codeChallenge: verifier,
-            codeChallengeMethod: 'plain',
+            codeChallenge: pkceChallenge(verifier),
+            codeChallengeMethod: 'S256',
         });
     });
 
@@ -1040,7 +1040,7 @@ describe('Feature: redirect-url-construction, Property 4: Redirect URL correctly
             scope: 'openid profile email',
             state: 'consent-setup',
             codeChallenge: CODE_CHALLENGE,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         });
 
         const stateArb = fc.string({minLength: 1, maxLength: 30}).filter(s => !s.includes(' ') && !s.includes('+'));
@@ -1054,7 +1054,7 @@ describe('Feature: redirect-url-construction, Property 4: Redirect URL correctly
                     scope: 'openid profile email',
                     state: 'test-state',
                     codeChallenge: CODE_CHALLENGE,
-                    codeChallengeMethod: 'plain',
+                    codeChallengeMethod: 'S256',
                 });
 
                 const res = await app.getHttpServer()
@@ -1066,7 +1066,7 @@ describe('Feature: redirect-url-construction, Property 4: Redirect URL correctly
                         scope,
                         state,
                         code_challenge: CODE_CHALLENGE,
-                        code_challenge_method: 'plain',
+                        code_challenge_method: 'S256',
                         session_confirmed: 'true',
                     })
                     .set('Cookie', sidCookie)
@@ -1096,7 +1096,7 @@ describe('Feature: redirect-url-construction, Property 4: Redirect URL correctly
             scope: 'openid profile email',
             state: 'test-state',
             codeChallenge: CODE_CHALLENGE,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         });
 
         const res = await app.getHttpServer()
@@ -1108,7 +1108,7 @@ describe('Feature: redirect-url-construction, Property 4: Redirect URL correctly
                 scope: 'openid',
                 state: 'no-leak-test',
                 code_challenge: CODE_CHALLENGE,
-                code_challenge_method: 'plain',
+                code_challenge_method: 'S256',
                 session_confirmed: 'true',
             })
             .set('Cookie', sidCookie)

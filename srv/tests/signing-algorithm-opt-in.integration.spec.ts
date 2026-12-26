@@ -1,6 +1,6 @@
 import {createPublicKey, verify as verifySignature} from "crypto";
 import {SharedTestFixture} from "./shared-test.fixture";
-import {TokenFixture} from "./token.fixture";
+import {TokenFixture, pkceChallenge} from "./token.fixture";
 import {expect2xx, generateAlias} from "./api-client/client";
 import {ClientEntityClient} from "./api-client/client-entity-client";
 import {TenantClient} from "./api-client/tenant-client";
@@ -332,8 +332,8 @@ describe('Opt-in ES256 / Ed25519 / ML-DSA token signing', () => {
                 redirectUri: REDIRECT_URI,
                 scope: 'openid profile email',
                 state: 'sao-state',
-                codeChallenge: CODE_VERIFIER,
-                codeChallengeMethod: 'plain',
+                codeChallenge: pkceChallenge(CODE_VERIFIER),
+                codeChallengeMethod: 'S256',
             };
             await tokenFixture.preGrantConsentFlow(email, TEST_PASSWORD, authorizeParams);
             const code = await tokenFixture.fetchAuthCodeWithConsentFlow(email, TEST_PASSWORD, authorizeParams);

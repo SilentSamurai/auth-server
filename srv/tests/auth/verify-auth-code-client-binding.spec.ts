@@ -1,5 +1,5 @@
 import {SharedTestFixture} from "../shared-test.fixture";
-import {AuthorizeParams, TokenFixture} from "../token.fixture";
+import {AuthorizeParams, TokenFixture, pkceChallenge} from "../token.fixture";
 import {ClientEntityClient} from "../api-client/client-entity-client";
 import {generateAlias} from "../api-client/client";
 
@@ -33,8 +33,8 @@ describe('verify-auth-code client binding', () => {
         redirectUri,
         scope: 'openid profile email',
         state: 'vac-binding',
-        codeChallenge: verifier,
-        codeChallengeMethod: 'plain',
+        codeChallenge: pkceChallenge(verifier),
+        codeChallengeMethod: 'S256',
     };
 
     beforeAll(async () => {

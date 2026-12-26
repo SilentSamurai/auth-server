@@ -1,5 +1,5 @@
 import {SharedTestFixture} from "../shared-test.fixture";
-import {AuthorizeParams, TokenFixture} from "../token.fixture";
+import {AuthorizeParams, TokenFixture, pkceChallenge} from "../token.fixture";
 
 describe('e2e positive auth code flow', () => {
     let app: SharedTestFixture;
@@ -15,8 +15,8 @@ describe('e2e positive auth code flow', () => {
         redirectUri,
         scope: 'openid profile email',
         state: 'test-state',
-        codeChallenge: verifier,
-        codeChallengeMethod: 'plain',
+        codeChallenge: pkceChallenge(verifier),
+        codeChallengeMethod: 'S256',
     };
 
     beforeAll(async () => {

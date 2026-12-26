@@ -10,7 +10,7 @@
  * Uses SharedTestFixture to hit the running NestJS app with real database operations.
  */
 import {SharedTestFixture} from '../shared-test.fixture';
-import {TokenFixture} from '../token.fixture';
+import {TokenFixture, pkceChallenge} from '../token.fixture';
 
 describe('AuthCodeService', () => {
     let app: SharedTestFixture;
@@ -38,8 +38,8 @@ describe('AuthCodeService', () => {
                 redirectUri: REDIRECT_URI,
                 scope: 'openid profile email',
                 state: 'test-state',
-                codeChallenge: CODE_VERIFIER,
-                codeChallengeMethod: 'plain',
+                codeChallenge: pkceChallenge(CODE_VERIFIER),
+                codeChallengeMethod: 'S256',
             });
 
             expect(typeof code).toBe('string');
@@ -54,8 +54,8 @@ describe('AuthCodeService', () => {
                 redirectUri: REDIRECT_URI,
                 scope: 'openid profile email',
                 state: 'test-state',
-                codeChallenge: CODE_VERIFIER,
-                codeChallengeMethod: 'plain',
+                codeChallenge: pkceChallenge(CODE_VERIFIER),
+                codeChallengeMethod: 'S256',
             });
 
             const tokenResponse = await app.getHttpServer()
@@ -79,8 +79,8 @@ describe('AuthCodeService', () => {
                 redirectUri: REDIRECT_URI,
                 scope: 'openid profile email',
                 state: 'test-state',
-                codeChallenge: CODE_VERIFIER,
-                codeChallengeMethod: 'plain',
+                codeChallenge: pkceChallenge(CODE_VERIFIER),
+                codeChallengeMethod: 'S256',
             });
 
             const tokenResponse = await app.getHttpServer()
@@ -111,8 +111,8 @@ describe('AuthCodeService', () => {
                 redirectUri: REDIRECT_URI,
                 scope: 'openid profile email',
                 state: 'test-state',
-                codeChallenge: CODE_VERIFIER,
-                codeChallengeMethod: 'plain',
+                codeChallenge: pkceChallenge(CODE_VERIFIER),
+                codeChallengeMethod: 'S256',
             });
 
             expect(typeof code).toBe('string');
@@ -134,8 +134,8 @@ describe('AuthCodeService', () => {
                     redirectUri: PROMPT_REDIRECT_URI,
                     scope: 'openid profile email',
                     state: 'test-state',
-                    codeChallenge: CODE_VERIFIER,
-                    codeChallengeMethod: 'plain',
+                    codeChallenge: pkceChallenge(CODE_VERIFIER),
+                    codeChallengeMethod: 'S256',
                 },
             );
 
@@ -177,8 +177,8 @@ describe('AuthCodeService', () => {
                     redirectUri: REDIRECT_URI,
                     scope: 'openid profile email',
                     state: 'test-state',
-                    codeChallenge: CODE_VERIFIER,
-                    codeChallengeMethod: 'plain',
+                    codeChallenge: pkceChallenge(CODE_VERIFIER),
+                    codeChallengeMethod: 'S256',
                 },
                 CODE_VERIFIER,
             );

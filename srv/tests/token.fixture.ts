@@ -1,3 +1,4 @@
+import {createHash} from "crypto";
 import {expect2xx, generateAlias, TestFixture} from "./api-client/client";
 import {ClientEntityClient} from "./api-client/client-entity-client";
 
@@ -70,6 +71,14 @@ function extractCookie(headers: any, name: string): string {
 function combineCookies(...cookies: string[]): string {
     return cookies.filter(Boolean).join('; ');
 }
+
+/** The S256 code_challenge of a code_verifier (RFC 7636 §4.2). */
+export function pkceChallenge(verifier: string): string {
+    return createHash('sha256').update(verifier).digest('base64url');
+}
+
+/** Sent when a test gives no code_challenge. Its verifier is the string below. */
+const DEFAULT_CHALLENGE = pkceChallenge('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq');
 
 // ---------------------------------------------------------------------------
 // TokenFixture — Composable OAuth flow builder
@@ -649,8 +658,8 @@ export class TokenFixture {
                 redirectUri,
                 scope: scopeOrOpts.scope ?? 'openid profile email',
                 state: scopeOrOpts.state ?? 'test-state',
-                codeChallenge: scopeOrOpts.codeChallenge ?? 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq',
-                codeChallengeMethod: scopeOrOpts.codeChallengeMethod ?? 'plain',
+                codeChallenge: scopeOrOpts.codeChallenge ?? DEFAULT_CHALLENGE,
+                codeChallengeMethod: scopeOrOpts.codeChallengeMethod ?? 'S256',
                 prompt: scopeOrOpts.prompt,
                 subscriberTenantHint: scopeOrOpts.subscriberTenantHint,
                 resource: scopeOrOpts.resource,
@@ -663,8 +672,8 @@ export class TokenFixture {
                 redirectUri,
                 scope: (scopeOrOpts as string) ?? 'openid profile email',
                 state: state ?? 'test-state',
-                codeChallenge: codeChallenge ?? 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq',
-                codeChallengeMethod: codeChallengeMethod ?? 'plain',
+                codeChallenge: codeChallenge ?? DEFAULT_CHALLENGE,
+                codeChallengeMethod: codeChallengeMethod ?? 'S256',
                 prompt,
                 subscriberTenantHint,
                 resource,
@@ -693,8 +702,8 @@ export class TokenFixture {
             redirectUri,
             scope: 'openid profile email',
             state: 'test-state',
-            codeChallenge: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq',
-            codeChallengeMethod: 'plain',
+            codeChallenge: DEFAULT_CHALLENGE,
+            codeChallengeMethod: 'S256',
         });
     }
 
@@ -719,8 +728,8 @@ export class TokenFixture {
             redirectUri,
             scope: opts?.scope ?? 'openid profile email',
             state: 'test-state',
-            codeChallenge: opts?.codeChallenge ?? 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq',
-            codeChallengeMethod: opts?.codeChallengeMethod ?? 'plain',
+            codeChallenge: opts?.codeChallenge ?? DEFAULT_CHALLENGE,
+            codeChallengeMethod: opts?.codeChallengeMethod ?? 'S256',
             nonce: opts?.nonce,
         });
     }
@@ -741,8 +750,8 @@ export class TokenFixture {
             redirectUri,
             scope: scope ?? 'openid profile email',
             state: 'consent-state',
-            codeChallenge: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq',
-            codeChallengeMethod: 'plain',
+            codeChallenge: DEFAULT_CHALLENGE,
+            codeChallengeMethod: 'S256',
         });
     }
 }

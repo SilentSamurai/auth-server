@@ -225,7 +225,7 @@ describe('links in emails', () => {
                 scope: 'openid profile email',
                 state: randomUUID(),
                 codeChallenge: 'mail-links-challenge-mail-links-challenge-0',
-                codeChallengeMethod: 'plain',
+                codeChallengeMethod: 'S256',
             });
             return app.getHttpServer()
                 .post('/api/oauth/login')

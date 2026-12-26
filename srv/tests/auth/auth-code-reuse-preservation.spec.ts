@@ -1,5 +1,5 @@
 import {SharedTestFixture} from "../shared-test.fixture";
-import {TokenFixture} from "../token.fixture";
+import {TokenFixture, pkceChallenge} from "../token.fixture";
 import {expect2xx} from "../api-client/client";
 
 /**
@@ -16,8 +16,8 @@ describe('Preservation: valid codes continue to pass verification', () => {
     const redirectUri = "http://localhost:3000/callback";
     const email = "admin@auth-code-reuse-test.local";
     const password = "admin9000";
-    const challenge = "auth-code-reuse-preservation-challenge-ABCDE";
     const verifier = "auth-code-reuse-preservation-challenge-ABCDE";
+    const challenge = pkceChallenge(verifier);
 
     beforeAll(async () => {
         app = new SharedTestFixture();
@@ -39,7 +39,7 @@ describe('Preservation: valid codes continue to pass verification', () => {
             scope: 'openid profile email',
             state: 'test-state',
             codeChallenge: challenge,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         });
 
         expect(typeof code).toEqual('string');
@@ -57,7 +57,7 @@ describe('Preservation: valid codes continue to pass verification', () => {
             scope: 'openid profile email',
             state: 'test-state',
             codeChallenge: challenge,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         });
         const code2 = await tokenFixture.fetchAuthCodeWithConsentFlow(email, password, {
             clientId,
@@ -65,7 +65,7 @@ describe('Preservation: valid codes continue to pass verification', () => {
             scope: 'openid profile email',
             state: 'test-state',
             codeChallenge: challenge,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         });
 
         expect(code1).not.toEqual(code2);
@@ -82,7 +82,7 @@ describe('Preservation: valid codes continue to pass verification', () => {
             scope: 'openid profile email',
             state: 'test-state',
             codeChallenge: challenge,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         });
 
         const verifyResponse = await app.getHttpServer()
@@ -110,7 +110,7 @@ describe('Preservation: valid codes continue to pass verification', () => {
             scope: 'openid profile email',
             state: 'test-state',
             codeChallenge: challenge,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         });
 
         // First verification
@@ -150,7 +150,7 @@ describe('Preservation: valid codes continue to pass verification', () => {
             scope: 'openid profile email',
             state: 'test-state',
             codeChallenge: challenge,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         });
 
         const tokenResponse = await app.getHttpServer()
@@ -180,7 +180,7 @@ describe('Preservation: valid codes continue to pass verification', () => {
             scope: 'openid profile email',
             state: 'test-state',
             codeChallenge: challenge,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         });
 
         const tokenResponse = await app.getHttpServer()
@@ -216,7 +216,7 @@ describe('Preservation: valid codes continue to pass verification', () => {
             scope: 'openid profile email',
             state: 'test-state',
             codeChallenge: challenge,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         });
 
         // Step 1: Verify the code
@@ -260,7 +260,7 @@ describe('Preservation: valid codes continue to pass verification', () => {
             scope: 'openid profile email',
             state: 'test-state',
             codeChallenge: challenge,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         });
 
         // Use a different client_id that doesn't match the code's tenant

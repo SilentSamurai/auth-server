@@ -2,7 +2,7 @@ import * as fc from 'fast-check';
 import {ClientEntityClient} from '../../api-client/client-entity-client';
 import {TenantClient} from '../../api-client/tenant-client';
 import {SharedTestFixture} from '../../shared-test.fixture';
-import {TokenFixture} from '../../token.fixture';
+import {TokenFixture, pkceChallenge} from '../../token.fixture';
 import {generateAlias} from '../../api-client/client';
 
 /**
@@ -65,7 +65,7 @@ describe('Feature: resource-indicator-support, Property 4: Auth code resource ta
 
     const REDIRECT_URI = 'https://precedence-test.example.com/callback';
     const CODE_VERIFIER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq';
-    const CODE_CHALLENGE = CODE_VERIFIER; // plain method
+    const CODE_CHALLENGE = pkceChallenge(CODE_VERIFIER);
     const email = 'admin@auth.server.com';
     const password = 'admin9000';
 
@@ -94,7 +94,7 @@ describe('Feature: resource-indicator-support, Property 4: Auth code resource ta
             scope: 'openid profile email',
             state: 'resource-precedence',
             codeChallenge: CODE_CHALLENGE,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
             resource,
         };
         const csrfContext = await tokenFixture.initializeFlow(params);
@@ -124,7 +124,7 @@ describe('Feature: resource-indicator-support, Property 4: Auth code resource ta
                         scope: 'openid profile email',
                         state: 'consent-state',
                         codeChallenge: CODE_CHALLENGE,
-                        codeChallengeMethod: 'plain',
+                        codeChallengeMethod: 'S256',
                     });
 
                     // Authorize with authCodeResource
@@ -183,7 +183,7 @@ describe('Feature: resource-indicator-support, Property 4: Auth code resource ta
                 scope: 'openid profile email',
                 state: 'consent-state',
                 codeChallenge: CODE_CHALLENGE,
-                codeChallengeMethod: 'plain',
+                codeChallengeMethod: 'S256',
             });
 
             const code = await loginAndGetCodeWithResource(clientId, authCodeResource);
@@ -234,7 +234,7 @@ describe('Feature: resource-indicator-support, Property 4: Auth code resource ta
                 scope: 'openid profile email',
                 state: 'consent-state',
                 codeChallenge: CODE_CHALLENGE,
-                codeChallengeMethod: 'plain',
+                codeChallengeMethod: 'S256',
             });
 
             // Authorize WITHOUT a resource → stored resource on auth code is null
