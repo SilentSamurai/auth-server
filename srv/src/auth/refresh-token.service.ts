@@ -153,29 +153,33 @@ export class RefreshTokenService {
             throw OAuthException.invalidGrant("The refresh token is invalid or has expired");
         }
 
-        // Atomic consumption: UPDATE ... WHERE used_at IS NULL
         // If usedAt was already set before we tried, it's a replay — no need to hit the DB.
-        if (existing.usedAt !== null && existing.usedAt !== undefined) {
+        if (existing.usedAt) {
             return this.handleReplay(existing, params.plaintextToken);
         }
 
-        // Note: SQLite's QueryBuilder.update().execute() may return affected=0 even on success,
-        // so we re-fetch the record after the update to confirm it landed.
-        await this.repo
+        // One statement decides who uses the token: of several requests at the same moment only one changes the row.
+        // It also refuses a token whose family has been revoked since it was read above. A revoked token anywhere in the
+        // family is enough: a renewal that runs next to a sign-out can store its new token just after the family was
+        // revoked, and that one is not marked itself.
+        const {affected} = await this.repo
             .createQueryBuilder()
             .update(RefreshToken)
             .set({usedAt: now})
             .where("id = :id AND used_at IS NULL", {id: existing.id})
+            .andWhere(
+                "NOT EXISTS (SELECT 1 FROM refresh_tokens relative WHERE relative.family_id = :familyId AND relative.revoked = :revoked)",
+                {familyId: existing.familyId, revoked: true},
+            )
             .execute();
 
-        const afterUpdate = await this.repo.findOne({where: {id: existing.id}});
-        if (!afterUpdate || afterUpdate.usedAt === null || afterUpdate.usedAt === undefined) {
-            // Update did not land — another concurrent caller consumed it first
-            return this.handleReplay(existing, params.plaintextToken);
+        if (!affected) {
+            const current = await this.repo.findOne({where: {id: existing.id}});
+            if (current?.usedAt && !current.revoked) {
+                return this.handleReplay(current, params.plaintextToken);
+            }
+            throw OAuthException.invalidGrant("The refresh token is invalid or has expired");
         }
-
-        // Refresh the record to get the updated usedAt
-        existing.usedAt = afterUpdate.usedAt;
 
         // Compute scope
         const grantedScope = params.requestedScope
@@ -310,6 +314,8 @@ export class RefreshTokenService {
                     // so we don't invalidate the first caller's token.
                     return {plaintext: callerPlaintext, record: child};
                 }
+                // The other request has not stored its token yet. That is no reason to end the sign-in.
+                throw OAuthException.invalidGrant("The refresh token is invalid or has expired");
             }
         }
 
