@@ -4,10 +4,12 @@ on:
     push:
         branches: [ "main" ]
 
-# One at a time, and a newer merge stops the build of an older one: otherwise the build that ends last sets "latest".
+# One image build at a time. A build already running is left to finish; commits pushed while it runs wait as a
+# single pending run that keeps only the newest, which builds once the running one ends. So a burst of merges
+# builds at most twice (the one in progress, then the newest), and "latest" settles on the newest commit.
 concurrency:
     group: ${{ github.workflow }}
-    cancel-in-progress: true
+    cancel-in-progress: false
 
 jobs:
     publish:
