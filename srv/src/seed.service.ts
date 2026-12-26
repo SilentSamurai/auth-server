@@ -270,6 +270,7 @@ export class SeedService {
                 {name: "Email Link Purpose Test Tenant", domain: "email-link-purpose-test.local", signUp: true},
                 {name: "Webhook Address Test Tenant", domain: "webhook-address-test.local", signUp: false},
                 {name: "Webhook Subscriber Tenant", domain: "webhook-subscriber-test.local", signUp: false},
+                {name: "Renewal Race Test Tenant", domain: "renewal-race-test.local", signUp: false},
             ];
 
             for (const {name, domain, signUp, redirectUris} of dummyTenants) {

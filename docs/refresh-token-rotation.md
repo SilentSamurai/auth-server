@@ -64,6 +64,10 @@ If a previously consumed token (one that already has `used_at` set) is presented
 This containment strategy ensures that a stolen token can be used at most once before the theft is detected and the
 entire session is invalidated.
 
+It makes no difference whether the token is presented again later or at the same moment: of several parallel requests
+with the same token at most one gets new tokens, and its new refresh token does not work either. A family with a revoked
+token is over as a whole, so a refresh that runs next to a sign-out can't bring it back.
+
 The server also revokes the family that came from an authorization code when the same client presents that code a second
 time (RFC 6749 §4.1.2).
 

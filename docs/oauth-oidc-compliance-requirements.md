@@ -420,13 +420,15 @@ WHERE code = ?
 **Refresh token rotation:**
 
 ```sql
-UPDATE refresh_token
+UPDATE refresh_tokens
 SET used_at = NOW()
 WHERE id = ?
-  AND used_at IS NULL RETURNING *
+  AND used_at IS NULL
+  AND NOT EXISTS (SELECT 1 FROM refresh_tokens relative WHERE relative.family_id = ? AND relative.revoked)
 ```
 
-`UNIQUE(parent_id)` prevents parallel refresh race conditions.
+If this changes no row, the request does not get a token. If that is because a parallel request used the token first, it
+is a replay and the family is revoked.
 
 ### Scope Rules
 
