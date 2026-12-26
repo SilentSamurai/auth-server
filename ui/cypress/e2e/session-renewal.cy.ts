@@ -38,7 +38,8 @@ describe('Session renewal', () => {
             expect(request.body.grant_type).to.equal('refresh_token');
             expect(response?.statusCode).to.equal(200);
         });
-        cy.window().then((win) => {
+        // The page stores the token a moment after the response: `should` tries again until it has
+        cy.window().should((win) => {
             expect(decode(win.sessionStorage.getItem('auth-token')!).exp).to.be.greaterThan(Date.now() / 1000);
         });
     }
