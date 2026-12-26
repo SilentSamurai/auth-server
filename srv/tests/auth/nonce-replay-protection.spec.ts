@@ -1,5 +1,5 @@
 import {SharedTestFixture} from "../shared-test.fixture";
-import {TokenFixture} from "../token.fixture";
+import {TokenFixture, pkceChallenge} from "../token.fixture";
 import {expect2xx} from "../api-client/client";
 import * as jwt from "jsonwebtoken";
 
@@ -28,8 +28,8 @@ describe('Nonce Replay Protection', () => {
             redirectUri,
             scope: opts?.scope ?? 'openid profile email',
             state: 'test-state',
-            codeChallenge: verifier,
-            codeChallengeMethod: 'plain',
+            codeChallenge: pkceChallenge(verifier),
+            codeChallengeMethod: 'S256',
             nonce: opts?.nonce,
         });
     }
@@ -100,7 +100,7 @@ describe('Nonce Replay Protection', () => {
                 scope: 'openid profile email',
                 state: 'test-state',
                 codeChallenge: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq',
-                codeChallengeMethod: 'plain',
+                codeChallengeMethod: 'S256',
             });
             const res = await app.getHttpServer()
                 .get('/api/oauth/authorize')
@@ -111,7 +111,7 @@ describe('Nonce Replay Protection', () => {
                     scope: 'openid profile email',
                     state: 'test-state',
                     code_challenge: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq',
-                    code_challenge_method: 'plain',
+                    code_challenge_method: 'S256',
                     session_confirmed: 'true',
                     nonce: longNonce,
                 })

@@ -1,5 +1,5 @@
 import {SharedTestFixture} from "../shared-test.fixture";
-import {TokenFixture} from "../token.fixture";
+import {TokenFixture, pkceChallenge} from "../token.fixture";
 import {expect2xx} from "../api-client/client";
 
 /**
@@ -237,8 +237,8 @@ describe('Token Response RFC 6749 Compliance', () => {
                     redirectUri,
                     scope: 'openid profile email',
                     state: 'test-state',
-                    codeChallenge: verifier,
-                    codeChallengeMethod: "plain",
+                    codeChallenge: pkceChallenge(verifier),
+                    codeChallengeMethod: "S256",
                 },
             );
 

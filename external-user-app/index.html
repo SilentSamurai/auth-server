@@ -86,6 +86,8 @@
     const BASE_URL = 'http://localhost:9001';
     const CLIENT_ID = 'shire.local';
     const REDIRECT_URI = window.location.origin + window.location.pathname;
+    // For the tests: ?code_challenge_method=plain sends the code_verifier itself as the code_challenge
+    const CHALLENGE_METHOD = new URLSearchParams(window.location.search).get('code_challenge_method') || 'S256';
 
     // Store config globally after discovery
     let config = null;
@@ -123,7 +125,9 @@
 
             // Generate PKCE code verifier and challenge
             const code_verifier = client.randomPKCECodeVerifier();
-            const code_challenge = await client.calculatePKCECodeChallenge(code_verifier);
+            const code_challenge = CHALLENGE_METHOD === 'plain'
+                ? code_verifier
+                : await client.calculatePKCECodeChallenge(code_verifier);
 
             // Store code_verifier in session for the callback
             sessionStorage.setItem('pkce-code-verifier', code_verifier);
@@ -136,7 +140,7 @@
             const redirectTo = client.buildAuthorizationUrl(config, {
                 redirect_uri: REDIRECT_URI,
                 code_challenge,
-                code_challenge_method: 'S256',
+                code_challenge_method: CHALLENGE_METHOD,
                 state,
                 scope: 'openid profile email'
             });

@@ -1,6 +1,6 @@
 import {SharedTestFixture} from "./shared-test.fixture";
 import {expect2xx} from "./api-client/client";
-import {TokenFixture} from "./token.fixture";
+import {TokenFixture, pkceChallenge} from "./token.fixture";
 import {createHash} from "crypto";
 import * as jwt from "jsonwebtoken";
 
@@ -18,7 +18,7 @@ describe('ID Token Generation Integration', () => {
 
     const clientId = 'idtoken-test.local';
     const verifier = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq';
-    const challenge = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq';
+    const challenge = pkceChallenge(verifier);
     const email = 'admin@idtoken-test.local';
     const password = 'admin9000';
     const redirectUri = 'http://localhost:3000/callback';
@@ -31,7 +31,7 @@ describe('ID Token Generation Integration', () => {
             scope: opts?.scope ?? 'openid profile email',
             state: 'test-state',
             codeChallenge: challenge,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
             nonce: opts?.nonce,
         });
     }
@@ -263,7 +263,7 @@ describe('ID Token Generation Integration', () => {
                 scope: 'openid profile email',
                 state: 'test-state',
                 codeChallenge: challenge,
-                codeChallengeMethod: 'plain',
+                codeChallengeMethod: 'S256',
             };
             const initialCookie = await tokenFixture.fetchSidCookieFlow(promptEmail, password, promptParams);
 
@@ -276,7 +276,7 @@ describe('ID Token Generation Integration', () => {
                     scope: 'openid profile email',
                     state: 'test-state',
                     code_challenge: challenge,
-                    code_challenge_method: 'plain',
+                    code_challenge_method: 'S256',
                     session_confirmed: 'true',
                     prompt: 'login',
                 })
@@ -294,7 +294,7 @@ describe('ID Token Generation Integration', () => {
                 scope: 'openid profile email',
                 state: 'test-state',
                 codeChallenge: challenge,
-                codeChallengeMethod: 'plain',
+                codeChallengeMethod: 'S256',
             });
         }
 
@@ -334,7 +334,7 @@ describe('ID Token Generation Integration', () => {
                     scope: 'openid profile email',
                     state: 'test-state',
                     codeChallenge: challenge,
-                    codeChallengeMethod: 'plain',
+                    codeChallengeMethod: 'S256',
                     maxAge: 3600,
                 },
             );

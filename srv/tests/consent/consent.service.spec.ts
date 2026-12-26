@@ -44,7 +44,7 @@ describe('ConsentService Integration Tests', () => {
                     password: 'admin9000',
                     client_id: clientId,
                     code_challenge: 'test-challenge',
-                    code_challenge_method: 'plain',
+                    code_challenge_method: 'S256',
                     scope: requestedScopes.join(' '),
                 })
                 .set('Accept', 'application/json');
@@ -67,7 +67,7 @@ describe('ConsentService Integration Tests', () => {
                     password: 'admin9000',
                     client_id: clientId,
                     code_challenge: 'test-challenge',
-                    code_challenge_method: 'plain',
+                    code_challenge_method: 'S256',
                     scope: requestedScopes.join(' '),
                 })
                 .set('Accept', 'application/json');
@@ -90,7 +90,7 @@ describe('ConsentService Integration Tests', () => {
                     password: 'admin9000',
                     client_id: clientId,
                     code_challenge: 'test-challenge',
-                    code_challenge_method: 'plain',
+                    code_challenge_method: 'S256',
                     scope: requestedScopes.join(' '),
                 })
                 .set('Accept', 'application/json');
@@ -111,7 +111,7 @@ describe('ConsentService Integration Tests', () => {
                     password: 'admin9000',
                     client_id: clientId,
                     code_challenge: 'test-challenge',
-                    code_challenge_method: 'plain',
+                    code_challenge_method: 'S256',
                 })
                 .set('Accept', 'application/json');
 
@@ -132,7 +132,7 @@ describe('ConsentService Integration Tests', () => {
                     password: 'admin9000',
                     client_id: clientId,
                     code_challenge: 'test-challenge',
-                    code_challenge_method: 'plain',
+                    code_challenge_method: 'S256',
                     scope: requestedScopes.join(' '),
                 })
                 .set('Accept', 'application/json');
@@ -156,7 +156,7 @@ describe('ConsentService Integration Tests', () => {
                     password: 'admin9000',
                     client_id: clientId,
                     code_challenge: 'test-challenge',
-                    code_challenge_method: 'plain',
+                    code_challenge_method: 'S256',
                     scope: approvedScopes.join(' '),
                 })
                 .set('Accept', 'application/json');
@@ -179,7 +179,7 @@ describe('ConsentService Integration Tests', () => {
                     password: 'admin9000',
                     client_id: clientId,
                     code_challenge: 'test-challenge',
-                    code_challenge_method: 'plain',
+                    code_challenge_method: 'S256',
                     scope: initialScopes.join(' '),
                 })
                 .set('Accept', 'application/json');
@@ -192,7 +192,7 @@ describe('ConsentService Integration Tests', () => {
                     password: 'admin9000',
                     client_id: clientId,
                     code_challenge: 'test-challenge',
-                    code_challenge_method: 'plain',
+                    code_challenge_method: 'S256',
                     scope: additionalScopes.join(' '),
                 })
                 .set('Accept', 'application/json');
@@ -214,7 +214,7 @@ describe('ConsentService Integration Tests', () => {
                     password: 'admin9000',
                     client_id: clientId,
                     code_challenge: 'test-challenge',
-                    code_challenge_method: 'plain',
+                    code_challenge_method: 'S256',
                     scope: 'openid',
                 })
                 .set('Accept', 'application/json');
@@ -226,7 +226,7 @@ describe('ConsentService Integration Tests', () => {
                     password: 'admin9000',
                     client_id: clientId,
                     code_challenge: 'test-challenge',
-                    code_challenge_method: 'plain',
+                    code_challenge_method: 'S256',
                     scope: 'profile',
                 })
                 .set('Accept', 'application/json');
@@ -238,7 +238,7 @@ describe('ConsentService Integration Tests', () => {
                     password: 'admin9000',
                     client_id: clientId,
                     code_challenge: 'test-challenge',
-                    code_challenge_method: 'plain',
+                    code_challenge_method: 'S256',
                     scope: 'email',
                 })
                 .set('Accept', 'application/json');
@@ -261,7 +261,7 @@ describe('ConsentService Integration Tests', () => {
                     password: 'admin9000',
                     client_id: clientId,
                     code_challenge: 'test-challenge',
-                    code_challenge_method: 'plain',
+                    code_challenge_method: 'S256',
                     scope: approvedScopes.join(' '),
                 })
                 .set('Accept', 'application/json');
@@ -283,7 +283,7 @@ describe('ConsentService Integration Tests', () => {
                     password: 'admin9000',
                     client_id: clientId,
                     code_challenge: 'test-challenge',
-                    code_challenge_method: 'plain',
+                    code_challenge_method: 'S256',
                     scope: approvedScopes,
                 })
                 .set('Accept', 'application/json');
@@ -306,7 +306,7 @@ describe('ConsentService Integration Tests', () => {
                     password: 'admin9000',
                     client_id: clientId,
                     code_challenge: 'test-challenge',
-                    code_challenge_method: 'plain',
+                    code_challenge_method: 'S256',
                     scope: initialScopes.join(' '),
                 })
                 .set('Accept', 'application/json');
@@ -319,7 +319,7 @@ describe('ConsentService Integration Tests', () => {
                     password: 'admin9000',
                     client_id: clientId,
                     code_challenge: 'test-challenge',
-                    code_challenge_method: 'plain',
+                    code_challenge_method: 'S256',
                     scope: narrowerScopes.join(' '),
                 })
                 .set('Accept', 'application/json');
@@ -343,7 +343,7 @@ describe('ConsentService Integration Tests', () => {
                     password: 'admin9000',
                     client_id: clientId,
                     code_challenge: 'test-challenge',
-                    code_challenge_method: 'plain',
+                    code_challenge_method: 'S256',
                     scope: 'openid',
                 })
                 .set('Accept', 'application/json');
@@ -355,7 +355,7 @@ describe('ConsentService Integration Tests', () => {
                     password: 'admin9000',
                     client_id: clientId,
                     code_challenge: 'test-challenge',
-                    code_challenge_method: 'plain',
+                    code_challenge_method: 'S256',
                     scope: 'profile',
                 })
                 .set('Accept', 'application/json');
@@ -378,7 +378,7 @@ describe('ConsentService Integration Tests', () => {
                     password: 'admin9000',
                     client_id: clientId1,
                     code_challenge: 'test-challenge',
-                    code_challenge_method: 'plain',
+                    code_challenge_method: 'S256',
                     scope: 'openid',
                 })
                 .set('Accept', 'application/json');
@@ -390,7 +390,7 @@ describe('ConsentService Integration Tests', () => {
                     password: 'admin9000',
                     client_id: clientId2,
                     code_challenge: 'test-challenge',
-                    code_challenge_method: 'plain',
+                    code_challenge_method: 'S256',
                     scope: 'profile',
                 })
                 .set('Accept', 'application/json');
@@ -412,7 +412,7 @@ describe('ConsentService Integration Tests', () => {
                     password: 'admin9000',
                     client_id: clientId,
                     code_challenge: 'test-challenge',
-                    code_challenge_method: 'plain',
+                    code_challenge_method: 'S256',
                     scope: 'openid',
                 })
                 .set('Accept', 'application/json');
@@ -438,7 +438,7 @@ describe('ConsentService Integration Tests', () => {
                     password: 'admin9000',
                     client_id: clientId,
                     code_challenge: 'test-challenge',
-                    code_challenge_method: 'plain',
+                    code_challenge_method: 'S256',
                     scope: broadScopes.join(' '),
                 })
                 .set('Accept', 'application/json');
@@ -451,7 +451,7 @@ describe('ConsentService Integration Tests', () => {
                     password: 'admin9000',
                     client_id: clientId,
                     code_challenge: 'test-challenge',
-                    code_challenge_method: 'plain',
+                    code_challenge_method: 'S256',
                     scope: narrowScopes.join(' '),
                 })
                 .set('Accept', 'application/json');
@@ -475,7 +475,7 @@ describe('ConsentService Integration Tests', () => {
                     password: 'admin9000',
                     client_id: clientId,
                     code_challenge: 'test-challenge',
-                    code_challenge_method: 'plain',
+                    code_challenge_method: 'S256',
                     scope: broadScopes.join(' '),
                 })
                 .set('Accept', 'application/json');
@@ -488,7 +488,7 @@ describe('ConsentService Integration Tests', () => {
                     password: 'admin9000',
                     client_id: clientId,
                     code_challenge: 'test-challenge',
-                    code_challenge_method: 'plain',
+                    code_challenge_method: 'S256',
                     scope: narrowScopes.join(' '),
                 })
                 .set('Accept', 'application/json');
@@ -512,7 +512,7 @@ describe('ConsentService Integration Tests', () => {
                     password: 'admin9000',
                     client_id: clientId,
                     code_challenge: 'test-challenge',
-                    code_challenge_method: 'plain',
+                    code_challenge_method: 'S256',
                 })
                 .set('Accept', 'application/json');
 
@@ -533,7 +533,7 @@ describe('ConsentService Integration Tests', () => {
                     password: 'admin9000',
                     client_id: clientId,
                     code_challenge: 'test-challenge',
-                    code_challenge_method: 'plain',
+                    code_challenge_method: 'S256',
                     scope: scopesWithWhitespace,
                 })
                 .set('Accept', 'application/json');
@@ -555,7 +555,7 @@ describe('ConsentService Integration Tests', () => {
                     password: 'admin9000',
                     client_id: clientId,
                     code_challenge: 'test-challenge',
-                    code_challenge_method: 'plain',
+                    code_challenge_method: 'S256',
                     scope: specialScopes.join(' '),
                 })
                 .set('Accept', 'application/json');

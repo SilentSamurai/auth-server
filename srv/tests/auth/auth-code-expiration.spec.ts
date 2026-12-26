@@ -1,5 +1,5 @@
 import {SharedTestFixture} from "../shared-test.fixture";
-import {TokenFixture} from "../token.fixture";
+import {TokenFixture, pkceChallenge} from "../token.fixture";
 import {expect2xx} from "../api-client/client";
 
 /**
@@ -25,16 +25,16 @@ describe('auth code expiration', () => {
     });
 
     /**
-     * Helper: login and return the authorization code with a specific challenge.
+     * Helper: login and return the authorization code for a specific verifier.
      */
-    async function loginAndGetCode(codeChallenge: string): Promise<string> {
+    async function loginAndGetCode(verifier: string): Promise<string> {
         return tokenFixture.fetchAuthCodeWithConsentFlow(email, password, {
             clientId,
             redirectUri,
             scope: 'openid profile email',
             state: 'test-state',
-            codeChallenge,
-            codeChallengeMethod: 'plain',
+            codeChallenge: pkceChallenge(verifier),
+            codeChallengeMethod: 'S256',
         });
     }
 
@@ -42,15 +42,15 @@ describe('auth code expiration', () => {
      * Requirement 2.1 — expires_at is set in the future (≈ 5 minutes).
      */
     it('should allow immediate exchange of a fresh code (expires_at is in the future)', async () => {
-        const challenge = "expiration-fresh-code-ABCDEFGHIJKLMNOPQRSTUV";
-        const code = await loginAndGetCode(challenge);
+        const verifier = "expiration-fresh-code-ABCDEFGHIJKLMNOPQRSTUV";
+        const code = await loginAndGetCode(verifier);
 
         const response = await app.getHttpServer()
             .post('/api/oauth/token')
             .send({
                 grant_type: "authorization_code",
                 code,
-                code_verifier: challenge,
+                code_verifier: verifier,
                 client_id: clientId,
                 redirect_uri: redirectUri,
             })
@@ -65,8 +65,8 @@ describe('auth code expiration', () => {
      * Requirement 2.1 — code is still valid within the 5-minute window.
      */
     it('should allow exchange within the expiration window (after a short delay)', async () => {
-        const challenge = "expiration-delay-check-ABCDEFGHIJKLMNOPQRSTU";
-        const code = await loginAndGetCode(challenge);
+        const verifier = "expiration-delay-check-ABCDEFGHIJKLMNOPQRSTU";
+        const code = await loginAndGetCode(verifier);
 
         // Wait 2 seconds — well within the 5-minute window
         await new Promise(resolve => setTimeout(resolve, 2000));
@@ -76,7 +76,7 @@ describe('auth code expiration', () => {
             .send({
                 grant_type: "authorization_code",
                 code,
-                code_verifier: challenge,
+                code_verifier: verifier,
                 client_id: clientId,
                 redirect_uri: redirectUri,
             })

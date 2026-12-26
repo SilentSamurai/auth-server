@@ -6,7 +6,7 @@
  * to continue as before, without one it shows the login form.
  */
 import {SharedTestFixture} from '../shared-test.fixture';
-import {AuthorizeParams, TokenFixture} from '../token.fixture';
+import {AuthorizeParams, TokenFixture, pkceChallenge} from '../token.fixture';
 import {ClientEntityClient} from '../api-client/client-entity-client';
 import {generateAlias} from '../api-client/client';
 
@@ -39,8 +39,8 @@ describe('signing out', () => {
             redirectUri: SIGNED_OUT_URI,
             scope: 'openid profile email',
             state: 'sign-in',
-            codeChallenge: VERIFIER,
-            codeChallengeMethod: 'plain',
+            codeChallenge: pkceChallenge(VERIFIER),
+            codeChallengeMethod: 'S256',
         };
         await tokens.preGrantConsentFlow(EMAIL, PASSWORD, authorizeParams);
     });

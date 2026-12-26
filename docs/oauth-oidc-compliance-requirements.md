@@ -5,7 +5,7 @@
 The server implements a custom OAuth 2.0-inspired authentication system:
 
 - 4 grant types: `authorization_code`, `password`, `client_credentials`, `refresh_token`
-- PKCE support (S256, plain)
+- PKCE support (S256)
 - RS256-signed JWTs with per-tenant RSA key pairs
 - HTTP Basic Auth for client authentication
 - Multi-tenant architecture
@@ -444,11 +444,10 @@ If nothing is left, the error is `invalid_scope`: from `/authorize` in a redirec
 Mandatory for public clients (RFC 9700 §2.1.1), and for confidential ones with `require_pkce = true`.
 
 S256: `BASE64URL(SHA256(code_verifier)) == stored code_challenge`
-plain: `code_verifier == stored code_challenge`
 
 `code_verifier`: 43–128 chars, charset `[A-Za-z0-9\-._~]`.
 
-Downgrade prevention: if `require_pkce = true`, reject `plain`.
+`plain` is refused for every client: it puts the `code_verifier` into the address of the authorization request.
 
 ### `redirect_uri` Validation
 

@@ -1,5 +1,5 @@
 import {SharedTestFixture} from "../shared-test.fixture";
-import {TokenFixture} from "../token.fixture";
+import {TokenFixture, pkceChallenge} from "../token.fixture";
 import {expect2xx, generateAlias} from "../api-client/client";
 import {ClientEntityClient} from "../api-client/client-entity-client";
 import {TenantClient} from "../api-client/tenant-client";
@@ -46,8 +46,8 @@ describe('ID Token Audience Validation Integration', () => {
                 redirectUri: effectiveRedirectUri,
                 scope: opts?.scope ?? 'openid profile email',
                 state: 'test-state',
-                codeChallenge: verifier,
-                codeChallengeMethod: 'plain',
+                codeChallenge: pkceChallenge(verifier),
+                codeChallengeMethod: 'S256',
                 nonce: opts?.nonce,
                 resource: opts.resource,
             };
@@ -61,8 +61,8 @@ describe('ID Token Audience Validation Integration', () => {
             redirectUri: effectiveRedirectUri,
             scope: opts?.scope ?? 'openid profile email',
             state: 'test-state',
-            codeChallenge: verifier,
-            codeChallengeMethod: 'plain',
+            codeChallenge: pkceChallenge(verifier),
+            codeChallengeMethod: 'S256',
             nonce: opts?.nonce,
         });
     }
@@ -154,8 +154,8 @@ describe('ID Token Audience Validation Integration', () => {
             redirectUri: REDIRECT_URI,
             scope: 'openid profile email',
             state: 'consent-state',
-            codeChallenge: verifier,
-            codeChallengeMethod: 'plain',
+            codeChallenge: pkceChallenge(verifier),
+            codeChallengeMethod: 'S256',
         });
     });
 

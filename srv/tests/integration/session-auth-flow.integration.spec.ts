@@ -6,7 +6,6 @@ import {AdminTenantClient} from '../api-client/admin-tenant-client';
 import {generateAlias} from '../api-client/client';
 
 const CODE_CHALLENGE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq';
-const CODE_VERIFIER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq';
 const REDIRECT_URI = 'https://session-auth-test.local/callback';
 const COOKIE_SECRET = 'dev-cookie-secret-do-not-use-in-prod';
 const ADMIN_EMAIL = 'admin@auth.server.com';
@@ -62,7 +61,7 @@ describe('Session Auth Flow', () => {
             scope: 'openid profile email',
             state: 'setup-consent',
             codeChallenge: CODE_CHALLENGE,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         });
     }, 60_000);
 
@@ -79,7 +78,7 @@ describe('Session Auth Flow', () => {
             scope: 'openid profile email',
             state: 'test-state',
             codeChallenge: CODE_CHALLENGE,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         });
     }
 
@@ -106,7 +105,7 @@ describe('Session Auth Flow', () => {
             scope: opts.scope ?? 'openid profile email',
             state: opts.state ?? 'test-state',
             code_challenge: CODE_CHALLENGE,
-            code_challenge_method: 'plain',
+            code_challenge_method: 'S256',
         };
         if (opts.session_confirmed !== undefined) query.session_confirmed = opts.session_confirmed;
         if (opts.prompt) query.prompt = opts.prompt;
@@ -170,7 +169,7 @@ describe('Session Auth Flow', () => {
                     scope: 'openid profile email',
                     state: 'test-state',
                     code_challenge: CODE_CHALLENGE,
-                    code_challenge_method: 'plain',
+                    code_challenge_method: 'S256',
                 })
                 .redirects(0);
 
@@ -241,7 +240,7 @@ describe('Session Auth Flow', () => {
                 scope: 'openid profile email',
                 state: 'test-state',
                 codeChallenge: CODE_CHALLENGE,
-                codeChallengeMethod: 'plain',
+                codeChallengeMethod: 'S256',
             });
 
             const req = app.getHttpServer()
@@ -307,7 +306,7 @@ describe('Session Auth Flow', () => {
                 scope: 'openid profile email',
                 state: 'consent-state',
                 codeChallenge: CODE_CHALLENGE,
-                codeChallengeMethod: 'plain',
+                codeChallengeMethod: 'S256',
             });
 
             const sidCookie = await loginForCookie(skipTenantDomain);

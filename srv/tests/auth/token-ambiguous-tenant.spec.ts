@@ -302,7 +302,7 @@ describe('Ambiguous Subscription Tenant Flow', () => {
                 scope: 'openid profile email',
                 state: 'test-state',
                 codeChallenge: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq',
-                codeChallengeMethod: 'plain',
+                codeChallengeMethod: 'S256',
             };
             const csrfContext = await tokenFixture.initializeFlow(params);
             const sidCookie = await tokenFixture.login(
@@ -391,7 +391,7 @@ describe('Ambiguous Subscription Tenant Flow', () => {
                 scope: 'openid profile email',
                 state: 'test-state',
                 codeChallenge: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq',
-                codeChallengeMethod: 'plain',
+                codeChallengeMethod: 'S256',
                 subscriberTenantHint: 'bree.local',
             };
             const csrfContext = await tokenFixture.initializeFlow(params);
@@ -526,7 +526,7 @@ describe('Ambiguous Subscription Tenant Flow', () => {
                 scope: 'openid profile email',
                 state: 'test-state',
                 codeChallenge: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq',
-                codeChallengeMethod: 'plain',
+                codeChallengeMethod: 'S256',
             };
             const csrfContext = await tokenFixture.initializeFlow(params);
             const sidCookie = await tokenFixture.login(

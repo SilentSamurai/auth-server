@@ -1,5 +1,5 @@
 import {SharedTestFixture} from '../shared-test.fixture';
-import {TokenFixture} from '../token.fixture';
+import {TokenFixture, pkceChallenge} from '../token.fixture';
 import {generateAlias} from '../api-client/client';
 import {ClientEntityClient} from '../api-client/client-entity-client';
 import {TenantClient} from '../api-client/tenant-client';
@@ -20,7 +20,7 @@ describe('Resource Indicator Auth Code Flow', () => {
     const VALID_RESOURCE = 'https://api.example.com';
     const VALID_RESOURCE_2 = 'https://calendar.example.com';
     const CODE_VERIFIER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq';
-    const CODE_CHALLENGE = CODE_VERIFIER; // plain method
+    const CODE_CHALLENGE = pkceChallenge(CODE_VERIFIER);
 
     beforeAll(async () => {
         app = new SharedTestFixture();
@@ -52,7 +52,7 @@ describe('Resource Indicator Auth Code Flow', () => {
             scope: 'openid profile email',
             state: 'consent-state',
             codeChallenge: CODE_CHALLENGE,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         });
     }
 
@@ -66,7 +66,7 @@ describe('Resource Indicator Auth Code Flow', () => {
             scope: 'openid profile email',
             state: 'test-state',
             codeChallenge: CODE_CHALLENGE,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
             resource,
         });
     }

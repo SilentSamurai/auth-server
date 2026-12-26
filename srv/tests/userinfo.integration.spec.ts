@@ -1,6 +1,6 @@
 import {SharedTestFixture} from './shared-test.fixture';
 import {expect2xx} from './api-client/client';
-import {TokenFixture} from './token.fixture';
+import {TokenFixture, pkceChallenge} from './token.fixture';
 import * as jwt from 'jsonwebtoken';
 
 /**
@@ -21,7 +21,7 @@ describe('UserInfo Endpoint Integration', () => {
     const email = 'admin@userinfo-test.local';
     const password = 'admin9000';
     const verifier = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq';
-    const challenge = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq';
+    const challenge = pkceChallenge(verifier);
     const redirectUri = 'http://localhost:3000/callback';
 
     /** Helper: login → authorize → auth code (cookie-based flow) with specific scope */
@@ -32,7 +32,7 @@ describe('UserInfo Endpoint Integration', () => {
             scope: opts?.scope ?? 'openid profile email',
             state: 'test-state',
             codeChallenge: challenge,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
             nonce: opts?.nonce,
         });
     }

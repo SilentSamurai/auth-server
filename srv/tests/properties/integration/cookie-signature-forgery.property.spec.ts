@@ -66,7 +66,7 @@ describe('Feature: cookie-signature-forgery, Property 3: Cookie signature preven
                         scope: 'openid',
                         state: 'forgery-test',
                         code_challenge: CODE_CHALLENGE,
-                        code_challenge_method: 'plain',
+                        code_challenge_method: 'S256',
                     })
                     .set('Cookie', tamperedCookie)
                     .redirects(0);
@@ -94,7 +94,7 @@ describe('Feature: cookie-signature-forgery, Property 3: Cookie signature preven
                         scope: 'openid',
                         state: 'malformed-test',
                         code_challenge: CODE_CHALLENGE,
-                        code_challenge_method: 'plain',
+                        code_challenge_method: 'S256',
                     })
                     .set('Cookie', badCookie)
                     .redirects(0);
@@ -114,7 +114,7 @@ describe('Feature: cookie-signature-forgery, Property 3: Cookie signature preven
             scope: 'openid profile email',
             state: 'test-state',
             codeChallenge: CODE_CHALLENGE,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         });
 
         const cookieValue = sidCookie.split(';')[0].split('=').slice(1).join('=');
@@ -133,7 +133,7 @@ describe('Feature: cookie-signature-forgery, Property 3: Cookie signature preven
                 scope: 'openid',
                 state: 'expired-test',
                 code_challenge: CODE_CHALLENGE,
-                code_challenge_method: 'plain',
+                code_challenge_method: 'S256',
             })
             .set('Cookie', sidCookie)
             .redirects(0);

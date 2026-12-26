@@ -11,7 +11,6 @@ import {CryptUtil} from '../../src/util/crypt.util';
  * Validates the full PKCE round-trip through the authorize and token endpoints:
  * - Authorize with S256 challenge, exchange with correct verifier → success
  * - Authorize with S256 challenge, exchange with wrong verifier → invalid_grant
- * - Authorize with plain challenge, exchange with matching verifier → success
  *
  * Validates: Requirements 2.1, 2.2, 2.3
  */
@@ -72,8 +71,8 @@ describe('S256 end-to-end verification', () => {
             redirectUri: isolatedRedirectUri,
             scope: 'openid profile email',
             state: 'consent-state',
-            codeChallenge: verifier,
-            codeChallengeMethod: 'plain',
+            codeChallenge: s256Challenge,
+            codeChallengeMethod: 'S256',
         });
     });
 
@@ -126,55 +125,5 @@ describe('S256 end-to-end verification', () => {
 
         expect(response.status).toEqual(400);
         expect(response.body.error).toEqual('invalid_grant');
-    });
-
-    it('succeeds when plain challenge is verified with the matching verifier', async () => {
-        // Use a separate fresh client to avoid the downgrade block from S256 tests above
-        const freshCreated = await clientApi.createClient(testTenantId, 'PKCE Plain Verification Client', {
-            alias: generateAlias('PKCE Plain Verification Client'),
-            isPublic: true,
-            requirePkce: false,
-            allowedScopes: 'openid profile email',
-            redirectUris: [isolatedRedirectUri],
-        });
-        const freshClientId = freshCreated.client.clientId;
-
-        try {
-            await tokenFixture.preGrantConsentFlow(email, password, {
-                clientId: freshClientId,
-                redirectUri: isolatedRedirectUri,
-                scope: 'openid profile email',
-                state: 'consent-state',
-                codeChallenge: verifier,
-                codeChallengeMethod: 'plain',
-            });
-
-            const code = await tokenFixture.fetchAuthCodeWithConsentFlow(email, password, {
-                clientId: freshClientId,
-                redirectUri: isolatedRedirectUri,
-                scope: 'openid profile email',
-                state: 'test-state',
-                codeChallenge: verifier,
-                codeChallengeMethod: 'plain',
-            });
-
-            const tokenResponse = await app.getHttpServer()
-                .post('/api/oauth/token')
-                .send({
-                    grant_type: 'authorization_code',
-                    code,
-                    client_id: freshClientId,
-                    code_verifier: verifier,
-                    redirect_uri: isolatedRedirectUri,
-                })
-                .set('Accept', 'application/json');
-
-            expect(tokenResponse.status).toEqual(200);
-            expect(tokenResponse.body.access_token).toBeDefined();
-            expect(tokenResponse.body.token_type).toEqual('Bearer');
-        } finally {
-            await clientApi.deleteClient(freshClientId).catch(() => {
-            });
-        }
     });
 });

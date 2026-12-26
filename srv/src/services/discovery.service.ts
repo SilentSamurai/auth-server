@@ -23,6 +23,7 @@ export interface DiscoveryDocument {
     subject_types_supported: string[];
     id_token_signing_alg_values_supported: string[];
     token_endpoint_auth_methods_supported: string[];
+    code_challenge_methods_supported: string[];
 }
 
 /**
@@ -41,6 +42,7 @@ export class DiscoveryService {
     private static readonly GRANT_TYPES_SUPPORTED = ["authorization_code", "client_credentials", "refresh_token"];
     private static readonly SUBJECT_TYPES_SUPPORTED = ["public"];
     private static readonly TOKEN_ENDPOINT_AUTH_METHODS_SUPPORTED = ["client_secret_basic", "client_secret_post"];
+    private static readonly CODE_CHALLENGE_METHODS_SUPPORTED = ["S256"];
 
     /**
      * Builds the OIDC Discovery document for a given base URL and tenant domain.
@@ -82,6 +84,7 @@ export class DiscoveryService {
             subject_types_supported: DiscoveryService.SUBJECT_TYPES_SUPPORTED,
             id_token_signing_alg_values_supported: idTokenSigningAlgorithmsForTenant(tenantSigningAlgorithm),
             token_endpoint_auth_methods_supported: DiscoveryService.TOKEN_ENDPOINT_AUTH_METHODS_SUPPORTED,
+            code_challenge_methods_supported: DiscoveryService.CODE_CHALLENGE_METHODS_SUPPORTED,
         };
 
         const body = JSON.stringify(document);

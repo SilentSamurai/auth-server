@@ -1,5 +1,5 @@
 import {SharedTestFixture} from "../shared-test.fixture";
-import {TokenFixture} from "../token.fixture";
+import {TokenFixture, pkceChallenge} from "../token.fixture";
 
 /**
  * Integration tests for refresh token issuance.
@@ -68,8 +68,8 @@ describe('Refresh Token Issuance', () => {
                     redirectUri,
                     scope: 'openid profile email',
                     state: 'test-state',
-                    codeChallenge: verifier,
-                    codeChallengeMethod: 'plain',
+                    codeChallenge: pkceChallenge(verifier),
+                    codeChallengeMethod: 'S256',
                 },
             );
 

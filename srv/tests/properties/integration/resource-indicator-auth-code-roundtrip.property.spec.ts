@@ -2,7 +2,7 @@ import * as fc from 'fast-check';
 import {ClientEntityClient} from '../../api-client/client-entity-client';
 import {TenantClient} from '../../api-client/tenant-client';
 import {SharedTestFixture} from '../../shared-test.fixture';
-import {TokenFixture} from '../../token.fixture';
+import {TokenFixture, pkceChallenge} from '../../token.fixture';
 import {generateAlias} from '../../api-client/client';
 
 /**
@@ -60,7 +60,7 @@ describe('Feature: resource-indicator-support, Property 3: Auth code resource ro
 
     const REDIRECT_URI = 'https://resource-roundtrip-test.example.com/callback';
     const CODE_VERIFIER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq';
-    const CODE_CHALLENGE = CODE_VERIFIER; // plain method
+    const CODE_CHALLENGE = pkceChallenge(CODE_VERIFIER);
     const email = 'admin@auth.server.com';
     const password = 'admin9000';
 
@@ -100,7 +100,7 @@ describe('Feature: resource-indicator-support, Property 3: Auth code resource ro
                         scope: 'openid profile email',
                         state: 'consent-state',
                         codeChallenge: CODE_CHALLENGE,
-                        codeChallengeMethod: 'plain',
+                        codeChallengeMethod: 'S256',
                     });
 
                     // Login → authorize with resource → get auth code
@@ -110,7 +110,7 @@ describe('Feature: resource-indicator-support, Property 3: Auth code resource ro
                         scope: 'openid profile email',
                         state: 'resource-roundtrip',
                         codeChallenge: CODE_CHALLENGE,
-                        codeChallengeMethod: 'plain',
+                        codeChallengeMethod: 'S256',
                         resource,
                     };
                     const csrfContext = await tokenFixture.initializeFlow(params);
@@ -174,7 +174,7 @@ describe('Feature: resource-indicator-support, Property 3: Auth code resource ro
                     scope: 'openid profile email',
                     state: 'consent-state',
                     codeChallenge: CODE_CHALLENGE,
-                    codeChallengeMethod: 'plain',
+                    codeChallengeMethod: 'S256',
                 });
 
                 const params = {
@@ -183,7 +183,7 @@ describe('Feature: resource-indicator-support, Property 3: Auth code resource ro
                     scope: 'openid profile email',
                     state: 'edge-case-roundtrip',
                     codeChallenge: CODE_CHALLENGE,
-                    codeChallengeMethod: 'plain',
+                    codeChallengeMethod: 'S256',
                     resource,
                 };
                 const csrfContext = await tokenFixture.initializeFlow(params);

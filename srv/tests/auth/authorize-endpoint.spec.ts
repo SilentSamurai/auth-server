@@ -270,9 +270,8 @@ describe('GET /api/oauth/authorize', () => {
 
     describe('PKCE enforcement', () => {
         it('should reject plain method when client previously used S256 (downgrade prevention) (Req 4.3)', async () => {
-            // NOTE: pkceMethodUsed is not written by the new authorize flow, so downgrade
-            // prevention via pkceMethodUsed is not active. This test verifies that a client
-            // with requirePkce=false accepts both S256 and plain without error.
+            // NOTE: pkceMethodUsed is not written by the new authorize flow, so what the client used
+            // before plays no part: plain is refused for every client (RFC 7636 §4.4.1).
             const created = await clientApi.createClient(testTenantId, 'Downgrade Authorize Test', {
                 alias: generateAlias('Downgrade Authorize Test'),
                 redirectUris: [REDIRECT_URI],
@@ -316,7 +315,7 @@ describe('GET /api/oauth/authorize', () => {
                 );
                 expect(code).toBeDefined();
 
-                // Authorize with plain — also succeeds (pkceMethodUsed not tracked in new flow)
+                // Authorize with plain — back to the client with an error
                 const response = await authorizeRequest({
                     response_type: 'code',
                     client_id: clientId,
@@ -329,15 +328,16 @@ describe('GET /api/oauth/authorize', () => {
 
                 expect(response.status).toEqual(302);
                 const location = new URL(response.headers.location, 'http://localhost');
-                // Redirects to login UI (no session in this request — no cookie sent)
-                expect(location.searchParams.get('error')).toBeNull();
+                expect(location.origin + location.pathname).toEqual(REDIRECT_URI);
+                expect(location.searchParams.get('error')).toEqual('invalid_request');
+                expect(location.searchParams.get('state')).toEqual('plain-after-s256');
             } finally {
                 await clientApi.deleteClient(clientId).catch(() => {
                 });
             }
         });
 
-        it('should default code_challenge_method to plain when omitted (Req 4.4)', async () => {
+        it('should reject a code_challenge without a method, which means plain (RFC 7636 §4.3)', async () => {
             // Use a non-requirePkce client with no S256 history
             const created = await clientApi.createClient(testTenantId, 'Default Method Client', {
                 alias: generateAlias('Default Method Client'),
@@ -361,9 +361,9 @@ describe('GET /api/oauth/authorize', () => {
 
                 expect(response.status).toEqual(302);
                 const location = new URL(response.headers.location, 'http://localhost');
-                expect(location.pathname).toEqual('/authorize');
-                // Method should default to plain
-                expect(location.searchParams.get('code_challenge_method')).toEqual('plain');
+                expect(location.origin + location.pathname).toEqual(REDIRECT_URI);
+                expect(location.searchParams.get('error')).toEqual('invalid_request');
+                expect(location.searchParams.get('state')).toEqual('default-method');
             } finally {
                 await clientApi.deleteClient(clientId).catch(() => {
                 });

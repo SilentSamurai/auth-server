@@ -233,9 +233,6 @@ export class AuthorizeService {
         redirectUri?: string,
         state?: string,
     ): { codeChallenge?: string; codeChallengeMethod: string } {
-        // Default method to plain when challenge is present but method is omitted
-        const effectiveMethod = codeChallenge && !codeChallengeMethod ? 'plain' : (codeChallengeMethod || 'plain');
-
         // RFC 9700 §2.1.1: public clients must use PKCE. Without a secret, the code alone would be enough for the tokens.
         if ((client.isPublic || client.requirePkce) && !codeChallenge) {
             throw new AuthorizeRedirectException(
@@ -246,28 +243,18 @@ export class AuthorizeService {
             );
         }
 
-        if (client.requirePkce && effectiveMethod === 'plain') {
+        // With "plain", which a missing method stands for (RFC 7636 §4.3), the address of this request holds the
+        // code_verifier itself. RFC 9700 §2.1.1 names S256 as the only method that doesn't give it away.
+        if (codeChallenge && codeChallengeMethod !== 'S256') {
             throw new AuthorizeRedirectException(
                 redirectUri,
                 'invalid_request',
-                'The code_challenge_method "plain" is not allowed; use "S256"',
+                'The code_challenge_method must be "S256"',
                 state,
             );
         }
 
-        if (client.pkceMethodUsed === 'S256' && effectiveMethod === 'plain') {
-            throw new AuthorizeRedirectException(
-                redirectUri,
-                'invalid_request',
-                'PKCE downgrade from S256 to plain is not allowed',
-                state,
-            );
-        }
-
-        return {
-            codeChallenge,
-            codeChallengeMethod: codeChallenge ? effectiveMethod : 'plain',
-        };
+        return {codeChallenge, codeChallengeMethod: 'S256'};
     }
 
     private validateNonce(nonce: string | undefined, redirectUri: string, state?: string): void {

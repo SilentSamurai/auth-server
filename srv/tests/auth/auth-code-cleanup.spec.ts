@@ -1,5 +1,5 @@
 import {SharedTestFixture} from "../shared-test.fixture";
-import {TokenFixture} from "../token.fixture";
+import {TokenFixture, pkceChallenge} from "../token.fixture";
 import {expect2xx} from "../api-client/client";
 
 /**
@@ -55,30 +55,30 @@ describe('auth code cleanup — lifecycle state verification', () => {
 
     // Requirement 7.2: Used codes are cleanup targets.
     it('should mark codes as used after redemption — used codes are cleanup targets', async () => {
-        const challenge = 'cleanup-used-code-test-ABCDEFGHIJKLMNOPQRST';
+        const verifier = 'cleanup-used-code-test-ABCDEFGHIJKLMNOPQRST';
         const code = await tokenFixture.fetchAuthCode(EMAIL, PASSWORD, CLIENT_ID, REDIRECT_URI, {
-            codeChallenge: challenge,
+            codeChallenge: pkceChallenge(verifier),
         });
 
         // First exchange succeeds — code is now used=true
-        const firstResponse = await exchangeCode(code, challenge);
+        const firstResponse = await exchangeCode(code, verifier);
         expect2xx(firstResponse);
         expect(firstResponse.body.access_token).toBeDefined();
 
         // Second exchange fails — proves used=true was persisted
-        const secondResponse = await exchangeCode(code, challenge);
+        const secondResponse = await exchangeCode(code, verifier);
         expect(secondResponse.status).toEqual(400);
         expect(secondResponse.body.error).toEqual('invalid_grant');
     });
 
     // Requirement 7.1, 7.2: Active codes are NOT cleanup targets.
     it('should keep active codes exchangeable — active codes are not cleanup targets', async () => {
-        const challenge = 'cleanup-active-code-test-ABCDEFGHIJKLMNOPQR';
+        const verifier = 'cleanup-active-code-test-ABCDEFGHIJKLMNOPQR';
         const code = await tokenFixture.fetchAuthCode(EMAIL, PASSWORD, CLIENT_ID, REDIRECT_URI, {
-            codeChallenge: challenge,
+            codeChallenge: pkceChallenge(verifier),
         });
 
-        const response = await exchangeCode(code, challenge);
+        const response = await exchangeCode(code, verifier);
         expect2xx(response);
         expect(response.body.access_token).toBeDefined();
         expect(response.body.refresh_token).toBeDefined();
@@ -86,39 +86,39 @@ describe('auth code cleanup — lifecycle state verification', () => {
 
     // Requirement 7.1: Freshly created code is not expired.
     it('should allow exchange of non-expired code — confirms expires_at is in the future', async () => {
-        const challenge = 'cleanup-not-expired-test-ABCDEFGHIJKLMNOPQR';
+        const verifier = 'cleanup-not-expired-test-ABCDEFGHIJKLMNOPQR';
         const code = await tokenFixture.fetchAuthCode(EMAIL, PASSWORD, CLIENT_ID, REDIRECT_URI, {
-            codeChallenge: challenge,
+            codeChallenge: pkceChallenge(verifier),
         });
 
-        const response = await exchangeCode(code, challenge);
+        const response = await exchangeCode(code, verifier);
         expect2xx(response);
         expect(response.body.access_token).toBeDefined();
     });
 
     // Requirement 7.1, 7.2: Multiple codes in different states.
     it('should distinguish used codes from active codes across multiple auth codes', async () => {
-        const usedChallenge = 'cleanup-multi-used-ABCDEFGHIJKLMNOPQRSTUVWX';
-        const activeChallenge = 'cleanup-multi-active-ABCDEFGHIJKLMNOPQRSTUV';
+        const usedVerifier = 'cleanup-multi-used-ABCDEFGHIJKLMNOPQRSTUVWX';
+        const activeVerifier = 'cleanup-multi-active-ABCDEFGHIJKLMNOPQRSTUV';
 
         const usedCode = await tokenFixture.fetchAuthCode(EMAIL, PASSWORD, CLIENT_ID, REDIRECT_URI, {
-            codeChallenge: usedChallenge,
+            codeChallenge: pkceChallenge(usedVerifier),
         });
         const activeCode = await tokenFixture.fetchAuthCode(EMAIL, PASSWORD, CLIENT_ID, REDIRECT_URI, {
-            codeChallenge: activeChallenge,
+            codeChallenge: pkceChallenge(activeVerifier),
         });
 
         // Redeem the first code — marks it as used=true
-        const redeemResponse = await exchangeCode(usedCode, usedChallenge);
+        const redeemResponse = await exchangeCode(usedCode, usedVerifier);
         expect2xx(redeemResponse);
 
         // Used code is now rejected (cleanup would delete it)
-        const replayResponse = await exchangeCode(usedCode, usedChallenge);
+        const replayResponse = await exchangeCode(usedCode, usedVerifier);
         expect(replayResponse.status).toEqual(400);
         expect(replayResponse.body.error).toEqual('invalid_grant');
 
         // Active code is still valid (cleanup would NOT delete it)
-        const activeResponse = await exchangeCode(activeCode, activeChallenge);
+        const activeResponse = await exchangeCode(activeCode, activeVerifier);
         expect2xx(activeResponse);
         expect(activeResponse.body.access_token).toBeDefined();
     });

@@ -58,7 +58,7 @@ describe('Feature: user-consent-tracking, Property 1: Consent version tracks mut
             scope: scopes.join(' '),
             state: 'consent-state',
             codeChallenge: CODE_CHALLENGE,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         });
     }
 
@@ -72,7 +72,7 @@ describe('Feature: user-consent-tracking, Property 1: Consent version tracks mut
             scope: requestedScopes.join(' '),
             state: 'version-check',
             codeChallenge: CODE_CHALLENGE,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         };
         const csrfContext = await tokenFixture.initializeFlow(params);
         const sidCookie = await tokenFixture.login(email, password, clientId, csrfContext);
@@ -255,7 +255,7 @@ describe('Feature: user-consent-tracking, Property 4: Granting consent produces 
             scope: scopes.join(' '),
             state: 'consent-state',
             codeChallenge: CODE_CHALLENGE,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         });
     }
 
@@ -270,7 +270,7 @@ describe('Feature: user-consent-tracking, Property 4: Granting consent produces 
             scope: requestedScopes.join(' '),
             state: 'union-check',
             codeChallenge: CODE_CHALLENGE,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         };
         const csrfContext = await tokenFixture.initializeFlow(params);
         const sidCookie = await tokenFixture.login(email, password, clientId, csrfContext);
@@ -495,7 +495,7 @@ describe('Feature: user-consent-tracking, Property 3: Missing consent record alw
             scope: scopes.join(' '),
             state: 'consent-check',
             codeChallenge: CODE_CHALLENGE,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         };
         const csrfContext = await tokenFixture.initializeFlow(params);
         const sidCookie = await tokenFixture.login(email, password, clientId, csrfContext);
@@ -621,7 +621,7 @@ describe('Feature: user-consent-tracking, Property 3: Missing consent record alw
                             scope: requestedScopes.join(' '),
                             state: 'consent-state',
                             codeChallenge: CODE_CHALLENGE,
-                            codeChallengeMethod: 'plain',
+                            codeChallengeMethod: 'S256',
                         });
 
                         // Client B has NO consent record — must still require consent
@@ -690,7 +690,7 @@ describe('Feature: user-consent-tracking, Property 5: Narrower requests do not m
             scope: requestedScopes.join(' '),
             state: 'narrower-check',
             codeChallenge: CODE_CHALLENGE,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         };
         const csrfContext = await tokenFixture.initializeFlow(params);
         const sidCookie = await tokenFixture.login(email, password, clientId, csrfContext);
@@ -761,7 +761,7 @@ describe('Feature: user-consent-tracking, Property 5: Narrower requests do not m
                             scope: grantedScopes.join(' '),
                             state: 'consent-state',
                             codeChallenge: CODE_CHALLENGE,
-                            codeChallengeMethod: 'plain',
+                            codeChallengeMethod: 'S256',
                         });
 
                         // Step 2: Call /authorize with R ⊆ G — must NOT require consent
@@ -806,7 +806,7 @@ describe('Feature: user-consent-tracking, Property 5: Narrower requests do not m
                             scope: grantedScopes.join(' '),
                             state: 'consent-state',
                             codeChallenge: CODE_CHALLENGE,
-                            codeChallengeMethod: 'plain',
+                            codeChallengeMethod: 'S256',
                         });
 
                         // Call /authorize multiple times with different subsets of G
@@ -851,7 +851,7 @@ describe('Feature: user-consent-tracking, Property 5: Narrower requests do not m
                             scope: scopes.join(' '),
                             state: 'consent-state',
                             codeChallenge: CODE_CHALLENGE,
-                            codeChallengeMethod: 'plain',
+                            codeChallengeMethod: 'S256',
                         });
 
                         expect(await isConsentRequired(clientId, scopes)).toBe(false);
@@ -892,7 +892,7 @@ describe('Feature: user-consent-tracking, Property 5: Narrower requests do not m
                 scope: fullScopes.join(' '),
                 state: 'consent-state',
                 codeChallenge: CODE_CHALLENGE,
-                codeChallengeMethod: 'plain',
+                codeChallengeMethod: 'S256',
             });
 
             expect(await isConsentRequired(clientId, narrowScopes)).toBe(false);
@@ -955,7 +955,7 @@ describe('Feature: user-consent-tracking, Property 2: Consent required iff reque
             scope: requestedScopes.join(' '),
             state: 'iff-check',
             codeChallenge: CODE_CHALLENGE,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         };
         const csrfContext = await tokenFixture.initializeFlow(params);
         const sidCookie = await tokenFixture.login(email, password, clientId, csrfContext);
@@ -1000,7 +1000,7 @@ describe('Feature: user-consent-tracking, Property 2: Consent required iff reque
                             scope: grantedScopes.join(' '),
                             state: 'consent-state',
                             codeChallenge: CODE_CHALLENGE,
-                            codeChallengeMethod: 'plain',
+                            codeChallengeMethod: 'S256',
                         });
 
                         // Check consent with requested scopes R
@@ -1045,7 +1045,7 @@ describe('Feature: user-consent-tracking, Property 2: Consent required iff reque
                             scope: scopes.join(' '),
                             state: 'consent-state',
                             codeChallenge: CODE_CHALLENGE,
-                            codeChallengeMethod: 'plain',
+                            codeChallengeMethod: 'S256',
                         });
 
                         const consentRequired = await checkConsentRequired(clientId, scopes);
@@ -1089,7 +1089,7 @@ describe('Feature: user-consent-tracking, Property 2: Consent required iff reque
                             scope: grantedScopes.join(' '),
                             state: 'consent-state',
                             codeChallenge: CODE_CHALLENGE,
-                            codeChallengeMethod: 'plain',
+                            codeChallengeMethod: 'S256',
                         });
 
                         const consentRequired = await checkConsentRequired(clientId, requestedScopes);
@@ -1134,7 +1134,7 @@ describe('Feature: user-consent-tracking, Property 2: Consent required iff reque
                             scope: grantedScopes.join(' '),
                             state: 'consent-state',
                             codeChallenge: CODE_CHALLENGE,
-                            codeChallengeMethod: 'plain',
+                            codeChallengeMethod: 'S256',
                         });
 
                         const consentRequired = await checkConsentRequired(clientId, requestedScopes);

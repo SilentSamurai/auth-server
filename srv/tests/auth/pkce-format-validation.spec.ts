@@ -15,8 +15,7 @@ describe('PKCE format validation at token endpoint', () => {
     const email = 'admin@auth.server.com';
     const password = 'admin9000';
 
-    // A valid verifier (exactly 43 chars, unreserved charset) used as the
-    // plain challenge during login.
+    // Used as the S256 challenge during login. No verifier below matches it.
     const validChallenge = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq';
 
     beforeAll(async () => {
@@ -36,7 +35,7 @@ describe('PKCE format validation at token endpoint', () => {
             scope: 'openid profile email',
             state: 'test-state',
             codeChallenge: validChallenge,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         });
     }
 

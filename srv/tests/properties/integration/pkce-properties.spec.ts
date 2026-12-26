@@ -542,7 +542,7 @@ describe('PKCE Enforcement: required PKCE, voluntary PKCE, downgrade prevention,
             scope: 'openid profile email',
             state: 'consent-state',
             codeChallenge: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq',
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         });
     });
 
@@ -808,7 +808,7 @@ describe('PKCE Optional Flow: authorize → token exchange without code_challeng
             scope: 'openid profile email',
             state: 'consent-state',
             codeChallenge: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq',
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
         });
     });
 
@@ -831,7 +831,7 @@ describe('PKCE Optional Flow: authorize → token exchange without code_challeng
                     scope: 'openid profile email',
                     state: 'test-state',
                     codeChallenge: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq',
-                    codeChallengeMethod: 'plain',
+                    codeChallengeMethod: 'S256',
                 });
 
                 // Step 2: GET /api/oauth/authorize WITHOUT code_challenge

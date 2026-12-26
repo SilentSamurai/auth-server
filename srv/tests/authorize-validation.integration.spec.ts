@@ -197,25 +197,18 @@ describe('AuthorizeSchema validation — GET /api/oauth/authorize', () => {
     // ─── 6.3 Optional Parameter Constraint Tests ─────────────────────────────
 
     describe('optional parameter constraints (Req 1.5–1.8)', () => {
-        it('should reject code_challenge_method=invalid (Req 1.5)', async () => {
+        it('should redirect with error for code_challenge_method=invalid (RFC 7636 §4.4.1)', async () => {
             const res = await authorize(validParams({
                 code_challenge: 'some-challenge-value',
                 code_challenge_method: 'invalid',
             }));
 
-            expect(res.status).toEqual(400);
-            expect(res.body.error).toEqual('invalid_request');
-            expect(res.body.error_description).toContain('code_challenge_method');
-        });
-
-        it('should reject code_challenge_method=RS256 (not in allowed set) (Req 1.5)', async () => {
-            const res = await authorize(validParams({
-                code_challenge: 'some-challenge-value',
-                code_challenge_method: 'RS256',
-            }));
-
-            expect(res.status).toEqual(400);
-            expect(res.body.error).toEqual('invalid_request');
+            // A post-redirect error, as for "plain"
+            expect(res.status).toEqual(302);
+            const location = new URL(res.headers.location, 'http://localhost');
+            expect(location.origin + location.pathname).toEqual(REDIRECT_URI);
+            expect(location.searchParams.get('error')).toEqual('invalid_request');
+            expect(location.searchParams.get('state')).toEqual('test-state-value');
         });
 
         it('should redirect with error for nonce of 513 characters (OIDC Core §3.1.2.6)', async () => {
@@ -326,22 +319,21 @@ describe('AuthorizeSchema validation — GET /api/oauth/authorize', () => {
             expect(res.body.error).toEqual('unsupported_response_type');
         });
 
-        it('should return schema error for invalid code_challenge_method before checking client existence', async () => {
-            // Invalid code_challenge_method (schema error) + unknown client_id (business error).
-            // Schema runs first → invalid_request for code_challenge_method, not for unknown client.
+        it('should return schema error for invalid max_age before checking client existence', async () => {
+            // Invalid max_age (schema error) + unknown client_id (business error).
+            // Schema runs first → invalid_request for max_age, not for unknown client.
             const res = await authorize({
                 response_type: 'code',
                 client_id: 'non-existent-client-id-xyz',
                 redirect_uri: REDIRECT_URI,
                 scope: 'openid',
                 state: 'ordering-test-2',
-                code_challenge: 'some-challenge',
-                code_challenge_method: 'invalid',
+                max_age: -1,
             });
 
             expect(res.status).toEqual(400);
             expect(res.body.error).toEqual('invalid_request');
-            expect(res.body.error_description).toContain('code_challenge_method');
+            expect(res.body.error_description).toContain('max_age');
         });
     });
 

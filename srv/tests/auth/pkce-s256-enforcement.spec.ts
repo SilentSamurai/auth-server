@@ -11,7 +11,7 @@ import {generateAlias} from '../api-client/client';
  * Validates that:
  * - Clients with require_pkce=true reject plain method at authorize endpoint
  * - Clients with require_pkce=true accept S256 method
- * - Clients with require_pkce=false accept plain method
+ * - Clients with require_pkce=false reject plain too: see pkce-plain.integration.spec.ts
  * - Clients that previously used S256 reject plain (downgrade prevention)
  * - Fresh clients with no history accept S256 and update pkceMethodUsed
  *
@@ -27,7 +27,7 @@ describe('S256 enforcement and downgrade prevention', () => {
     const adminEmail = 'admin@auth.server.com';
     const adminPassword = 'admin9000';
 
-    // Valid PKCE verifier/challenge for plain method
+    // Valid PKCE verifier, and its challenge for the plain method
     const plainVerifier = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq';
     // For S256, compute the challenge from the verifier
     const s256Challenge = CryptUtil.generateCodeChallenge(plainVerifier, 'S256');
@@ -61,15 +61,15 @@ describe('S256 enforcement and downgrade prevention', () => {
         const redirectUri = 'https://pkce-test.example.com/callback';
 
         try {
-            // Get a sid cookie using a different client that accepts plain (auth.server.com).
+            // Get a sid cookie using a different client (auth.server.com).
             // The require_pkce check only fires when a session exists and authorize is called.
             const sidCookie = await tokenFixture.fetchSidCookieFlow(adminEmail, adminPassword, {
                 clientId: 'auth.server.com',
                 redirectUri: 'http://localhost:3000/callback',
                 scope: 'openid profile email',
                 state: 'test-state',
-                codeChallenge: plainVerifier,
-                codeChallengeMethod: 'plain',
+                codeChallenge: s256Challenge,
+                codeChallengeMethod: 'S256',
             });
 
             const response = await app.getHttpServer()
@@ -117,33 +117,6 @@ describe('S256 enforcement and downgrade prevention', () => {
                 state: 'test-state',
                 codeChallenge: s256Challenge,
                 codeChallengeMethod: 'S256',
-            });
-            expect(code).toBeDefined();
-            expect(typeof code).toBe('string');
-        } finally {
-            await clientApi.deleteClient(clientId);
-        }
-    });
-
-    it('accepts plain method when client has require_pkce=false', async () => {
-        const created = await clientApi.createClient(testTenantId, 'PKCE Optional Client', {
-            alias: generateAlias('PKCE Optional Client'),
-            requirePkce: false,
-            isPublic: true,
-            allowedScopes: 'openid profile email',
-            redirectUris: ['https://pkce-test.example.com/callback'],
-        });
-        const clientId = created.client.clientId;
-        const redirectUri = 'https://pkce-test.example.com/callback';
-
-        try {
-            const code = await tokenFixture.fetchAuthCodeWithConsentFlow(adminEmail, adminPassword, {
-                clientId,
-                redirectUri,
-                scope: 'openid profile email',
-                state: 'test-state',
-                codeChallenge: plainVerifier,
-                codeChallengeMethod: 'plain',
             });
             expect(code).toBeDefined();
             expect(typeof code).toBe('string');
@@ -201,32 +174,6 @@ describe('S256 enforcement and downgrade prevention', () => {
                 state: 'test-state',
                 codeChallenge: s256Challenge,
                 codeChallengeMethod: 'S256',
-            });
-            expect(code).toBeDefined();
-        } finally {
-            await clientApi.deleteClient(clientId);
-        }
-    });
-
-    it('accepts plain for fresh client with no history', async () => {
-        const created = await clientApi.createClient(testTenantId, 'Fresh Plain Client', {
-            alias: generateAlias('Fresh Plain Client'),
-            requirePkce: false,
-            isPublic: true,
-            allowedScopes: 'openid profile email',
-            redirectUris: ['https://pkce-test.example.com/callback'],
-        });
-        const clientId = created.client.clientId;
-        const redirectUri = 'https://pkce-test.example.com/callback';
-
-        try {
-            const code = await tokenFixture.fetchAuthCodeWithConsentFlow(adminEmail, adminPassword, {
-                clientId,
-                redirectUri,
-                scope: 'openid profile email',
-                state: 'test-state',
-                codeChallenge: plainVerifier,
-                codeChallengeMethod: 'plain',
             });
             expect(code).toBeDefined();
         } finally {

@@ -1,7 +1,7 @@
 import * as fc from 'fast-check';
 import * as jwt from 'jsonwebtoken';
 import {SharedTestFixture} from '../../shared-test.fixture';
-import {TokenFixture} from '../../token.fixture';
+import {TokenFixture, pkceChallenge} from '../../token.fixture';
 
 /**
  * Feature: nonce-replay-protection, Property 1: Nonce round-trip integrity —
@@ -17,7 +17,7 @@ describe('Feature: nonce-replay-protection, Property 1: Nonce round-trip integri
     const clientId = 'auth.server.com';
     const redirectUri = 'http://localhost:3000/callback';
     const verifier = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq';
-    const challenge = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq';
+    const challenge = pkceChallenge(verifier);
     const email = 'admin@auth.server.com';
     const password = 'admin9000';
 
@@ -32,7 +32,7 @@ describe('Feature: nonce-replay-protection, Property 1: Nonce round-trip integri
     async function loginForCode(nonce: string): Promise<string> {
         return tokenFixture.fetchAuthCode(email, password, clientId, redirectUri, {
             codeChallenge: challenge,
-            codeChallengeMethod: 'plain',
+            codeChallengeMethod: 'S256',
             scope: 'openid profile email',
             nonce,
         });

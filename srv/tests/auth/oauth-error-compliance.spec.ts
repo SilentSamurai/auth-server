@@ -192,7 +192,7 @@ describe('OAuth Error Response Compliance (RFC 6749 §5.2)', () => {
                     password: 'wrong-password',
                     client_id: 'auth.server.com',
                     code_challenge: 'test-challenge',
-                    code_challenge_method: 'plain',
+                    code_challenge_method: 'S256',
                 })
                 .set('Accept', 'application/json');
 
@@ -208,7 +208,7 @@ describe('OAuth Error Response Compliance (RFC 6749 §5.2)', () => {
                     password: 'admin9000',
                     client_id: 'nonexistent.domain.xyz',
                     code_challenge: 'test-challenge',
-                    code_challenge_method: 'plain',
+                    code_challenge_method: 'S256',
                 })
                 .set('Accept', 'application/json');
 
