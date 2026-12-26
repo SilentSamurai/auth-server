@@ -15,7 +15,7 @@
         "test": "start-server-and-test start:backend http://localhost:9001 \"npm run seed && k6 run tests/well-known.js && k6 run tests/authorize.js && k6 run  tests/introspection.js\""
     },
     "dependencies": {
-        "@faker-js/faker": "^8.4.1"
+        "@faker-js/faker": "^10.6.0"
     },
     "devDependencies": {
         "cross-env": "^7.0.3",
