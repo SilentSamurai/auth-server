@@ -10,6 +10,7 @@ import {Action} from "../casl/actions.enum";
 import {SubjectEnum} from '../entity/subjectEnum';
 import {ClientService} from './client.service';
 import {isWebUrl} from '../util/redirect-uri.validator';
+import {assertPublicWebhookUrl} from '../util/ssrf-guard';
 import {AppClientAuditLogger} from '../log/app-client-audit.logger';
 import {TechnicalTokenService} from '../core/technical-token.service';
 
@@ -308,7 +309,9 @@ export class AppService {
     ): Promise<WebhookTestResult> {
         const start = Date.now();
         try {
-            const response = await fetch(url, {method: 'POST', headers, body});
+            // SSRF guard: refuse private/internal destinations, and never follow a redirect (which could point at one).
+            await assertPublicWebhookUrl(url);
+            const response = await fetch(url, {method: 'POST', headers, body, redirect: 'error'});
             const latencyMs = Date.now() - start;
             let parsedBody: any = null;
             let bodyValid = false;

@@ -356,6 +356,12 @@ POST /api/apps/:appId/test-webhook
 Sends a test notification to the app's configured onboarding callback URL. Use this to verify that the webhook
 integration works correctly before enabling onboarding for live tenants.
 
+To prevent server-side request forgery (CWE-918), the server refuses to call a webhook whose host is — or whose DNS
+name resolves to — a private, loopback, link-local or otherwise internal address (loopback is allowed outside
+production for local development), and it never follows an HTTP redirect from a webhook. A refused or redirecting
+destination is reported as a failed probe (`status: null`); the same guard applies to the onboard/offboard webhooks
+called during subscribe and unsubscribe.
+
 **Path Parameters**
 
 | Parameter | Description         |

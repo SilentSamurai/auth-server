@@ -1,5 +1,6 @@
 import {defineConfig} from 'cypress'
 import {authIdpTasks, removeAuthIdpHome} from './cypress/auth-idp-tasks'
+import {webhookServerTasks} from './cypress/webhook-server-tasks'
 
 export default defineConfig({
 
@@ -10,6 +11,7 @@ export default defineConfig({
         experimentalOriginDependencies: true,
         setupNodeEvents(on) {
             on('task', authIdpTasks);
+            on('task', webhookServerTasks);
             on('after:run', removeAuthIdpHome);
         },
     },
