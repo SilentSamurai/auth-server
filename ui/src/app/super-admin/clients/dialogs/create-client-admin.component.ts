@@ -85,11 +85,6 @@ import {errorMessage} from '../../error-message';
                                [(ngModel)]="allowPasswordGrant" name="allowPasswordGrant">
                         <label class="form-check-label" for="allowPasswordGrant">Allow Password Grant</label>
                     </div>
-                    <div class="mb-3 form-check">
-                        <input type="checkbox" class="form-check-input" id="allowRefreshToken"
-                               [(ngModel)]="allowRefreshToken" name="allowRefreshToken">
-                        <label class="form-check-label" for="allowRefreshToken">Allow Refresh Token</label>
-                    </div>
                 </form>
             </app-dialog-tab>
 
@@ -119,7 +114,6 @@ export class CreateClientAdminComponent implements OnInit {
     isPublic: boolean = false;
     requirePkce: boolean = false;
     allowPasswordGrant: boolean = false;
-    allowRefreshToken: boolean = true;
     idTokenSignedResponseAlg: string = 'RS256';
 
     submitting = false;
@@ -177,7 +171,6 @@ export class CreateClientAdminComponent implements OnInit {
                 isPublic: this.isPublic,
                 requirePkce: this.requirePkce,
                 allowPasswordGrant: this.allowPasswordGrant,
-                allowRefreshToken: this.allowRefreshToken,
                 idTokenSignedResponseAlg: this.idTokenSignedResponseAlg,
             };
 

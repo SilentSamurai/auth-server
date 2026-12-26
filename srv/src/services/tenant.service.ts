@@ -725,7 +725,6 @@ export class TenantService implements OnModuleInit {
             responseTypes: 'code',
             tokenEndpointAuthMethod: 'none',
             requirePkce: false,
-            allowRefreshToken: true,
             clientSecrets: [],
             tenantId,
         });

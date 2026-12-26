@@ -53,11 +53,6 @@ import {errorMessage} from '../../error-message';
                                [(ngModel)]="form.allowPasswordGrant" name="allowPasswordGrant">
                         <label class="form-check-label" for="allowPasswordGrant">Allow Password Grant</label>
                     </div>
-                    <div class="mb-3 form-check">
-                        <input type="checkbox" class="form-check-input" id="allowRefreshToken"
-                               [(ngModel)]="form.allowRefreshToken" name="allowRefreshToken">
-                        <label class="form-check-label" for="allowRefreshToken">Allow Refresh Token</label>
-                    </div>
                 </form>
             </app-dialog-tab>
 
@@ -82,7 +77,6 @@ export class EditClientAdminComponent implements OnInit {
         allowedResources: '',
         requirePkce: false,
         allowPasswordGrant: false,
-        allowRefreshToken: true,
         idTokenSignedResponseAlg: 'RS256',
     };
     submitting = false;
@@ -103,7 +97,6 @@ export class EditClientAdminComponent implements OnInit {
             allowedResources: this.client.allowedResources?.join(', ') || '',
             requirePkce: this.client.requirePkce,
             allowPasswordGrant: this.client.allowPasswordGrant,
-            allowRefreshToken: this.client.allowRefreshToken,
             idTokenSignedResponseAlg: this.client.idTokenSignedResponseAlg,
         };
     }
@@ -137,7 +130,6 @@ export class EditClientAdminComponent implements OnInit {
             if (this.form.allowedResources.trim() !== originalResources) body.allowedResources = parsedResources;
             if (this.form.requirePkce !== this.client.requirePkce) body.requirePkce = this.form.requirePkce;
             if (this.form.allowPasswordGrant !== this.client.allowPasswordGrant) body.allowPasswordGrant = this.form.allowPasswordGrant;
-            if (this.form.allowRefreshToken !== this.client.allowRefreshToken) body.allowRefreshToken = this.form.allowRefreshToken;
             if (this.form.idTokenSignedResponseAlg !== this.client.idTokenSignedResponseAlg) body.idTokenSignedResponseAlg = this.form.idTokenSignedResponseAlg;
 
             if (Object.keys(body).length === 0) {

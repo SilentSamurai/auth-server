@@ -78,8 +78,7 @@ Content-Type: application/json
     "allowedScopes": "openid profile email",
     "grantTypes": "authorization_code refresh_token",
     "responseTypes": "code",
-    "requirePkce": true,
-    "allowRefreshToken": true
+    "requirePkce": true
 }
 ```
 

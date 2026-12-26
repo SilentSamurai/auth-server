@@ -128,7 +128,6 @@ erDiagram
         boolean require_pkce
         varchar pkce_method_used
         boolean allow_password_grant
-        boolean allow_refresh_token
         varchar name
         varchar alias UK
         varchar tenant_id FK
@@ -390,7 +389,6 @@ OAuth client applications registered within a tenant.
 | `require_pkce`               | BOOLEAN     | —        | `false`                 | —                               |
 | `pkce_method_used`           | VARCHAR     | Yes      | —                       | —                               |
 | `allow_password_grant`       | BOOLEAN     | —        | `false`                 | —                               |
-| `allow_refresh_token`        | BOOLEAN     | —        | `true`                  | —                               |
 | `name`                       | VARCHAR     | Yes      | —                       | —                               |
 | `alias`                      | VARCHAR     | Yes      | —                       | UNIQUE                          |
 | `tenant_id`                  | VARCHAR(36) | No       | —                       | FK → `tenants.id` (CASCADE)     |

@@ -40,7 +40,6 @@ describe('the client of auth-idp', () => {
         tokenEndpointAuthMethod: 'none',
         requirePkce: true,
         allowPasswordGrant: false,
-        allowRefreshToken: true,
         allowedResources: null,
         idTokenSignedResponseAlg: 'RS256',
     };

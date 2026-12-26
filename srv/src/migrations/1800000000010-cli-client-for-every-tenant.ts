@@ -18,10 +18,10 @@ export class CliClientForEveryTenant1800000000010 implements MigrationInterface 
             await queryRunner.query(`
                 INSERT INTO clients (id, client_id, alias, tenant_id, name, client_secrets, redirect_uris, allowed_scopes,
                                      grant_types, response_types, token_endpoint_auth_method, is_public, require_pkce,
-                                     allow_password_grant, allow_refresh_token)
+                                     allow_password_grant)
                 VALUES (${parameters.join(", ")}, 'auth-idp', '[]', '["http://127.0.0.1/callback"]',
                         'openid profile email offline_access', 'authorization_code', 'code', 'none', true, true,
-                        false, true)
+                        false)
             `, [randomUUID(), randomUUID(), alias, id]);
         }
     }

@@ -29,7 +29,7 @@ const logger = new Logger("TokenIssuanceService");
  */
 interface RefreshTokenDecision {
     eligible: boolean;
-    reason: 'offline_access_scope' | 'client_allow_refresh_token' | 'refresh_token_not_eligible';
+    reason: 'offline_access_scope' | 'user_sign_in' | 'refresh_token_not_eligible';
 }
 
 /**
@@ -157,7 +157,6 @@ export class TokenIssuanceService {
         // Determine refresh token eligibility (Requirements: 1.1, 1.2, 1.3, 2.1, 2.2, 8.1, 8.2, 8.3)
         const refreshTokenDecision = this.claimsService.shouldIssueRefreshToken(
             scopes,
-            client,
             options?.grant_type ?? GRANT_TYPES.PASSWORD,
         );
 
@@ -422,7 +421,6 @@ export class TokenIssuanceService {
         // Determine refresh token eligibility (Requirements: 1.1, 1.2, 2.1, 2.2, 8.1, 8.2, 8.3)
         const refreshTokenDecision = this.claimsService.shouldIssueRefreshToken(
             scopes,
-            client,
             options?.grant_type ?? GRANT_TYPES.PASSWORD,
         );
 

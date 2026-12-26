@@ -73,7 +73,6 @@ const CreateClientSchema = yup.object().shape({
     isPublic: yup.boolean(),
     requirePkce: yup.boolean(),
     allowPasswordGrant: yup.boolean(),
-    allowRefreshToken: yup.boolean(),
     allowedResources: allowedResourcesSchema,
     idTokenSignedResponseAlg: idTokenSignedResponseAlgSchema,
 });
@@ -86,7 +85,6 @@ const UpdateClientSchema = yup.object().shape({
     allowedResources: allowedResourcesSchema,
     requirePkce: yup.boolean(),
     allowPasswordGrant: yup.boolean(),
-    allowRefreshToken: yup.boolean(),
     idTokenSignedResponseAlg: idTokenSignedResponseAlgSchema,
 });
 
@@ -114,7 +112,6 @@ export class ClientController {
             isPublic?: boolean;
             requirePkce?: boolean;
             allowPasswordGrant?: boolean;
-            allowRefreshToken?: boolean;
             allowedResources?: string[] | null;
             idTokenSignedResponseAlg?: SigningAlgorithm;
         },
@@ -132,7 +129,6 @@ export class ClientController {
             body.isPublic,
             body.requirePkce,
             body.allowPasswordGrant,
-            body.allowRefreshToken,
             body.allowedResources,
             body.idTokenSignedResponseAlg,
         );
@@ -192,7 +188,6 @@ export class ClientController {
             allowedResources?: string[] | null;
             requirePkce?: boolean;
             allowPasswordGrant?: boolean;
-            allowRefreshToken?: boolean;
             idTokenSignedResponseAlg?: SigningAlgorithm;
         },
     ) {

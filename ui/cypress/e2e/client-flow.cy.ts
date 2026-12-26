@@ -78,7 +78,6 @@ describe('Client Flow', () => {
         cy.contains('Token Endpoint Auth Method').should('exist');
         cy.contains('Require PKCE').should('exist');
         cy.contains('Allow Password Grant').should('exist');
-        cy.contains('Allow Refresh Token').should('exist');
     });
 
     // Opens the client detail page, clicks "Rotate Secret", confirms the dialog,

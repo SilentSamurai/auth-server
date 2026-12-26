@@ -55,9 +55,6 @@ pub enum ClientCommand {
         /// Whether sign-ins need PKCE
         #[arg(long, value_name = "yes|no", value_parser = yes_no(), action = ArgAction::Set, default_value = "yes")]
         require_pkce: bool,
-        /// Whether it can stay signed in
-        #[arg(long, value_name = "yes|no", value_parser = yes_no(), action = ArgAction::Set, default_value = "yes")]
-        refresh_token: bool,
         /// How ID tokens are signed [default: RS256]
         #[arg(long, value_name = "ALGORITHM")]
         id_token_alg: Option<String>,
@@ -79,9 +76,6 @@ pub enum ClientCommand {
         /// Whether sign-ins need PKCE
         #[arg(long, value_name = "yes|no", value_parser = yes_no())]
         require_pkce: Option<bool>,
-        /// Whether it can stay signed in
-        #[arg(long, value_name = "yes|no", value_parser = yes_no())]
-        refresh_token: Option<bool>,
         /// How ID tokens are signed
         #[arg(long, value_name = "ALGORITHM")]
         id_token_alg: Option<String>,
@@ -151,7 +145,6 @@ pub fn run(command: ClientCommand, options: &Options) -> Result<Outcome> {
             resource,
             grant_type,
             require_pkce,
-            refresh_token,
             id_token_alg,
             secret,
         } => {
@@ -170,7 +163,6 @@ pub fn run(command: ClientCommand, options: &Options) -> Result<Outcome> {
                     "allowedResources": resource,
                     "grantTypes": grant_type.join(" "),
                     "requirePkce": require_pkce,
-                    "allowRefreshToken": refresh_token,
                     "idTokenSignedResponseAlg": id_token_alg,
                 }));
                 api.post("/clients/create", client)
@@ -182,7 +174,7 @@ pub fn run(command: ClientCommand, options: &Options) -> Result<Outcome> {
             }
             secret.keep(|client| format!("Registered {}. Client id: {}", client.alias, client.client_id), request)
         }
-        ClientCommand::Update { client, name, lists, require_pkce, refresh_token, id_token_alg } => {
+        ClientCommand::Update { client, name, lists, require_pkce, id_token_alg } => {
             let api = options.api()?;
             let client = find::client(&api, &client)?;
             let scopes: Vec<String> = client.allowed_scopes.split_whitespace().map(str::to_owned).collect();
@@ -192,7 +184,6 @@ pub fn run(command: ClientCommand, options: &Options) -> Result<Outcome> {
                 "allowedScopes": edited(&scopes, &lists.add_scope, &lists.remove_scope)?.map(|scopes| scopes.join(" ")),
                 "allowedResources": edited(&client.allowed_resources, &lists.add_resource, &lists.remove_resource)?,
                 "requirePkce": require_pkce,
-                "allowRefreshToken": refresh_token,
                 "idTokenSignedResponseAlg": id_token_alg,
             }))?;
             let removed = [lists.remove_redirect_uri, lists.remove_scope, lists.remove_resource].concat();
