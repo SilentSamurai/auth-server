@@ -1,7 +1,7 @@
 # Auth Server
 
 [![Build, Test & Create Docker Image](https://github.com/SilentSamurai/auth-server/actions/workflows/build.yaml/badge.svg)](https://github.com/SilentSamurai/auth-server/actions/workflows/build.yaml)
-[![Build & Release Docker Image](https://github.com/SilentSamurai/auth-server/actions/workflows/release.yaml/badge.svg)](https://github.com/SilentSamurai/auth-server/actions/workflows/release.yaml)
+[![Publish Docker Image](https://github.com/SilentSamurai/auth-server/actions/workflows/publish.yaml/badge.svg)](https://github.com/SilentSamurai/auth-server/actions/workflows/publish.yaml)
 
 A production-ready, OIDC-compatible OAuth Authorization service built
 with [NestJS](https://nestjs.com), [Angular](https://angular.io/), and [TypeScript](https://www.typescriptlang.org/).
@@ -16,7 +16,7 @@ RFC 9964) as well as RS256, ES256 and Ed25519, chosen per tenant. See
 
 The easiest way to run Auth Server — no source code needed. The standalone image bundles both the UI and backend API.
 
-**Image:** [`sd25/auth-server`](https://hub.docker.com/repository/docker/sd25/auth-server/general)
+**Image:** [`sd25/auth-server`](https://hub.docker.com/r/sd25/auth-server)
 
 ### SQLite (zero dependencies)
 
