@@ -28,7 +28,9 @@ import {Client} from "../entity/client.entity";
 import {ClientService} from "../services/client.service";
 import {CorsOriginService} from "../services/cors-origin.service";
 import {ResourceIndicatorValidator} from "../auth/resource-indicator.validator";
-import {RefreshTokenService} from "../auth/refresh-token.service";
+import {familyIdOfCode, RefreshTokenService} from "../auth/refresh-token.service";
+import {AuthCode} from "../entity/auth_code.entity";
+import {SecurityEventLogger} from "../security/security-event-logger.service";
 
 const logger = new Logger("TokenController");
 
@@ -44,6 +46,7 @@ export class TokenController {
         private readonly clientService: ClientService,
         private readonly refreshTokenService: RefreshTokenService,
         private readonly corsOriginService: CorsOriginService,
+        private readonly securityEventLogger: SecurityEventLogger,
     ) {
     }
 
@@ -124,8 +127,61 @@ export class TokenController {
         );
         await validationPipe.transform(body, null);
 
-        const authCode = await this.authCodeService.redeemAuthCode(body.code);
+        let authCode: AuthCode;
+        try {
+            authCode = await this.authCodeService.redeemAuthCode(body.code);
+        } catch (refusal) {
+            await this.revokeTokensOfUsedCode(body);
+            throw refusal;
+        }
+        await this.checkCodeGrantRequest(body, authCode);
 
+        const user = await this.authUserService.findUserById(authCode.userId);
+        const tenant = await this.authUserService.findTenantById(authCode.tenantId);
+
+        return this.tokenIssuanceService.issueToken(user, tenant, {
+            subscriberTenantHint: authCode.subscriberTenantHint,
+            // What the user agreed to. The token request of this grant has no scope of its own (RFC 6749 §4.1.3)
+            requestedScope: authCode.scope,
+            nonce: authCode.nonce ?? undefined,
+            sid: authCode.sid ?? undefined,
+            grant_type: GRANT_TYPES.CODE,
+            requireAuthTime: authCode.requireAuthTime,
+            resource: authCode.resource ?? undefined,
+            oauthClientId: authCode.clientId,
+            familyId: familyIdOfCode(authCode.code),
+        });
+    }
+
+    /**
+     * RFC 6749 §4.1.2: when a code is used a second time, the refresh tokens of its first use are revoked, because either of
+     * the two requests may come from a thief. Only a request that could have redeemed the code itself does this. Otherwise
+     * anyone who finds a used code, in a log for example, could end the user's sign-in.
+     */
+    private async revokeTokensOfUsedCode(body: any): Promise<void> {
+        const authCode = await this.authCodeService.findUsedCode(body.code);
+        if (!authCode) {
+            return;
+        }
+        try {
+            await this.checkCodeGrantRequest(body, authCode);
+        } catch (error) {
+            logger.warn(`Used auth code presented again by a request that fails the checks, nothing is revoked (client_id '${authCode.clientId}'): ${error.message}`);
+            return;
+        }
+
+        const familyId = familyIdOfCode(authCode.code);
+        this.securityEventLogger.authCodeReplayDetected({
+            familyId,
+            clientId: authCode.clientId,
+            userId: authCode.userId,
+            tenantId: authCode.tenantId,
+        });
+        await this.refreshTokenService.revokeFamily(familyId);
+    }
+
+    /** Checks that the request comes from the client that the code was issued to. Throws if not. */
+    private async checkCodeGrantRequest(body: any, authCode: AuthCode): Promise<void> {
         if (body.client_id !== authCode.clientId) {
             logger.warn(`Auth code grant mismatch: stored client_id '${authCode.clientId}' does not match request client_id '${body.client_id}'`);
             throw OAuthException.invalidGrant("The authorization code was not issued to this client or the client_id is invalid.");
@@ -173,21 +229,6 @@ export class TokenController {
             logger.warn(`PKCE downgrade rejected: code_verifier presented for an authorization code issued without a code_challenge (client_id '${body.client_id}')`);
             throw OAuthException.invalidGrant("A code_verifier was presented but the authorization code was issued without a code_challenge");
         }
-
-        const user = await this.authUserService.findUserById(authCode.userId);
-        const tenant = await this.authUserService.findTenantById(authCode.tenantId);
-
-        return this.tokenIssuanceService.issueToken(user, tenant, {
-            subscriberTenantHint: authCode.subscriberTenantHint,
-            // What the user agreed to. The token request of this grant has no scope of its own (RFC 6749 §4.1.3)
-            requestedScope: authCode.scope,
-            nonce: authCode.nonce ?? undefined,
-            sid: authCode.sid ?? undefined,
-            grant_type: GRANT_TYPES.CODE,
-            requireAuthTime: authCode.requireAuthTime,
-            resource: authCode.resource ?? undefined,
-            oauthClientId: authCode.clientId,
-        });
     }
 
     private async handlePasswordGrant(body: any): Promise<any> {

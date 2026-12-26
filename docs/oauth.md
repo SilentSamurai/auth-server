@@ -169,6 +169,9 @@ The tokens get the scopes that the user agreed to in the authorization request. 
 | `400`  | `invalid_grant`     | `code_verifier` presented for a code issued without a `code_challenge` (PKCE downgrade) |
 | `400`  | `invalid_scope`     | The client may use none of the requested scopes |
 
+A code works once: when the same client presents it a second time, the server also revokes the refresh tokens that came
+from its first use ([RFC 6749 §4.1.2](https://www.rfc-editor.org/rfc/rfc6749.html#section-4.1.2)).
+
 ---
 
 ### Password Grant (Legacy)

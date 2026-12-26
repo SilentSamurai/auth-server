@@ -5,21 +5,16 @@ import {expect2xx} from "../api-client/client";
 /**
  * Integration tests for auth code cleanup cron behavior (Test Group 7).
  *
- * The cleanup cron (`deleteExpiredAuthCodes`) deletes auth codes where:
- *   - `expires_at < NOW()` (expired codes), OR
- *   - `used = true` (already-redeemed codes)
+ * The cleanup cron (`deleteExpiredAuthCodes`) deletes auth codes where `expires_at < NOW()`.
  *
- * Active codes (not expired, not used) must survive cleanup.
+ * Active codes must survive cleanup, and so must used ones until they expire: a second use has to be noticed.
  *
  * Since SharedTestFixture does not expose direct database or service access,
  * we verify the cleanup contract indirectly through the API:
  *
- * 1. Used codes are rejected on re-exchange — proves `used=true` is set,
- *    which is the condition the cron targets for deletion.
+ * 1. Used codes are rejected on re-exchange — proves `used=true` is set.
  * 2. Active (unused, non-expired) codes can still be exchanged — proves
  *    they are not affected by the used/expired conditions.
- * 3. The cron's DELETE query (`expires_at < NOW() OR used = true`) is
- *    verified at the unit level in auth-code.service.spec.ts.
  *
  * Together, these tests confirm the data states that the cron operates on
  * are correctly established by the auth code lifecycle.
