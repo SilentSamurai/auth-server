@@ -18,13 +18,21 @@ The easiest way to run Auth Server — no source code needed. The standalone ima
 
 **Image:** [`sd25/auth-server`](https://hub.docker.com/r/sd25/auth-server)
 
+> **Note:** The image boots `systemd` as PID 1 (the same model it runs under in production, a Proxmox LXC). A plain
+> `docker run` therefore needs `--privileged`, a writable cgroup mount, and tmpfs for `/run` — the flags below provide
+> them. It also needs `COOKIE_SECRET`: the backend runs in production mode and refuses to start without it.
+
 ### SQLite (zero dependencies)
 
 ```bash
 docker run -d \
   --name auth-server \
+  --privileged \
+  -v /sys/fs/cgroup:/sys/fs/cgroup:rw \
+  --tmpfs /run --tmpfs /run/lock \
   -p 80:80 \
   -p 9001:9001 \
+  -e COOKIE_SECRET=change-this-to-a-long-random-string \
   -e SUPER_ADMIN_EMAIL=admin@auth.server.com \
   -e SUPER_ADMIN_PASSWORD=changeme \
   -e SUPER_TENANT_DOMAIN=auth.server.com \
@@ -40,6 +48,9 @@ docker run -d \
 ```bash
 docker run -d \
   --name auth-server \
+  --privileged \
+  -v /sys/fs/cgroup:/sys/fs/cgroup:rw \
+  --tmpfs /run --tmpfs /run/lock \
   -p 80:80 \
   -p 9001:9001 \
   -e DATABASE_TYPE=postgres \
@@ -48,6 +59,7 @@ docker run -d \
   -e DATABASE_NAME=auth_db \
   -e DATABASE_USERNAME=dbuser \
   -e DATABASE_PASSWORD=dbpassword \
+  -e COOKIE_SECRET=change-this-to-a-long-random-string \
   -e SUPER_ADMIN_EMAIL=admin@auth.server.com \
   -e SUPER_ADMIN_PASSWORD=changeme \
   -e SUPER_TENANT_DOMAIN=auth.server.com \
@@ -65,6 +77,7 @@ docker run -d \
 | `SUPER_ADMIN_EMAIL`             | Initial super-admin email                     | `admin@auth.server.com` |
 | `SUPER_ADMIN_PASSWORD`          | Initial super-admin password                  | `admin9000`             |
 | `SUPER_TENANT_DOMAIN`           | Domain of the root tenant                     | `auth.server.com`       |
+| `COOKIE_SECRET`                 | Secret used to sign cookies. Required in production — the server refuses to start without it | — |
 | `DATABASE_TYPE`                 | `sqlite` or `postgres`                        | `sqlite`                |
 | `DATABASE_HOST`                 | PostgreSQL host                               | `127.0.0.1`             |
 | `DATABASE_PORT`                 | PostgreSQL port                               | `5432`                  |
@@ -107,7 +120,6 @@ docker run -d \
 ├── compat-tests        → OIDC compatibility and integration tests
 ├── external-user-app   → Mock external application for testing integrations
 ├── cli                 → auth-idp, the command line for tenant admins and their AI agents
-├── helm                → Kubernetes Helm charts
 ├── Taskfile.yml        → Task runner configuration for orchestration
 └── docker-compose.yml  → Local multi-container setup
 ```
@@ -127,7 +139,7 @@ docker run -d \
     * Fake SMTP server for local email testing.
     * Comprehensive test suites (Unit, Integration, E2E, OIDC Compatibility).
     * Task runner (`task`) for easy orchestration.
-* **Deployment Ready**: Dockerfiles, Helm charts, and CI/CD workflows provided.
+* **Deployment Ready**: Dockerfiles and CI/CD workflows provided.
 
 ---
 
@@ -253,12 +265,6 @@ npm test
 
 ```bash
 docker-compose up --build
-```
-
-### Kubernetes (Helm)
-
-```bash
-helm upgrade --install auth-server ./helm/auth-server --namespace auth-server --create-namespace
 ```
 
 ---

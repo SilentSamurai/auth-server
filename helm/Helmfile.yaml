@@ -1,8 +1,0 @@
-helmBinary: helm
-
-releases:
-  - name: auth-server
-    namespace: default
-    createNamespace: true
-    chart: ./auth-server
-    version: 0.2.0
