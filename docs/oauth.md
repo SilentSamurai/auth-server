@@ -166,6 +166,7 @@ The tokens get the scopes that the user agreed to in the authorization request. 
 | `400`  | `invalid_request`   | Missing required parameters          |
 | `401`  | `invalid_client`    | Invalid client credentials           |
 | `400`  | `invalid_grant`     | PKCE code_verifier does not match    |
+| `400`  | `invalid_grant`     | `code_verifier` presented for a code issued without a `code_challenge` (PKCE downgrade) |
 | `400`  | `invalid_scope`     | The client may use none of the requested scopes |
 
 ---

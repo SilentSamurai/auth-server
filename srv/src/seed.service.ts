@@ -212,6 +212,7 @@ export class SeedService {
                 },
                 {name: "PKCE Bug Condition Test Tenant", domain: "pkce-bug-condition-test.local", signUp: false},
                 {name: "PKCE Preservation Test Tenant", domain: "pkce-preservation-test.local", signUp: false},
+                {name: "PKCE Downgrade Test Tenant", domain: "pkce-downgrade-test.local", signUp: false},
                 {
                     name: "PKCE E2E Test Tenant",
                     domain: "pkce-e2e-test.local",
@@ -242,6 +243,7 @@ export class SeedService {
                 },
                 {name: "Client Access A Test Tenant", domain: "client-access-a-test.local", signUp: false},
                 {name: "Client Access B Test Tenant", domain: "client-access-b-test.local", signUp: false},
+                {name: "Code Grant Auth Test Tenant", domain: "code-grant-auth-test.local", signUp: false},
                 {name: "Sign Out Test Tenant", domain: "sign-out-test.local", signUp: false},
                 {name: "Session Renewal Test Tenant", domain: "session-renewal-test.local", signUp: false},
                 {name: "Login Messages Test Tenant", domain: "login-messages-test.local", signUp: true},
@@ -258,7 +260,7 @@ export class SeedService {
                 {name: "Tenant CLI Other Tenant", domain: "tenant-cli-other-test.local", signUp: false},
                 {name: "Invitation Test Tenant", domain: "invitation-test.local", signUp: false},
                 {name: "Stay Signed In Test Tenant", domain: "stay-signed-in-test.local", signUp: false},
-                {name: "Code Grant Auth Test Tenant", domain: "code-grant-auth-test.local", signUp: false},
+                {name: "Email Link Purpose Test Tenant", domain: "email-link-purpose-test.local", signUp: true},
             ];
 
             for (const {name, domain, signUp, redirectUris} of dummyTenants) {
