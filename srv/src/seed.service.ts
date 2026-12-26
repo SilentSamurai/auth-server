@@ -258,6 +258,8 @@ export class SeedService {
                 {name: "Tenant CLI Other Tenant", domain: "tenant-cli-other-test.local", signUp: false},
                 {name: "Invitation Test Tenant", domain: "invitation-test.local", signUp: false},
                 {name: "Stay Signed In Test Tenant", domain: "stay-signed-in-test.local", signUp: false},
+                {name: "Webhook Address Test Tenant", domain: "webhook-address-test.local", signUp: false},
+                {name: "Webhook Subscriber Tenant", domain: "webhook-subscriber-test.local", signUp: false},
             ];
 
             for (const {name, domain, signUp, redirectUris} of dummyTenants) {
