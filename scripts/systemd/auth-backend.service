@@ -6,8 +6,14 @@ Wants=network-online.target
 
 [Service]
 Type=simple
+# Not root, so that a hole in the backend does not give away the container. Only systemd reads the EnvironmentFile.
+User=auth-server
+Group=auth-server
+NoNewPrivileges=yes
 WorkingDirectory=/home/app/srv
 EnvironmentFile=/run/container.env
+# In earlier versions the backend was root, and so is the owner of an SQLite database kept from then. "+" runs this as root.
+ExecStartPre=+/bin/chown --recursive --no-dereference auth-server:auth-server /home/app/srv/db
 ExecStart=/usr/local/bin/start-backend.sh
 Restart=on-failure
 RestartSec=2
