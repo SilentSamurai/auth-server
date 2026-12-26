@@ -58,7 +58,7 @@ export async function prepareApp() {
     // In production, COOKIE_SECRET is required. In development, fall back to a dev secret.
     let cookieSecret = Environment.get('COOKIE_SECRET', '');
     if (!cookieSecret) {
-        if (process.env.NODE_ENV === 'production') {
+        if (Environment.isProduction()) {
             console.error('FATAL: COOKIE_SECRET environment variable is required in production. Refusing to start.');
             process.exit(1);
         }

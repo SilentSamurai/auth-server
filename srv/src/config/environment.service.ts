@@ -76,9 +76,16 @@ export class Environment {
 
     /**
      * Is a production environment?
+     *
+     * The loaded ENV profile is authoritative: a process started with
+     * ENV=production gets the production safeguards even when an inherited
+     * NODE_ENV says otherwise (dotenv does not overwrite an already-set
+     * NODE_ENV, so .env.production cannot be relied on to flip it). NODE_ENV
+     * is still honoured so an explicit NODE_ENV=production keeps counting.
      */
     static isProduction(): boolean {
-        return process.env.NODE_ENV === "production";
+        return (process.env.ENV || "development") === "production"
+            || process.env.NODE_ENV === "production";
     }
 
     /**
