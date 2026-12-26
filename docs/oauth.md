@@ -222,6 +222,23 @@ POST /api/oauth/token
 }
 ```
 
+**Error Responses**
+
+| Status | Error Code                | Description                                                                          |
+|--------|---------------------------|--------------------------------------------------------------------------------------|
+| `400`  | `invalid_grant`           | Wrong email or password, or the account is locked                                    |
+| `400`  | `unauthorized_client`     | The client is unknown or may not use the password grant                              |
+| `401`  | `invalid_client`          | A confidential client sent no `client_secret` or a wrong one                         |
+| `429`  | `temporarily_unavailable` | Too many wrong passwords for this email address. `Retry-After`: seconds to wait      |
+
+**Limit for wrong passwords**
+
+After 10 wrong passwords for an email address within 15 minutes, the server refuses every attempt for that address for
+15 minutes, also one with the right password. The login page (`POST /api/oauth/login`), the password grant and the
+[sign-up](registration-api.md) with an existing account share the count. An address without an account is treated the same
+by the login and the password grant. The right password sets the count back to zero. Resetting the password does not end
+the 15 minutes.
+
 ---
 
 ### Client Credentials Grant

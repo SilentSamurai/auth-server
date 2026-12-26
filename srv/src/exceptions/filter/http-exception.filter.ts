@@ -13,6 +13,7 @@
 import {ArgumentsHost, Catch, ConflictException, ExceptionFilter, HttpException, Logger, Type,} from "@nestjs/common";
 import {Request, Response} from "express";
 import {QueryFailedError} from "typeorm";
+import {OAuthException} from "../oauth-exception";
 
 const UNEXPECTED_ERROR_MESSAGE = "An unexpected error occurred. Please try again later.";
 
@@ -37,6 +38,10 @@ export class HttpExceptionFilter implements ExceptionFilter {
             // RFC 6750 §3: Add WWW-Authenticate header for 403 on protected resource endpoints
             if (httpException.getStatus() === 403 && (request as any)["SECURITY_CONTEXT"]) {
                 response.setHeader('WWW-Authenticate', 'Bearer realm="auth-server", error="insufficient_scope"');
+            }
+
+            if (httpException instanceof OAuthException && httpException.retryAfterSeconds) {
+                response.setHeader('Retry-After', String(httpException.retryAfterSeconds));
             }
 
             response.status(httpException.getStatus()).json({

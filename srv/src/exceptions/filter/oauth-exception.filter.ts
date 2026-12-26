@@ -115,6 +115,10 @@ export class OAuthExceptionFilter implements ExceptionFilter {
                 ? 'Invalid email or password'
                 : errorDescription;
 
+        if (exception instanceof OAuthException && exception.retryAfterSeconds) {
+            response.set('Retry-After', String(exception.retryAfterSeconds));
+        }
+
         // RFC 6749 §5.2: error response with no-store caching
         response
             .status(statusCode)

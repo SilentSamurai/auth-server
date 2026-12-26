@@ -253,6 +253,7 @@ export class SeedService {
                 {name: "Sign Out Test Tenant", domain: "sign-out-test.local", signUp: false},
                 {name: "Session Renewal Test Tenant", domain: "session-renewal-test.local", signUp: false},
                 {name: "Login Messages Test Tenant", domain: "login-messages-test.local", signUp: true},
+                {name: "Login Rate Limit Test Tenant", domain: "login-rate-limit-test.local", signUp: true},
                 {name: "Fresh Login Test Tenant", domain: "fresh-login-test.local", signUp: false},
                 {name: "Member Roles Test Tenant", domain: "member-roles-test.local", signUp: false},
                 {name: "Tenant Screens Test Tenant", domain: "tenant-screens-test.local", signUp: false},

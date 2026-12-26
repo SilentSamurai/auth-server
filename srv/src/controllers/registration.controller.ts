@@ -151,7 +151,7 @@ export class RegisterController {
                 throw new ServiceUnavailableException('Mail service error');
             }
         } else {
-            user = await this.usersService.findByEmailSecure(
+            user = await this.authService.validateForSignUp(
                 permission,
                 body.email,
                 body.password,

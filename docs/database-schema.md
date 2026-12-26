@@ -220,6 +220,12 @@ erDiagram
         timestamp created_at
         timestamp updated_at
     }
+
+    failed_logins {
+        varchar email_hash PK
+        int failures
+        bigint expires_at
+    }
 ```
 
 ## Tables
@@ -533,3 +539,19 @@ Records the OAuth scopes a user has explicitly consented to for a given client.
 | `updated_at`      | TIMESTAMP   | —        | `now()`              | —                                                              |
 
 **Unique constraint:** `UQ_user_consents_user_client` on (`user_id`, `client_id`)
+
+---
+
+### failed_logins
+
+Counts the wrong passwords per email address. After 10 within 15 minutes the address is blocked for 15 minutes. There is
+no link to `users`, because addresses without an account are counted too. Outdated rows are deleted every hour.
+
+| Column       | Type        | Nullable | Default | Constraint  |
+|--------------|-------------|----------|---------|-------------|
+| `email_hash` | VARCHAR(64) | No       | —       | PRIMARY KEY |
+| `failures`   | INTEGER     | No       | —       | —           |
+| `expires_at` | BIGINT      | No       | —       | —           |
+
+`email_hash` is the SHA-256 of the address in hex. `expires_at` is a Unix time in seconds: when the count, or the block,
+ends.

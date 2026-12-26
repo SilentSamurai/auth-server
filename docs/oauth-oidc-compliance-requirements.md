@@ -473,6 +473,10 @@ APIs must validate user still belongs to `tenant_id`. Accept risk for short-live
 
 ## Rate Limiting: `/token` per `client_id`, `/login` per IP, `/authorize` per IP
 
+nginx limits the requests per IP (`ui/nginx/templates/default.conf.template`). The server itself limits the wrong
+passwords per email address: 10 within 15 minutes, then `429` for 15 minutes (RFC 6749 §4.3.2). It logs a `login_blocked`
+event when that happens. See [Password Grant](oauth.md#password-grant-legacy).
+
 ## Logging: Never log tokens/secrets. Alert on replay detection, `invalid_grant` spikes
 
 ## Logout: Revoke refresh family → invalidate session → clear cookie

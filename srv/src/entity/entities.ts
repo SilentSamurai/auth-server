@@ -16,6 +16,7 @@ import {RefreshToken} from "./refresh-token.entity";
 import {TenantKey} from "./tenant-key.entity";
 import {LoginSession} from "./login-session.entity";
 import {UserConsent} from "./user-consent.entity";
+import {FailedLogin} from "./failed-login.entity";
 
 export const entities = [
     Tenant,
@@ -35,5 +36,6 @@ export const entities = [
     RefreshToken,
     TenantKey,
     LoginSession,
-    UserConsent
+    UserConsent,
+    FailedLogin
 ];

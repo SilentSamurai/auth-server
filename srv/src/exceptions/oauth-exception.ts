@@ -1,6 +1,9 @@
 import {HttpException, HttpStatus} from '@nestjs/common';
 
 export class OAuthException extends HttpException {
+    /** Sent as the Retry-After header. */
+    retryAfterSeconds?: number;
+
     constructor(
         public readonly errorCode: string,
         public readonly errorDescription: string,
@@ -59,5 +62,14 @@ export class OAuthException extends HttpException {
 
     static invalidTarget(description: string): OAuthException {
         return new OAuthException('invalid_target', description, HttpStatus.BAD_REQUEST);
+    }
+
+    /** 429 as in RFC 6585 §4. RFC 6749 §5.2 has no error code of its own for it. */
+    static tooManyAttempts(description: string, retryAfterSeconds: number): OAuthException {
+        const exception = new OAuthException('temporarily_unavailable', description, HttpStatus.TOO_MANY_REQUESTS);
+        exception.retryAfterSeconds = retryAfterSeconds;
+        // The sign-up answers with the message, which would otherwise be the name of this class
+        exception.message = description;
+        return exception;
     }
 }
