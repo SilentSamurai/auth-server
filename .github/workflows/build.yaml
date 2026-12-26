@@ -126,6 +126,9 @@ jobs:
             -   name: Check the nginx configuration of the image
                 run: bash scripts/check-nginx.sh auth-server:check
 
+            -   name: Check that the image starts and does not run as root
+                run: bash scripts/check-image.sh auth-server:check
+
     postgres-tests:
         name: PostgreSQL Backend Test Suite
         runs-on: ubuntu-latest
