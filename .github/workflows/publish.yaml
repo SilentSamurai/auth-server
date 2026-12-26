@@ -4,6 +4,11 @@ on:
     push:
         branches: [ "main" ]
 
+# One at a time, and a newer merge stops the build of an older one: otherwise the build that ends last sets "latest".
+concurrency:
+    group: ${{ github.workflow }}
+    cancel-in-progress: true
+
 jobs:
     publish:
         name: Build and Publish Docker Image
