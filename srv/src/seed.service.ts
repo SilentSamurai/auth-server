@@ -212,6 +212,7 @@ export class SeedService {
                 },
                 {name: "PKCE Bug Condition Test Tenant", domain: "pkce-bug-condition-test.local", signUp: false},
                 {name: "PKCE Preservation Test Tenant", domain: "pkce-preservation-test.local", signUp: false},
+                {name: "PKCE Downgrade Test Tenant", domain: "pkce-downgrade-test.local", signUp: false},
                 {
                     name: "PKCE E2E Test Tenant",
                     domain: "pkce-e2e-test.local",
