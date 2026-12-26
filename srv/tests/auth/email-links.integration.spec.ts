@@ -118,7 +118,7 @@ describe('links in emails', () => {
                 const password = await argon2.hash(PASSWORD);
                 await app.getHttpServer().post('/api/test-utils/users')
                     .send({email, password, name: 'Mail Links', verified});
-                const token = await app.jwtService().signAsync({sub: email}, {
+                const token = await app.jwtService().signAsync({sub: email, purpose: 'verify-email'}, {
                     secret: password, algorithm: 'HS256', expiresIn: -60,
                 });
                 return {email, link: `/api/oauth/verify-email/${token}?client_id=${CLIENT_ID}`};

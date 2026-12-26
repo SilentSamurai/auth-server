@@ -7,10 +7,14 @@ export class ChangeEmailToken {
 
 export class ResetPasswordToken {
     sub: string;
+    /** Binds the token to the reset-password flow so a token of another kind cannot be redeemed here (RFC 8725 §3.11). */
+    purpose: string;
 }
 
 export class EmailVerificationToken {
     sub: string;
+    /** Binds the token to the verify-email flow so a token of another kind cannot be redeemed here (RFC 8725 §3.11). */
+    purpose: string;
 }
 
 export class RefreshToken {

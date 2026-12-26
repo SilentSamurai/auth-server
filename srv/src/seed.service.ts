@@ -212,6 +212,7 @@ export class SeedService {
                 },
                 {name: "PKCE Bug Condition Test Tenant", domain: "pkce-bug-condition-test.local", signUp: false},
                 {name: "PKCE Preservation Test Tenant", domain: "pkce-preservation-test.local", signUp: false},
+                {name: "PKCE Downgrade Test Tenant", domain: "pkce-downgrade-test.local", signUp: false},
                 {
                     name: "PKCE E2E Test Tenant",
                     domain: "pkce-e2e-test.local",
@@ -258,6 +259,7 @@ export class SeedService {
                 {name: "Tenant CLI Other Tenant", domain: "tenant-cli-other-test.local", signUp: false},
                 {name: "Invitation Test Tenant", domain: "invitation-test.local", signUp: false},
                 {name: "Stay Signed In Test Tenant", domain: "stay-signed-in-test.local", signUp: false},
+                {name: "Email Link Purpose Test Tenant", domain: "email-link-purpose-test.local", signUp: true},
                 {name: "Webhook Address Test Tenant", domain: "webhook-address-test.local", signUp: false},
                 {name: "Webhook Subscriber Tenant", domain: "webhook-subscriber-test.local", signUp: false},
             ];

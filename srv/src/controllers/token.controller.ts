@@ -152,6 +152,12 @@ export class TokenController {
             if (generatedChallenge !== authCode.codeChallenge) {
                 throw OAuthException.invalidGrant("The authorization code is invalid or the code verifier does not match");
             }
+        } else if (body.code_verifier) {
+            // RFC 9700 §4.8: a code_verifier presented for an authorization code that was issued
+            // without a code_challenge signals a PKCE downgrade / login-CSRF attempt. The verifier
+            // must have a matching stored challenge, so refuse rather than silently ignore it.
+            logger.warn(`PKCE downgrade rejected: code_verifier presented for an authorization code issued without a code_challenge (client_id '${body.client_id}')`);
+            throw OAuthException.invalidGrant("A code_verifier was presented but the authorization code was issued without a code_challenge");
         }
 
         const user = await this.authUserService.findUserById(authCode.userId);

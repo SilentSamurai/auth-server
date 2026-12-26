@@ -47,6 +47,16 @@ import {SubscriptionService} from "../services/subscription.service";
 import {ClientService} from "../services/client.service";
 import {Client} from "../entity/client.entity";
 
+/**
+ * The `purpose` claim bound into each single-use emailed-link token. A verify-email token and a
+ * reset-password token are otherwise byte-identical (`{sub: email}` signed with the user's password
+ * hash), so without this claim a link minted for one flow would be accepted by the other — letting a
+ * leaked (even already-used) verification link set a new password. Each redemption path accepts only
+ * its own purpose (RFC 8725 §3.11, distinct-token-types).
+ */
+const EMAIL_VERIFICATION_PURPOSE = 'verify-email';
+const RESET_PASSWORD_PURPOSE = 'reset-password';
+
 const SecurityContextSchema = yup.object().shape({
     sub: yup.string().required("token is invalid"),
     aud: yup.array().of(yup.string()).required("token is invalid").min(1, "token is invalid"),
@@ -392,6 +402,7 @@ export class AuthService {
     async createVerificationToken(user: User): Promise<string> {
         const payload: EmailVerificationToken = {
             sub: user.email,
+            purpose: EMAIL_VERIFICATION_PURPOSE,
         };
         return this.hs256TokenGenerator.sign(payload, {
             secret: user.password,
@@ -413,6 +424,12 @@ export class AuthService {
                 ignoreExpiration: true,
             }) as EmailVerificationToken & { exp?: number };
         } catch (exception: any) {
+            throw new UnauthorizedException('Invalid token');
+        }
+
+        // Reject a token minted for another flow (e.g. a reset-password link) replayed here.
+        if (payload.purpose !== EMAIL_VERIFICATION_PURPOSE) {
+            this.LOGGER.warn('Rejected an emailed-link token at verify-email: wrong purpose');
             throw new UnauthorizedException('Invalid token');
         }
 
@@ -484,6 +501,7 @@ export class AuthService {
     ): Promise<string> {
         const payload: ResetPasswordToken = {
             sub: user.email,
+            purpose: RESET_PASSWORD_PURPOSE,
         };
 
         // Use the user's current password's hash for signing the token.
@@ -516,6 +534,13 @@ export class AuthService {
                 secret: user.password,
             }) as ResetPasswordToken;
         } catch (exception: any) {
+            throw new UnauthorizedException('Invalid token');
+        }
+
+        // Reject a token minted for another flow (e.g. a verify-email link, even an already-used one)
+        // replayed here to set a password.
+        if (payload.purpose !== RESET_PASSWORD_PURPOSE) {
+            this.LOGGER.warn('Rejected an emailed-link token at reset-password: wrong purpose');
             throw new UnauthorizedException('Invalid token');
         }
 
