@@ -135,7 +135,8 @@ When called, the logout endpoint:
 
 The browser attaches the `sid` cookie by itself, so without a valid Bearer token the cookie only counts together with the
 `csrf_token` that belongs to the `flow_id` cookie. `GET /api/oauth/authorize` and
-[`GET /api/oauth/logout`](oauth.md#rp-initiated-logout) hand it to the page they open. No other site can attach a Bearer
+[`GET /api/oauth/logout`](oauth.md#rp-initiated-logout) hand it to the page they open. The page takes it out of its
+address right away, and a page that is reloaded gets a new one from the same endpoint. No other site can attach a Bearer
 token, so a request with a valid one needs no `csrf_token`, but a `csrf_token` that is sent is always verified.
 
 **Request**

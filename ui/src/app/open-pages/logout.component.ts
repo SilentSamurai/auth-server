@@ -3,6 +3,7 @@ import {Component, OnInit} from '@angular/core';
 import {ActivatedRoute} from '@angular/router';
 import {lastValueFrom, timeout} from 'rxjs';
 import {SessionService} from '../_services/session.service';
+import {hideCsrfToken} from './hide-csrf-token';
 
 const LOGOUT_ENDPOINT = '/api/oauth/logout';
 const REQUEST_TIMEOUT_MS = 15_000;
@@ -116,6 +117,7 @@ export class LogoutComponent implements OnInit {
 
     async ngOnInit(): Promise<void> {
         const params = this.route.snapshot.queryParamMap;
+        hideCsrfToken();
         if (params.has('error')) {
             this.view = 'invalid';
         } else if (!params.get('csrf_token')) {

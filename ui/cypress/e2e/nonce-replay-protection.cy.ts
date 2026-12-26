@@ -23,23 +23,6 @@ describe('Nonce Replay Protection', () => {
     const NONCE_KEY = 'oidc-nonce';
     const RP_NONCE = 'rp-generated-nonce-abc123';
 
-    function authorizeUrl(opts: { withOpenid: boolean; withNonce?: boolean }): string {
-        const params = new URLSearchParams({
-            client_id: clientId(),
-            redirect_uri: REDIRECT_URI,
-            code_challenge: CODE_CHALLENGE,
-            code_challenge_method: 'S256',
-            response_type: 'code',
-        });
-        if (opts.withOpenid) {
-            params.set('scope', 'openid profile');
-        }
-        if (opts.withNonce) {
-            params.set('nonce', RP_NONCE);
-        }
-        return `/authorize?${params.toString()}`;
-    }
-
     /** Build URL that goes through the backend authorize endpoint so the CSRF token is provided. */
     function backendAuthorizeUrl(opts: { withOpenid: boolean; withNonce?: boolean }): string {
         const params = new URLSearchParams({
@@ -67,7 +50,7 @@ describe('Nonce Replay Protection', () => {
 
     // 3.1 — RP-provided nonce is stored in sessionStorage by AuthorizeComponent
     it('stores RP-provided nonce in sessionStorage', () => {
-        cy.visit(authorizeUrl({withOpenid: true, withNonce: true}));
+        cy.visit(backendAuthorizeUrl({withOpenid: true, withNonce: true}));
 
         cy.window().then((win) => {
             const nonce = win.sessionStorage.getItem(NONCE_KEY);

@@ -201,7 +201,7 @@ describe('Login messages', () => {
             cy.contains('button', 'Approve').should('be.enabled');
 
             cy.clearCookies();
-            cy.reload();
+            cy.contains('button', 'Approve').click();
 
             cy.get('app-authorize[data-view="error"]').should('exist');
             cy.contains('Session Expired').should('not.exist');
