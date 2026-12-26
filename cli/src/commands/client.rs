@@ -52,7 +52,7 @@ pub enum ClientCommand {
         /// How it gets tokens. Can be given several times
         #[arg(long, value_name = "TYPE", default_value = "authorization_code")]
         grant_type: Vec<String>,
-        /// Whether sign-ins need PKCE
+        /// Whether sign-ins need PKCE. Those of a public client always do
         #[arg(long, value_name = "yes|no", value_parser = yes_no(), action = ArgAction::Set, default_value = "yes")]
         require_pkce: bool,
         /// How ID tokens are signed [default: RS256]
@@ -73,7 +73,7 @@ pub enum ClientCommand {
         name: Option<String>,
         #[command(flatten)]
         lists: Lists,
-        /// Whether sign-ins need PKCE
+        /// Whether sign-ins need PKCE. Those of a public client always do
         #[arg(long, value_name = "yes|no", value_parser = yes_no())]
         require_pkce: Option<bool>,
         /// How ID tokens are signed

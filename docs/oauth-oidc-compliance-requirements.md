@@ -441,6 +441,8 @@ If nothing is left, the error is `invalid_scope`: from `/authorize` in a redirec
 
 ### PKCE Verification
 
+Mandatory for public clients (RFC 9700 §2.1.1), and for confidential ones with `require_pkce = true`.
+
 S256: `BASE64URL(SHA256(code_verifier)) == stored code_challenge`
 plain: `code_verifier == stored code_challenge`
 

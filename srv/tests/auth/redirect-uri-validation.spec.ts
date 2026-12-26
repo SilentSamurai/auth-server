@@ -230,7 +230,10 @@ describe('Loopback redirect URIs of native apps', () => {
 
     const authorize = (redirectUri: string) => app.getHttpServer()
         .get('/api/oauth/authorize')
-        .query({response_type: 'code', client_id: clientId, redirect_uri: redirectUri, scope: 'openid', state: 'loopback-test'})
+        .query({
+            response_type: 'code', client_id: clientId, redirect_uri: redirectUri, scope: 'openid', state: 'loopback-test',
+            code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM', code_challenge_method: 'S256',
+        })
         .redirects(0);
 
     it.each([

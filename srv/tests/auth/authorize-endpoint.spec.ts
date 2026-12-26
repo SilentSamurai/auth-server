@@ -84,6 +84,9 @@ describe('GET /api/oauth/authorize', () => {
         await app.close();
     });
 
+    // For the public clients: without it they do not get past the PKCE check
+    const PKCE = {code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM', code_challenge_method: 'S256'};
+
     /** Helper: make a GET /api/oauth/authorize request with given query params */
     function authorizeRequest(params: Record<string, string>) {
         const query = new URLSearchParams(params).toString();
@@ -234,6 +237,7 @@ describe('GET /api/oauth/authorize', () => {
                 redirect_uri: REDIRECT_URI,
                 scope: 'calendar contacts',
                 state: 'scope-test',
+                ...PKCE,
             }).set('Accept', accept);
 
             expect(response.status).toEqual(302);
@@ -377,6 +381,7 @@ describe('GET /api/oauth/authorize', () => {
                 redirect_uri: REDIRECT_URI,
                 state: 'scope-test',
                 scope: 'openid profile',
+                ...PKCE,
             });
 
             expect(response.status).toEqual(302);
@@ -397,6 +402,7 @@ describe('GET /api/oauth/authorize', () => {
                 redirect_uri: REDIRECT_URI,
                 scope: 'openid',
                 state: 'nonce-test',
+                ...PKCE,
                 nonce: 'my-nonce-value',
             });
 
@@ -413,6 +419,7 @@ describe('GET /api/oauth/authorize', () => {
                 redirect_uri: REDIRECT_URI,
                 scope: 'openid',
                 state: 'nonce-boundary',
+                ...PKCE,
                 nonce: nonce512,
             });
 
@@ -430,6 +437,7 @@ describe('GET /api/oauth/authorize', () => {
                 redirect_uri: REDIRECT_URI,
                 scope: 'openid',
                 state: 'nonce-too-long',
+                ...PKCE,
                 nonce: nonce513,
             });
 
@@ -454,6 +462,7 @@ describe('GET /api/oauth/authorize', () => {
                 redirect_uri: REDIRECT_URI,
                 scope: 'openid',
                 state: stateValue,
+                ...PKCE,
             });
 
             expect(response.status).toEqual(302);

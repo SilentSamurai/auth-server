@@ -45,7 +45,6 @@ describe('Stolen authorization code of a confidential client', () => {
         cy.get('#allowedScopes').type('openid profile email');
         if (type === 'Public') {
             cy.get('#isPublic').check();
-            cy.get('#requirePkce').check();
         }
         cy.intercept('POST', '**/api/clients/create').as('createClient');
         cy.get('.modal-footer').contains('button', 'Create').click();

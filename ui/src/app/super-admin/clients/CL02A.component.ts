@@ -122,7 +122,7 @@ import {errorMessage, loadErrorMessage} from '../error-message';
                             <span id="CLIENT_ID_TOKEN_ALGORITHM">{{ client.idTokenSignedResponseAlg }}</span>
                         </app-attribute>
                         <app-attribute label="Require PKCE">
-                            {{ client.requirePkce ? 'Yes' : 'No' }}
+                            {{ client.isPublic || client.requirePkce ? 'Yes' : 'No' }}
                         </app-attribute>
                         <app-attribute label="Allow Password Grant">
                             {{ client.allowPasswordGrant ? 'Yes' : 'No' }}

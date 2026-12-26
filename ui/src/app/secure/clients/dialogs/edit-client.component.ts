@@ -43,7 +43,7 @@ import {serverMessage} from '../../server-message';
                         <small class="form-text text-muted">RS256 works with every client library. A tenant that signs
                             with another algorithm also offers that one.</small>
                     </div>
-                    <div class="mb-3 form-check">
+                    <div *ngIf="!client.isPublic" class="mb-3 form-check">
                         <input type="checkbox" class="form-check-input" id="requirePkce" [(ngModel)]="form.requirePkce"
                                name="requirePkce">
                         <label class="form-check-label" for="requirePkce">Require PKCE</label>

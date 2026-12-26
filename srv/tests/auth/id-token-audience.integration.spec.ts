@@ -106,10 +106,11 @@ describe('ID Token Audience Validation Integration', () => {
         return res.body;
     }
 
-    /** Helper: send GET /api/oauth/authorize with the given query params, no redirect following. */
+    /** Helper: send GET /api/oauth/authorize with the given query params and PKCE, no redirect following. */
     function authorize(params: Record<string, string | number>) {
+        const pkce = {code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM', code_challenge_method: 'S256'};
         const query = new URLSearchParams(
-            Object.entries(params).map(([k, v]) => [k, String(v)]),
+            Object.entries({...pkce, ...params}).map(([k, v]) => [k, String(v)]),
         ).toString();
         return app.getHttpServer()
             .get(`/api/oauth/authorize?${query}`)

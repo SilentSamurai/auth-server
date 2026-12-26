@@ -2,63 +2,32 @@
  * PKCE Enforcement E2E Tests
  *
  * Verifies PKCE behavior through the full UI flow using the external app:
- * - Client with requirePkce=false can complete OAuth flow without PKCE
- *   (user clicks login on external app, enters credentials, gets redirected back with token)
+ * - A public client needs PKCE also with requirePkce=false (RFC 9700 §2.1.1, RFC 7636 §4.4.1)
+ *   (user clicks login on external app, gets redirected back with an error and never sees a login page)
  * - Client with requirePkce=true gets an error redirect when no PKCE is provided
  *
  * Uses the isolated "pkce-e2e-test.local" tenant (requirePkce=false by default)
  * and the "Shire PKCE Required" client (requirePkce=true).
+ * The login of a public client with PKCE is in pkce-downgrade.cy.ts and external-login.cy.ts.
  */
 describe('PKCE Enforcement', () => {
-
-    const PKCE_E2E_EMAIL = 'admin@pkce-e2e-test.local';
-    const PKCE_E2E_PASSWORD = 'admin9000';
 
     beforeEach(() => {
         cy.visit('/');
     });
 
-    // Full UI flow: external app (no PKCE) → /authorize → enter credentials → redirect back with token
-    // Uses the isolated pkce-e2e-test.local tenant which has never used S256
-    it('requirePkce=false: full OAuth flow succeeds without PKCE', () => {
+    // Full UI flow: external app (no PKCE) → /authorize → straight back to the app with the error
+    it('requirePkce=false: a public client is sent back with an error without PKCE', () => {
         // Visit the external app's no-PKCE page (defaults to pkce-e2e-test.local client)
         cy.visit('http://localhost:3000/no-pkce.html');
 
         // Click login — this redirects to /api/oauth/authorize without code_challenge
         cy.get('#login-btn').click();
 
-        // Intercept the token exchange to verify it succeeds
-        cy.intercept('POST', '**/api/oauth/token*').as('authToken');
-
-        // Should land on the /authorize UI page
-        cy.url().should('include', '/authorize');
-
-        // Enter credentials and submit
-        cy.get('#username').type(PKCE_E2E_EMAIL);
-        cy.get('#password').type(PKCE_E2E_PASSWORD);
-        cy.get('#login-btn').click();
-
-        // Wait for the page to move past login view
-        cy.url({timeout: 15000}).should('not.include', '/authorize?view=login');
-
-        // If consent view appeared (first time for this client), approve it
-        cy.url().then((url) => {
-            if (url.includes('view=consent')) {
-                cy.get('[data-view="consent"]').should('be.visible');
-                cy.contains('button', 'Approve').should('not.be.disabled').click();
-            }
-        });
-
-        // Wait for token exchange to complete (no code_verifier sent)
-        cy.wait('@authToken', {timeout: 15000}).should(({response}) => {
-            expect(response).to.exist;
-            expect(response!.statusCode).to.eq(200);
-            expect(response!.body.access_token).to.exist;
-        });
-
-        // Should redirect back to external app with decoded token displayed
-        cy.url().should('include', 'localhost:3000');
-        cy.get('#decodedToken').should('contain', 'pkce-e2e-test.local');
+        // No login page: the user is back at the app, which shows the error
+        cy.url().should('match', /^http:\/\/localhost:3000\/no-pkce\.html\?.*error=invalid_request/);
+        cy.get('#error-code').should('be.visible').and('have.text', 'invalid_request');
+        cy.get('#decodedToken').should('be.empty');
     });
 
     // Full UI flow: requirePkce=true client → error redirect when no PKCE provided

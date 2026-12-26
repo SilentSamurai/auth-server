@@ -39,7 +39,6 @@ again, open **Tenant Overview → Clients → Create** and fill in:
 | Redirect URIs  | `http://127.0.0.1/callback`           |
 | Allowed Scopes | `openid profile email offline_access` |
 | Public Client  | on                                    |
-| Require PKCE   | on                                    |
 
 Leave the rest as it is. The scope `offline_access` keeps people signed in; without it they have to sign in again after a
 while. `auth-idp login` shows the same list if the client is missing.

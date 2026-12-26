@@ -34,7 +34,7 @@ authorization code and redirects back to the client.
 | `redirect_uri`          | Conditional | Must exactly match a registered redirect URI. If the client has exactly one registered URI, this may be omitted.                           |
 | `state`                 | Yes         | Opaque value for CSRF protection. Returned unmodified in the redirect.                                                                     |
 | `scope`                 | No          | Space-delimited OIDC scope values (e.g., `openid profile email`). Defaults to the client's allowed scopes if omitted.                      |
-| `code_challenge`        | Conditional | Required if the client has PKCE enforcement enabled. Base64url-encoded challenge value.                                                    |
+| `code_challenge`        | Conditional | Required for public clients, and for confidential ones with `requirePkce`. Base64url-encoded challenge value.                               |
 | `code_challenge_method` | No          | `plain` or `S256`. Defaults to `plain` if `code_challenge` is present but method is omitted. Must be `S256` when the client requires PKCE. |
 | `nonce`                 | No          | Opaque value for ID token replay protection. Max 512 characters.                                                                           |
 | `prompt`                | No          | Controls authentication behavior: `none`, `login`, `consent`, `select_account`. See [Login Sessions](login-sessions.md).                   |
@@ -110,7 +110,7 @@ POST /api/oauth/token
 `public`  `application/json`
 
 Exchanges an authorization code for tokens per [RFC 6749 §4.1.3](https://datatracker.ietf.org/doc/html/rfc6749#section-4.1.3).
-This is the recommended grant type for all user-facing applications. PKCE is mandatory.
+This is the recommended grant type for all user-facing applications. PKCE is mandatory for public clients.
 
 The tokens get the scopes that the user agreed to in the authorization request. A `scope` in this request is ignored.
 

@@ -443,7 +443,7 @@ Client App          Browser           Auth Server (NestJS)        Database
 - Token expiry (`exp`, `nbf`)
 - Tenant isolation (`tenant_id` claim, per-tenant JWKS)
 - Scope validity (intersection with client's `allowedScopes`)
-- PKCE verification (when required by the client)
+- PKCE verification (always for public clients, for others when the client requires it)
 - Refresh token rotation and replay detection
 - User consent (stored per user per client)
 - Role-based access control for auth server management endpoints (CASL)

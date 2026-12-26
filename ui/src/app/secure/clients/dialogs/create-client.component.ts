@@ -64,7 +64,7 @@ import {serverMessage} from '../../server-message';
                                name="isPublic">
                         <label class="form-check-label" for="isPublic">Public Client</label>
                     </div>
-                    <div class="mb-3 form-check">
+                    <div *ngIf="!isPublic" class="mb-3 form-check">
                         <input type="checkbox" class="form-check-input" id="requirePkce" [(ngModel)]="requirePkce"
                                name="requirePkce">
                         <label class="form-check-label" for="requirePkce">Require PKCE</label>
