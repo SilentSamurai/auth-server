@@ -133,7 +133,7 @@ The tokens get the scopes that the user agreed to in the authorization request. 
 | `code`          | Yes      | string | The authorization code received from the redirect                   |
 | `redirect_uri`  | Yes      | string | Must match the `redirect_uri` from the authorization request        |
 | `client_id`     | Yes      | string | The OAuth client identifier                                         |
-| `client_secret` | Yes      | string | The client secret for authentication                                |
+| `client_secret` | Conditional | string | Required for confidential clients; omit for public clients       |
 | `code_verifier` | Yes      | string | The PKCE code verifier used to generate the `code_challenge`        |
 
 **Response**

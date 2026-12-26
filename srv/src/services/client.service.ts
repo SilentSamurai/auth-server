@@ -310,6 +310,14 @@ export class ClientService {
         const client = await this.findByClientId(clientId);
         permission.isAuthorized(Action.Update, SubjectEnum.CLIENT, {tenantId: client.tenantId});
 
+        // The auth server's own pages sign in with the tenant's default client and can't keep a secret:
+        // as a confidential client it would lock everyone out of them.
+        if (client.alias === client.tenant.domain) {
+            throw new BadRequestException(
+                "The default client can't have a secret: the auth server's own pages sign in with it. Create another client instead.",
+            );
+        }
+
         // Convert public client to confidential on first secret generation
         if (client.isPublic) {
             client.isPublic = false;

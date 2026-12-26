@@ -243,6 +243,7 @@ export class SeedService {
                 },
                 {name: "Client Access A Test Tenant", domain: "client-access-a-test.local", signUp: false},
                 {name: "Client Access B Test Tenant", domain: "client-access-b-test.local", signUp: false},
+                {name: "Code Grant Auth Test Tenant", domain: "code-grant-auth-test.local", signUp: false},
                 {name: "Sign Out Test Tenant", domain: "sign-out-test.local", signUp: false},
                 {name: "Session Renewal Test Tenant", domain: "session-renewal-test.local", signUp: false},
                 {name: "Login Messages Test Tenant", domain: "login-messages-test.local", signUp: true},
