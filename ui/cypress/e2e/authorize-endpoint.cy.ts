@@ -14,6 +14,8 @@ describe('GET /api/oauth/authorize', () => {
     const API_BASE = '/api/oauth/authorize';
     const REDIRECT_URI = 'https://authorize-e2e.example.com/callback';
     const CLIENT_NAME = 'Shire Authorize Test';
+    // The test client is public, so every request that is to get past the PKCE check brings a challenge
+    const PKCE = {code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM', code_challenge_method: 'S256'};
 
     let testClientId: string;
 
@@ -56,6 +58,7 @@ describe('GET /api/oauth/authorize', () => {
                     client_id: testClientId,
                     redirect_uri: REDIRECT_URI,
                     state: 'cypress-state-123',
+                    ...PKCE,
                     scope: 'openid profile',
                     nonce: 'my-nonce-value',
                 },
@@ -204,6 +207,7 @@ describe('GET /api/oauth/authorize', () => {
                     client_id: testClientId,
                     redirect_uri: REDIRECT_URI,
                     state: stateValue,
+                    ...PKCE,
                 },
                 followRedirect: false,
             }).then((resp) => {
@@ -228,6 +232,7 @@ describe('GET /api/oauth/authorize', () => {
                     client_id: testClientId,
                     redirect_uri: REDIRECT_URI,
                     state: 'default-scope',
+                    ...PKCE,
                 },
                 followRedirect: false,
             }).then((resp) => {
@@ -254,6 +259,7 @@ describe('GET /api/oauth/authorize', () => {
                     client_id: testClientId,
                     redirect_uri: REDIRECT_URI,
                     state: 'prompt-login-test',
+                    ...PKCE,
                     scope: 'openid',
                     prompt: 'login',
                 },
@@ -275,6 +281,7 @@ describe('GET /api/oauth/authorize', () => {
                     client_id: testClientId,
                     redirect_uri: REDIRECT_URI,
                     state: 'prompt-none-test',
+                    ...PKCE,
                     scope: 'openid',
                     prompt: 'none',
                 },
@@ -298,6 +305,7 @@ describe('GET /api/oauth/authorize', () => {
                     client_id: testClientId,
                     redirect_uri: REDIRECT_URI,
                     state: 'prompt-multi-test',
+                    ...PKCE,
                     scope: 'openid',
                     prompt: 'select_account',
                 },
@@ -319,6 +327,7 @@ describe('GET /api/oauth/authorize', () => {
                     client_id: testClientId,
                     redirect_uri: REDIRECT_URI,
                     state: 'max-age-test',
+                    ...PKCE,
                     scope: 'openid',
                     max_age: 300,
                 },
@@ -345,6 +354,7 @@ describe('GET /api/oauth/authorize', () => {
                     client_id: testClientId,
                     redirect_uri: REDIRECT_URI,
                     state: 'nonce-too-long',
+                    ...PKCE,
                     nonce: longNonce,
                 },
                 followRedirect: false,

@@ -748,19 +748,20 @@ describe('PKCE Enforcement: required PKCE, voluntary PKCE, downgrade prevention,
 /**
  * PKCE Optional Flow — Full authorize → token exchange without PKCE
  *
- * _For any_ authorization request where `client.requirePkce=false` AND no
+ * _For any_ authorization request of a confidential client where `client.requirePkce=false` AND no
  * `code_challenge` is provided, the `/api/oauth/authorize` endpoint SHALL
  * redirect to frontend without PKCE params, AND the full flow SHALL succeed
  * without `code_verifier` at token exchange.
  *
  * **Validates: Requirements 2.1, 2.2**
  *
- * Verifies that clients with requirePkce=false can complete the OAuth flow without PKCE.
+ * Verifies that confidential clients with requirePkce=false can complete the OAuth flow without PKCE.
  */
 describe('PKCE Optional Flow: authorize → token exchange without code_challenge', () => {
     let fixture: SharedTestFixture;
     let tokenFixture: TokenFixture;
     let testClientId: string;
+    let testClientSecret: string;
 
     const TENANT_DOMAIN = 'pkce-bug-condition-test.local';
     const ADMIN_EMAIL = `admin@${TENANT_DOMAIN}`;
@@ -788,15 +789,16 @@ describe('PKCE Optional Flow: authorize → token exchange without code_challeng
 
         const clientApi = new ClientEntityClient(fixture, superToken);
 
-        // Create a client with requirePkce=false and isPublic=true
+        // Create a client with requirePkce=false and isPublic=false: a public client always needs PKCE
         const created = await clientApi.createClient(tenantId, 'PKCE Bug Condition Client', {
             alias: generateAlias('PKCE Bug Condition Client'),
             redirectUris: [REDIRECT_URI],
             allowedScopes: 'openid profile email',
-            isPublic: true,
+            isPublic: false,
             requirePkce: false,
         });
         testClientId = created.client.clientId;
+        testClientSecret = created.clientSecret;
 
         // Pre-grant consent so /authorize issues codes directly
         // (third-party clients require consent)
@@ -863,6 +865,7 @@ describe('PKCE Optional Flow: authorize → token exchange without code_challeng
                         grant_type: 'authorization_code',
                         code,
                         client_id: testClientId,
+                        client_secret: testClientSecret,
                         redirect_uri: REDIRECT_URI,
                     })
                     .set('Accept', 'application/json');

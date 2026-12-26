@@ -1,11 +1,11 @@
 import {finishLoginAtApp} from '../support/helpers';
 
 /**
- * PKCE downgrade, RFC 9700 §4.8 (the server MUST refuse it: §2.1.1, §4.8.2). Only for clients with requirePkce=false.
+ * PKCE downgrade, RFC 9700 §4.8 (the server MUST refuse it: §2.1.1, §4.8.2). The sample app is a public client.
  *
  * The sample app protects its login with PKCE. Somebody takes the code_challenge out of the authorization address on
- * its way to the server, so the code is bound to no verifier. The app cannot see that and sends its code_verifier along
- * as always. The server can see it, and must refuse the code instead of ignoring the verifier.
+ * its way to the server, so the code would be bound to no verifier. The app cannot see that. The server can: a public
+ * client needs PKCE, so it sends the user back with an error instead of asking for the password.
  */
 describe('PKCE downgrade', () => {
     // index.html: logs in with PKCE (S256) and shows the token or the error of the token exchange
@@ -36,7 +36,6 @@ describe('PKCE downgrade', () => {
             change(params);
             cy.visit(`/api/oauth/authorize?${params.toString()}`);
         });
-        cy.get('app-authorize[data-view="login"]').should('exist');
     }
 
     function submitLoginAndReturnToApp() {
@@ -46,22 +45,15 @@ describe('PKCE downgrade', () => {
         finishLoginAtApp(APP_URL);
     }
 
-    it('gives the app no token when the code_challenge was removed from the authorization address', () => {
+    it('sends the user back with an error when the code_challenge was removed from the authorization address', () => {
         openLoginFromApp((params) => {
             params.delete('code_challenge');
             params.delete('code_challenge_method');
         });
-        cy.url().should('not.include', 'code_challenge');
-        submitLoginAndReturnToApp();
 
-        cy.wait('@tokenCall').then(({request, response}) => {
-            expect(String(request.body), 'the app sent its verifier').to.include('code_verifier=');
-            expect(response?.statusCode, 'status of the token response').to.eq(400);
-            expect(response?.body.error).to.eq('invalid_grant');
-            expect(response?.body).to.not.have.property('access_token');
-        });
-        cy.get('#decodedToken').should('contain', 'Token exchange failed');
+        cy.url().should('match', /^http:\/\/localhost:3000\/\?.*error=invalid_request/);
         cy.get('#login-btn').should('not.contain', 'Logout');
+        cy.get('@tokenCall.all').should('have.length', 0);
     });
 
     it('still logs in when the authorization address arrives unchanged', () => {

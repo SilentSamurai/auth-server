@@ -215,6 +215,8 @@ describe('Feature: authorize-endpoint, Property 3: State parameter round-trip', 
                     redirect_uri: REDIRECT_URI,
                     scope: 'openid',
                     state,
+                    code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
+                    code_challenge_method: 'S256',
                 }).toString();
 
                 const response = await fixture.getHttpServer()
@@ -298,6 +300,8 @@ describe('Feature: authorize-endpoint, Property 5: Scope excludes role names', (
                     redirect_uri: REDIRECT_URI,
                     scope: scopeString,
                     state: 'test-state',
+                    code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
+                    code_challenge_method: 'S256',
                 }).toString();
 
                 const response = await fixture.getHttpServer()

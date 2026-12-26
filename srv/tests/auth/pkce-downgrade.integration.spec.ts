@@ -5,7 +5,8 @@ import {generateAlias} from '../api-client/client';
 import {CryptUtil} from '../../src/util/crypt.util';
 
 /**
- * PKCE downgrade, RFC 9700 §4.8 (the server MUST refuse it: §2.1.1, §4.8.2). Only for clients with requirePkce=false.
+ * PKCE downgrade, RFC 9700 §4.8 (the server MUST refuse it: §2.1.1, §4.8.2). Only for confidential clients with
+ * requirePkce=false: a public client gets no code without a code_challenge, see public-client-pkce.integration.spec.ts.
  *
  * An attacker starts a login of their own, takes the code_challenge out of the authorization request and gets a code
  * that is bound to no verifier. They slip that code into the callback of a victim's client. The client sends its own
@@ -17,6 +18,7 @@ describe('PKCE downgrade: code_challenge removed from the authorization request'
     let tokenFixture: TokenFixture;
     let clientApi: ClientEntityClient;
     let clientId: string;
+    let clientSecret: string;
 
     const tenantDomain = 'pkce-downgrade-test.local';
     const email = `admin@${tenantDomain}`;
@@ -32,12 +34,13 @@ describe('PKCE downgrade: code_challenge removed from the authorization request'
 
         const created = await clientApi.createClient(jwt.tenant.id, 'PKCE Downgrade Client', {
             alias: generateAlias('PKCE Downgrade Client'),
-            isPublic: true,
+            isPublic: false,
             requirePkce: false,
             allowedScopes: 'openid profile email',
             redirectUris: [redirectUri],
         });
         clientId = created.client.clientId;
+        clientSecret = created.clientSecret;
     });
 
     afterAll(async () => {
@@ -67,6 +70,7 @@ describe('PKCE downgrade: code_challenge removed from the authorization request'
                 grant_type: 'authorization_code',
                 code,
                 client_id: clientId,
+                client_secret: clientSecret,
                 redirect_uri: redirectUri,
                 code_verifier: codeVerifier,
             })
@@ -96,7 +100,7 @@ describe('PKCE downgrade: code_challenge removed from the authorization request'
         expect(response.body.access_token).toBeUndefined();
     });
 
-    it('still lets a client with requirePkce=false log in without PKCE', async () => {
+    it('still lets a confidential client with requirePkce=false log in without PKCE', async () => {
         const response = await redeem(await getCode(NO_PKCE));
 
         expect(response.status).toEqual(200);

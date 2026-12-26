@@ -91,6 +91,8 @@ describe('AuthorizeSchema validation — GET /api/oauth/authorize', () => {
             redirect_uri: REDIRECT_URI,
             scope: 'openid',
             state: 'test-state-value',
+            code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
+            code_challenge_method: 'S256',
             ...overrides,
         };
     }
@@ -103,6 +105,8 @@ describe('AuthorizeSchema validation — GET /api/oauth/authorize', () => {
             redirect_uri: REDIRECT_URI,
             scope: 'openid',
             state: 'test-state-value',
+            code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
+            code_challenge_method: 'S256',
             ...overrides,
         };
     }

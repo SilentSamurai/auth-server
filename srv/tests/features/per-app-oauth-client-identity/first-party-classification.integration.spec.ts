@@ -81,6 +81,8 @@ describe('Per-App OAuth Client Identity — First-Party Classification', () => {
                 response_type: 'code',
                 scope: 'openid',
                 state: 'test-state',
+                code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
+                code_challenge_method: 'S256',
             });
 
         // Should redirect to UI authorize page (consent will be required after login)
@@ -140,6 +142,8 @@ describe('Per-App OAuth Client Identity — First-Party Classification', () => {
                 response_type: 'code',
                 scope: 'openid',
                 state: 'test-state',
+                code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
+                code_challenge_method: 'S256',
             });
 
         // Should redirect to UI authorize page without tenant selection
