@@ -64,7 +64,7 @@ Creates a new OAuth client for a tenant. The caller must have permission to crea
 | `responseTypes`           | No       | `"code"`                | Space-delimited response types (e.g., `"code"`)                               |
 | `tokenEndpointAuthMethod` | No       | `"client_secret_basic"` | Token endpoint auth method (e.g., `"client_secret_post"`, `"none"`)           |
 | `isPublic`                | No       | `false`                 | If `true`, no client secret is generated (for SPAs and native apps)           |
-| `requirePkce`             | No       | `false`                 | If `true`, PKCE is required for authorization code flows                      |
+| `requirePkce`             | No       | `false`                 | If `true`, the authorization code flow needs PKCE. A public client always needs it, whatever is set here |
 | `allowPasswordGrant`      | No       | `false`                 | If `true`, the resource owner password grant is enabled                       |
 | `allowedResources`        | No       | `null`                  | Array of absolute URIs for resource indicators (RFC 8707), see [Allowed scopes and resources](#allowed-scopes-and-resources) |
 | `idTokenSignedResponseAlg` | No      | `"RS256"`               | Algorithm of this client's ID tokens: `RS256` or the tenant's signing algorithm (see [ID token signing algorithm](#id-token-signing-algorithm)) |
@@ -260,7 +260,7 @@ the fields listed below can be updated — other fields (such as `grantTypes`, `
 | `redirectUris`       | `string[]` | Replacement list of [redirect URIs](#redirect-uris)    |
 | `allowedScopes`      | `string`   | Replacement for the [allowed scopes](#allowed-scopes-and-resources) |
 | `allowedResources`   | `string[]` | Replacement list of [allowed resources](#allowed-scopes-and-resources); `[]` or `null` removes them all |
-| `requirePkce`        | `boolean`  | Enable or disable PKCE requirement                     |
+| `requirePkce`        | `boolean`  | Whether a confidential client needs PKCE. A public one always does |
 | `allowPasswordGrant` | `boolean`  | Enable or disable the resource owner password grant    |
 | `idTokenSignedResponseAlg` | `string` | `RS256` or the tenant's signing algorithm (see below) |
 

@@ -160,7 +160,6 @@ Every tenant does, unless an admin has deleted the client. To bring it back, an 
        Redirect URIs     http://127.0.0.1{CALLBACK_PATH}
        Allowed Scopes    {SCOPE}
        Public Client     on
-       Require PKCE      on
      Leave the rest as it is.
   3. Run this command again."
     )

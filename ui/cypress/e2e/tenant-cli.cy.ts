@@ -42,7 +42,6 @@ describe('Tenant CLI', () => {
             expect(output).to.match(/Redirect URIs +http:\/\/127\.0\.0\.1\/callback\n/);
             expect(output).to.match(/Allowed Scopes +openid profile email offline_access\n/);
             expect(output).to.match(/Public Client +on\n/);
-            expect(output).to.match(/Require PKCE +on\n/);
         });
 
         cy.login(EMAIL, PASSWORD, DOMAIN);
@@ -53,7 +52,6 @@ describe('Tenant CLI', () => {
         cy.get('#redirectUris').type('http://127.0.0.1/callback');
         cy.get('#allowedScopes').type('openid profile email offline_access');
         cy.get('#isPublic').check();
-        cy.get('#requirePkce').check();
         cy.get('.modal-footer').contains('button', 'Create').click();
         cy.contains('td', NAME).should('exist');
 

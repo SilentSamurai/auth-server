@@ -236,7 +236,8 @@ export class AuthorizeService {
         // Default method to plain when challenge is present but method is omitted
         const effectiveMethod = codeChallenge && !codeChallengeMethod ? 'plain' : (codeChallengeMethod || 'plain');
 
-        if (client.requirePkce && !codeChallenge) {
+        // RFC 9700 §2.1.1: public clients must use PKCE. Without a secret, the code alone would be enough for the tokens.
+        if ((client.isPublic || client.requirePkce) && !codeChallenge) {
             throw new AuthorizeRedirectException(
                 redirectUri,
                 'invalid_request',

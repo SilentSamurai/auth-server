@@ -100,7 +100,6 @@ describe('Client allowed scopes and resources', () => {
         cy.get('#alias').type(CLIENT_NAME);
         cy.get('#redirectUris').type(APP_URL);
         cy.get('#isPublic').check();
-        cy.get('#requirePkce').check();
 
         cy.intercept('POST', '**/api/clients/create').as('createClient');
         cy.get('.modal-footer').contains('button', 'Create').click();
