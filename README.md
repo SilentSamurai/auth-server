@@ -60,7 +60,7 @@ docker run -d \
 | Variable                        | Purpose                                       | Default                 |
 |---------------------------------|-----------------------------------------------|-------------------------|
 | `ISSUER`                        | Your public URL; a tenant's token issuer is `{ISSUER}/{tenantDomain}` | `http://localhost:9001` |
-| `BASE_URL`                      | Public URL of the UI                          | `http://localhost:4200` |
+| `BASE_URL`                      | Public URL of the UI. In production it must start with `https://`, except on localhost | `http://localhost:4200` |
 | `BASE_BACKEND_URL`              | Public URL of the backend                     | `http://localhost:9001` |
 | `SUPER_ADMIN_EMAIL`             | Initial super-admin email                     | `admin@auth.server.com` |
 | `SUPER_ADMIN_PASSWORD`          | Initial super-admin password                  | `admin9000`             |
@@ -70,7 +70,7 @@ docker run -d \
 | `DATABASE_PORT`                 | PostgreSQL port                               | `5432`                  |
 | `DATABASE_NAME`                 | Database name (or SQLite file path)           | `db/database.sqlite3`   |
 | `DATABASE_USERNAME`             | Database user                                 | `root`                  |
-| `DATABASE_PASSWORD`             | Database password                             | `root`                  |
+| `DATABASE_PASSWORD`             | Database password                             | —                       |
 | `DATABASE_SSL`                  | Enable SSL for database connection            | `false`                 |
 | `MAIL_HOST`                     | SMTP host                                     | `localhost`             |
 | `MAIL_PORT`                     | SMTP port                                     | `5870`                  |

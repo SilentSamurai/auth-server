@@ -28,7 +28,6 @@ COPY ./srv/src                   /home/app/srv/src
 COPY ./srv/tsconfig.build.json   /home/app/srv/
 COPY ./srv/tsconfig.json         /home/app/srv/
 COPY ./srv/nest-cli.json         /home/app/srv/
-COPY ./srv/users.json            /home/app/srv/
 COPY ./srv/envs                  /home/app/srv/envs
 
 # UI
@@ -81,7 +80,10 @@ RUN apt-get update \
 # Backend build artifacts
 COPY --from=build /home/app/srv/dist   ./dist
 COPY --from=build /home/app/srv/envs   ./envs
-COPY --from=build /home/app/srv/users.json ./users.json
+
+# The backend runs as this user, see auth-backend.service. db/ is for the default SQLite database.
+RUN useradd --system --user-group --no-create-home --shell /usr/sbin/nologin auth-server \
+    && install --directory --owner=auth-server --group=auth-server db
 
 # nginx config + static UI
 COPY ./ui/nginx/nginx.conf   /etc/nginx/nginx.conf

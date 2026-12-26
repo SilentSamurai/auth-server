@@ -140,6 +140,63 @@ describe('Production safeguards', () => {
         await Promise.all([testing.stop(), development.stop()]);
         expect({testing: testing.started, development: development.started}).toEqual({testing: true, development: true});
     });
+
+    /**
+     * BASE_URL is the address that users open. If it is http, the sign-in cookie crosses the network unprotected: anybody on
+     * the way, for example in the same Wi-Fi, can read it and is then signed in as that user until the session ends.
+     * TLS is a MUST (RFC 6749 §3.1 and §10.3, OpenID Connect Core 1.0 §16.17), and `Secure` makes the browser keep to it
+     * (RFC 6265 §4.1.2.5). To try the server out on one's own computer http is fine: nothing leaves the computer.
+     */
+    describe('BASE_URL', () => {
+        const WITH_SECRETS = {...PRODUCTION, COOKIE_SECRET};
+        const startAll = (baseUrls: string[]) => Promise.all(baseUrls.map((BASE_URL) => start({...WITH_SECRETS, BASE_URL})));
+        const stopAll = (running: ServerProcess[] = []) => Promise.all(running.map((server) => server.stop()));
+
+        describe('ENV=production, http and the address of another computer', () => {
+            const baseUrls = ['http://login.example.com', 'http://localhost.example.com', 'http://127.0.0.1.example.com'];
+            let running: ServerProcess[];
+
+            beforeAll(async () => {
+                running = await startAll(baseUrls);
+            });
+            afterAll(() => stopAll(running));
+
+            it.each(baseUrls)('%s: refuses to start', (baseUrl) => {
+                const server = running[baseUrls.indexOf(baseUrl)];
+                expectRefusal(server, 'BASE_URL');
+                expect(server.exitCode).toBeGreaterThan(0);
+            });
+        });
+
+        describe('ENV=production, http and the address of this computer', () => {
+            const baseUrls = ['http://localhost:4200', 'http://127.0.0.1:4200', 'http://[::1]:4200'];
+            let running: ServerProcess[];
+
+            beforeAll(async () => {
+                running = await startAll(baseUrls);
+            });
+            afterAll(() => stopAll(running));
+
+            it.each(baseUrls)('%s: starts', (baseUrl) => {
+                expect({started: running[baseUrls.indexOf(baseUrl)].started}).toEqual({started: true});
+            });
+        });
+
+        it('ENV=production, https://login.example.com: starts, and its cookies are for TLS only', async () => {
+            const server = await start({...WITH_SECRETS, BASE_URL: 'https://login.example.com'});
+            expect({started: server.started}).toEqual({started: true});
+
+            const cookies = await cookiesOfSignIn(server, signInTo(SUPER_TENANT, 'https://login.example.com/oauth/callback'));
+            await server.stop();
+            expect(cookies).toEqual({flow_id: expect.stringMatching(/; Secure(;|$)/), sid: expect.stringMatching(/; Secure(;|$)/)});
+        });
+
+        it('ENV=development, http://login.example.com: starts', async () => {
+            const server = await start({ENV: 'development', BASE_URL: 'http://login.example.com'});
+            await server.stop();
+            expect({started: server.started}).toEqual({started: true});
+        });
+    });
 });
 
 /** The super admin signs in to somebody else's app, as on any day. Returns the session id that the app reads in its ID token. */
@@ -177,6 +234,23 @@ async function whoIs(server: ServerProcess, sidCookie: string): Promise<{ email:
     const {access_token} = await tokens.exchangeAuthorizationCode(code, ADMIN_UI.clientId, VERIFIER, ADMIN_UI.redirectUri);
     const {roles} = server.jwtService().decode(access_token) as { roles: string[] };
     return {email: session.body.email, roles};
+}
+
+/** The super admin signs in. Returns the cookies of the flow and of the session with their attributes, as the server sends them. */
+async function cookiesOfSignIn(server: ServerProcess, app: AuthorizeParams): Promise<{ flow_id?: string; sid?: string }> {
+    const sent = (response: superTest.Response, name: string) =>
+        ([] as string[]).concat(response.headers['set-cookie'] ?? []).find((cookie) => cookie.startsWith(`${name}=`));
+
+    const authorize = await server.getHttpServer().get('/api/oauth/authorize').query({
+        response_type: 'code', client_id: app.clientId, redirect_uri: app.redirectUri, scope: app.scope, state: app.state,
+        code_challenge: app.codeChallenge, code_challenge_method: app.codeChallengeMethod,
+    });
+    const flowId = sent(authorize, 'flow_id');
+    const login = await server.getHttpServer().post('/api/oauth/login').set('Cookie', flowId?.split(';')[0] ?? '').send({
+        email: SUPER_ADMIN.email, password: SUPER_ADMIN.password, client_id: app.clientId,
+        csrf_token: new URL(authorize.headers.location).searchParams.get('csrf_token'),
+    });
+    return {flow_id: flowId, sid: sent(login, 'sid')};
 }
 
 /** The real server as a program of its own. The fixtures of the other tests can use it like the shared one. */

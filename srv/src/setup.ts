@@ -10,6 +10,7 @@ import * as process from "node:process";
 import {CorsInterceptor} from "./interceptors/cors.interceptor";
 import * as cookieParser from "cookie-parser";
 import {JsonConsoleLogger} from "./log/JsonConsoleLogger";
+import {isWebUrl} from "./util/redirect-uri.validator";
 
 // Hold reference to SMTP server (if started) so we can close it on shutdown
 let smtpServerRef: { close(): Promise<void> } | null = null;
@@ -66,6 +67,13 @@ export async function prepareApp() {
         console.warn('WARNING: COOKIE_SECRET not set. Using insecure dev secret. Do NOT use in production.');
     }
     app.use(cookieParser(cookieSecret));
+
+    // Over http everybody on the way can read passwords, tokens and the sign-in cookie: OpenID Connect requires TLS (Core §16.17),
+    // and the cookies are marked "Secure" only if BASE_URL says https.
+    if (Environment.isProduction() && !isWebUrl(Environment.get('BASE_URL', ''))) {
+        console.error('FATAL: BASE_URL must start with https:// in production (http:// only for localhost). Refusing to start.');
+        process.exit(1);
+    }
 
     // OPTIONS preflight: allow all origins on public OIDC endpoints only (no auth needed)
     // All other endpoints: deny by default (no ACAO header)
