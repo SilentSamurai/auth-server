@@ -28,7 +28,7 @@ import {SessionService} from '../_services/session.service';
                                 <li>User registration, login, password reset</li>
                                 <li>JWT tokens, refresh & revocation</li>
                                 <li>Role & permission system (CASL)</li>
-                                <li>Deployable via Docker & Helm</li>
+                                <li>Deployable via Docker</li>
                             </ul>
                         </div>
                     </div>

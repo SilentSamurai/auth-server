@@ -10,7 +10,6 @@
 - `specs/` — feature plans and specs
 - `docs/` — docsify documentation site
 - `docs/steering/` — design principles, testing strategy, token architecture (read before making changes)
-- `helm/` — Kubernetes Helm charts
 - `standalone.dockerfile` — bundles backend + UI into single image
 
 ## Env config

@@ -252,7 +252,7 @@ each resource server:
 **Recommendation.** `ML-DSA-65` (NIST category 3) fits the 8 KB defaults with ~3 KB to spare. `ML-DSA-87` fits, but
 with only ~1.2 KB: a user with many app-owned roles, a long tenant name or domain, or several audiences can push it past
 8 KB. Before a tenant opts into `ML-DSA-87`, raise the header buffer on every proxy, for example
-`large-client-header-buffers: "4 16k"` (see `helm/auth-server/values.yaml`). The integration test
+`large-client-header-buffers: "4 16k"` (see the per-proxy settings in the table above). The integration test
 `srv/tests/signing-algorithm-opt-in.integration.spec.ts` asserts a size budget per level.
 
 ---
