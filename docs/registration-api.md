@@ -162,7 +162,8 @@ endpoint is intended for end-user sign-up flows embedded in a tenant's own appli
     - Sends a verification email.
     - If the mail service fails, the account is rolled back and `503` is returned.
 4. If the email **is** already registered:
-    - Validates the provided password against the existing account.
+    - Validates the provided password against the existing account. Wrong passwords count together with those of the
+      login, see [Limit for wrong passwords](oauth.md#password-grant-legacy).
 5. Adds the user as a member of the tenant (if not already a member).
 
 > **Note:** A tenant admin can enable or disable self-registration via
@@ -204,6 +205,7 @@ endpoint is intended for end-user sign-up flows embedded in a tenant's own appli
 |--------|------------------------------------------------------------------------------------|
 | `400`  | Validation error, tenant not found, or the tenant does not allow self-registration |
 | `401`  | Existing email provided but password is incorrect                                  |
+| `429`  | Too many wrong passwords for an existing email. `Retry-After`: seconds to wait     |
 | `503`  | Mail service unavailable — new account was not created                             |
 
 **Example — new user**

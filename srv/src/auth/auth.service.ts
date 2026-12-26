@@ -46,6 +46,8 @@ import {tenantIssuer} from "../core/tenant-issuer";
 import {SubscriptionService} from "../services/subscription.service";
 import {ClientService} from "../services/client.service";
 import {Client} from "../entity/client.entity";
+import {FailedLoginService} from "./failed-login.service";
+import {Permission} from "./auth.decorator";
 
 /**
  * The `purpose` claim bound into each single-use emailed-link token. A verify-email token and a
@@ -90,6 +92,7 @@ export class AuthService {
         private readonly tokenVerificationService: TokenVerifier,
         private readonly subscriptionService: SubscriptionService,
         private readonly clientService: ClientService,
+        private readonly failedLoginService: FailedLoginService,
     ) {
         this.LOGGER = new Logger(AuthService.name);
     }
@@ -101,8 +104,12 @@ export class AuthService {
      * (invalid_grant, never 404) and both perform an argon2 verification so the
      * response time does not reveal whether the account exists — closing the
      * account-enumeration channel and matching RFC 6749 §5.2.
+     *
+     * After too many wrong passwords for the email it refuses with 429, see FailedLoginService.
      */
     async validate(email: string, password: string): Promise<User> {
+        await this.failedLoginService.refuseIfBlocked(email);
+
         let user: User | null;
         try {
             user = await this.authUserService.findUserByEmail(email);
@@ -119,12 +126,37 @@ export class AuthService {
             valid = false;
         }
 
+        // The right password of a locked account counts as a wrong one: both get the same answer
+        if (!user || !valid || user.locked) {
+            await this.failedLoginService.countWrongPassword(email);
+        }
         if (!user || !valid) {
             throw OAuthException.invalidGrant('Invalid email or password');
         }
         if (user.locked) {
             throw OAuthException.invalidGrant('Account is locked');
         }
+        await this.failedLoginService.acceptRightPassword(email);
+        return user;
+    }
+
+    /**
+     * Validate the password of an email that has an account already, for the sign-up to another
+     * tenant. Nobody is signed in there either, so its wrong passwords count like those of validate().
+     */
+    async validateForSignUp(permission: Permission, email: string, password: string): Promise<User> {
+        await this.failedLoginService.refuseIfBlocked(email);
+
+        let user: User;
+        try {
+            user = await this.userService.findByEmailSecure(permission, email, password);
+        } catch (error) {
+            if (error instanceof UnauthorizedException) {
+                await this.failedLoginService.countWrongPassword(email);
+            }
+            throw error;
+        }
+        await this.failedLoginService.acceptRightPassword(email);
         return user;
     }
 

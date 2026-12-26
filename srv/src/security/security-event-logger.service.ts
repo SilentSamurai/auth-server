@@ -6,7 +6,7 @@ import {Injectable, Logger} from '@nestjs/common';
  * accidental inclusion of sensitive data.
  *
  * All methods log structured JSON with `event` and `timestamp` fields.
- * - loginFailure, loginLockedAccount, refreshTokenReplayDetected use `warn` level
+ * - loginFailure, loginLockedAccount, loginBlocked, refreshTokenReplayDetected use `warn` level
  * - tokenIssued uses `log` (info) level
  */
 @Injectable()
@@ -38,6 +38,20 @@ export class SecurityEventLogger {
             email: params.email,
             client_id: params.clientId,
             source_ip: params.sourceIp,
+        });
+    }
+
+    /**
+     * Log that no password is checked for an address for a while, after too many wrong ones.
+     * There is no user_id if the address has no account.
+     */
+    loginBlocked(params: { emailHash: string; userId?: string; seconds: number }): void {
+        this.logger.warn({
+            event: 'login_blocked',
+            timestamp: new Date().toISOString(),
+            email_hash: params.emailHash,
+            ...(params.userId !== undefined ? {user_id: params.userId} : {}),
+            seconds: params.seconds,
         });
     }
 

@@ -17,5 +17,6 @@ export {RefreshToken} from './refresh-token.entity';
 export {TenantKey} from './tenant-key.entity';
 export {LoginSession} from './login-session.entity';
 export {UserConsent} from './user-consent.entity';
+export {FailedLogin} from './failed-login.entity';
 export {SubjectEnum} from './subjectEnum';
 export {RoleEnum} from './roleEnum';
