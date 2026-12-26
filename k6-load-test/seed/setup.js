@@ -90,7 +90,6 @@ async function main() {
                 grantTypes: 'authorization_code password refresh_token client_credentials',
                 responseTypes: 'code',
                 allowPasswordGrant: true,
-                allowRefreshToken: true,
             }),
         });
         clientId = clientRes.body.client?.clientId;

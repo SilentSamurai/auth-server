@@ -535,7 +535,6 @@ export class SeedService {
                             client.requirePkce,
                             undefined,
                             undefined,
-                            undefined,
                         );
                         this.logger.log(`Created client: ${client.name} in ${entry.domain}`);
                     } catch (e) {

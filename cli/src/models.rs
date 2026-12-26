@@ -99,7 +99,6 @@ pub struct Client {
     pub grant_types: Option<String>,
     pub token_endpoint_auth_method: Option<String>,
     pub require_pkce: bool,
-    pub allow_refresh_token: bool,
     pub allow_password_grant: bool,
     pub id_token_signed_response_alg: Option<String>,
     pub created_at: Option<String>,

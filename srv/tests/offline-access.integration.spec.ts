@@ -4,8 +4,7 @@
  * Tests the full offline_access lifecycle through the HTTP stack:
  * - Discovery document includes offline_access in scopes_supported
  * - Refresh token issued when offline_access is in granted scopes
- * - Refresh token omitted when offline_access not requested and allowRefreshToken is false
- * - Refresh token issued via allowRefreshToken client override without offline_access
+ * - Refresh token issued without offline_access as well
  * - offline_access excluded from access token JWT scope claim
  * - offline_access preserved in refresh token record scope
  * - client_credentials grant never includes refresh token
@@ -149,13 +148,12 @@ describe('Offline Access & Refresh Token Gating Integration Tests', () => {
         let clientId: string;
 
         beforeAll(async () => {
-            // Create a client with offline_access in allowedScopes and allowRefreshToken: false
+            // Create a client with offline_access in allowedScopes
             testClient = await clientApi.createClient(testTenantId, 'Offline Access Scope Client', { alias: generateAlias('Offline Access Scope Client'),
                 redirectUris: ['https://offline-test.example.com/callback'],
                 allowedScopes: 'openid profile email offline_access',
                 isPublic: true,
                 allowPasswordGrant: true,
-                allowRefreshToken: false,
             });
             clientId = testClient.client.clientId;
         });
@@ -182,58 +180,19 @@ describe('Offline Access & Refresh Token Gating Integration Tests', () => {
         });
     });
 
-    // ─── Sub-task 7.5: Refresh token omitted when offline_access not requested and allowRefreshToken is false ───
+    // ─── Sub-task 7.6: Refresh token issued without offline_access ───
 
-    describe('Req 1.2, 2.2: Refresh token omitted when offline_access not requested and allowRefreshToken is false', () => {
+    describe('Req 2.1: Refresh token issued without offline_access', () => {
         let testClient: any;
         let clientId: string;
 
         beforeAll(async () => {
-            // Create a client without offline_access in allowedScopes and allowRefreshToken: false
-            testClient = await clientApi.createClient(testTenantId, 'No Refresh Token Client', { alias: generateAlias('No Refresh Token Client'),
-                redirectUris: ['https://no-refresh-test.example.com/callback'],
-                allowedScopes: 'openid profile email',
-                isPublic: true,
-                allowPasswordGrant: true,
-                allowRefreshToken: false,
-            });
-            clientId = testClient.client.clientId;
-        });
-
-        afterAll(async () => {
-            if (clientId) {
-                await clientApi.deleteClient(clientId).catch(() => {
-                });
-            }
-        });
-
-        it('should NOT issue refresh_token when offline_access is not requested and allowRefreshToken is false', async () => {
-            const response = await passwordGrantRequest({
-                client_id: clientId,
-                scope: 'openid profile',
-            });
-
-            expect(response.status).toEqual(200);
-            expect(response.body.access_token).toBeDefined();
-            expect(response.body.token_type).toEqual('Bearer');
-            expect(response.body.refresh_token).toBeUndefined();
-        });
-    });
-
-    // ─── Sub-task 7.6: Refresh token issued via allowRefreshToken client override ───
-
-    describe('Req 2.1: Refresh token issued via allowRefreshToken client override without offline_access', () => {
-        let testClient: any;
-        let clientId: string;
-
-        beforeAll(async () => {
-            // Create a client without offline_access in allowedScopes but allowRefreshToken: true
-            testClient = await clientApi.createClient(testTenantId, 'Allow Refresh Token Override Client', { alias: generateAlias('Allow Refresh Token Override Client'),
+            // Create a client without offline_access in allowedScopes
+            testClient = await clientApi.createClient(testTenantId, 'No Offline Access Client', { alias: generateAlias('No Offline Access Client'),
                 redirectUris: ['https://override-test.example.com/callback'],
                 allowedScopes: 'openid profile email',
                 isPublic: true,
                 allowPasswordGrant: true,
-                allowRefreshToken: true,
             });
             clientId = testClient.client.clientId;
         });
@@ -245,7 +204,7 @@ describe('Offline Access & Refresh Token Gating Integration Tests', () => {
             }
         });
 
-        it('should issue refresh_token when allowRefreshToken is true even without offline_access', async () => {
+        it('should issue refresh_token without offline_access', async () => {
             const response = await passwordGrantRequest({
                 client_id: clientId,
                 scope: 'openid profile',
@@ -273,7 +232,6 @@ describe('Offline Access & Refresh Token Gating Integration Tests', () => {
                 allowedScopes: 'openid profile email offline_access',
                 isPublic: true,
                 allowPasswordGrant: true,
-                allowRefreshToken: false,
             });
             clientId = testClient.client.clientId;
         });
@@ -321,7 +279,6 @@ describe('Offline Access & Refresh Token Gating Integration Tests', () => {
                 allowedScopes: 'openid profile email offline_access',
                 isPublic: true,
                 allowPasswordGrant: true,
-                allowRefreshToken: false,
             });
             clientId = testClient.client.clientId;
         });
@@ -399,7 +356,6 @@ describe('Offline Access & Refresh Token Gating Integration Tests', () => {
                 allowedScopes: 'openid profile email',
                 isPublic: true,
                 allowPasswordGrant: true,
-                allowRefreshToken: false,
             });
             clientId = testClient.client.clientId;
         });

@@ -28,7 +28,6 @@ A client object returned by the API has the following shape:
     "isPublic": false,
     "requirePkce": false,
     "allowPasswordGrant": false,
-    "allowRefreshToken": true,
     "allowedResources": ["string"] | null,
     "idTokenSignedResponseAlg": "RS256",
     "tenantId": "uuid",
@@ -67,7 +66,6 @@ Creates a new OAuth client for a tenant. The caller must have permission to crea
 | `isPublic`                | No       | `false`                 | If `true`, no client secret is generated (for SPAs and native apps)           |
 | `requirePkce`             | No       | `false`                 | If `true`, PKCE is required for authorization code flows                      |
 | `allowPasswordGrant`      | No       | `false`                 | If `true`, the resource owner password grant is enabled                       |
-| `allowRefreshToken`       | No       | `true`                  | If `false`, refresh tokens will not be issued                                 |
 | `allowedResources`        | No       | `null`                  | Array of absolute URIs for resource indicators (RFC 8707), see [Allowed scopes and resources](#allowed-scopes-and-resources) |
 | `idTokenSignedResponseAlg` | No      | `"RS256"`               | Algorithm of this client's ID tokens: `RS256` or the tenant's signing algorithm (see [ID token signing algorithm](#id-token-signing-algorithm)) |
 
@@ -88,7 +86,6 @@ Creates a new OAuth client for a tenant. The caller must have permission to crea
         "isPublic": false,
         "requirePkce": true,
         "allowPasswordGrant": false,
-        "allowRefreshToken": true,
         "allowedResources": null,
         "idTokenSignedResponseAlg": "RS256",
         "tenantId": "1a2b3c4d-5e6f-7890-abcd-ef1234567890",
@@ -131,7 +128,6 @@ to read that tenant (its admins and viewers).
         "isPublic": false,
         "requirePkce": true,
         "allowPasswordGrant": false,
-        "allowRefreshToken": true,
         "allowedResources": null,
         "idTokenSignedResponseAlg": "RS256",
         "tenantId": "1a2b3c4d-5e6f-7890-abcd-ef1234567890",
@@ -175,7 +171,6 @@ admins and viewers, and super admins), otherwise the answer is `403`.
     "isPublic": false,
     "requirePkce": true,
     "allowPasswordGrant": false,
-    "allowRefreshToken": true,
     "allowedResources": null,
     "idTokenSignedResponseAlg": "RS256",
     "tenantId": "1a2b3c4d-5e6f-7890-abcd-ef1234567890",
@@ -225,7 +220,6 @@ Create another client for anything that needs one.
         "isPublic": false,
         "requirePkce": true,
         "allowPasswordGrant": false,
-        "allowRefreshToken": true,
         "allowedResources": null,
         "idTokenSignedResponseAlg": "RS256",
         "tenantId": "1a2b3c4d-5e6f-7890-abcd-ef1234567890",
@@ -268,7 +262,6 @@ the fields listed below can be updated — other fields (such as `grantTypes`, `
 | `allowedResources`   | `string[]` | Replacement list of [allowed resources](#allowed-scopes-and-resources); `[]` or `null` removes them all |
 | `requirePkce`        | `boolean`  | Enable or disable PKCE requirement                     |
 | `allowPasswordGrant` | `boolean`  | Enable or disable the resource owner password grant    |
-| `allowRefreshToken`  | `boolean`  | Enable or disable refresh token issuance               |
 | `idTokenSignedResponseAlg` | `string` | `RS256` or the tenant's signing algorithm (see below) |
 
 **Response** `200 OK`

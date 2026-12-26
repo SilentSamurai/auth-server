@@ -17,5 +17,4 @@ export const CLI_CLIENT = {
     grantTypes: 'authorization_code',
     responseTypes: 'code',
     allowPasswordGrant: false,
-    allowRefreshToken: true,
 };

@@ -12,7 +12,8 @@ and revokes the entire family.
 
 ## How It Works
 
-1. **Login / Auth Code Exchange** — The server returns an opaque `refresh_token` alongside the `access_token`.
+1. **Login / Auth Code Exchange** — The server returns an opaque `refresh_token` alongside the `access_token`, for every
+   client. Only the client credentials grant returns none (RFC 6749 §4.4.3).
 2. **Refresh** — To obtain a new access token, POST to `/api/oauth/token` with `grant_type=refresh_token`, the current
    refresh token, and client credentials (`client_id`, `client_secret`).
 3. **Rotation** — The server invalidates the old refresh token and returns a new `access_token` and a new

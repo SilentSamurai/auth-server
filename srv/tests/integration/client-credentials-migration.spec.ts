@@ -270,7 +270,6 @@ describe('Client Credentials Migration', () => {
             expect(defaultClient.grantTypes).toEqual('authorization_code');
             expect(defaultClient.responseTypes).toEqual('code');
             expect(defaultClient.tokenEndpointAuthMethod).toEqual('none');
-            expect(defaultClient.allowRefreshToken).toBe(true);
             expect(defaultClient.alias).toEqual(TENANT_DOMAIN);
             // clientId should be a UUID
             const uuidV4Regex = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;

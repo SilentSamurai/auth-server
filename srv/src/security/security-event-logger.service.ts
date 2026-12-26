@@ -99,7 +99,7 @@ export class SecurityEventLogger {
         tenantId: string;
         userId?: string;
         decision: 'granted' | 'denied';
-        reason: 'offline_access_scope' | 'client_allow_refresh_token' | 'refresh_token_not_eligible';
+        reason: 'offline_access_scope' | 'user_sign_in' | 'refresh_token_not_eligible';
     }): void {
         const logEntry: Record<string, unknown> = {
             event: 'refresh_token_decision',
