@@ -239,6 +239,7 @@ export class SeedService {
                     signUp: false,
                     redirectUris: ['http://localhost:3000/app-owned-roles.html']
                 },
+                {name: "CSRF Token Address Test Tenant", domain: "csrf-token-address-test.local", signUp: false},
                 {name: "Verify Binding A Test Tenant", domain: "verify-binding-a-test.local", signUp: false},
                 {name: "Verify Binding B Test Tenant", domain: "verify-binding-b-test.local", signUp: false},
                 {

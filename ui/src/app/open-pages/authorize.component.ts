@@ -30,6 +30,7 @@ import {OAuthParameters, TenantInfo, ViewKind} from './authorize/authorize.types
 import {NonceService} from '../_services/nonce.service';
 import {extractErrorMessage} from '../_helpers/extract-error-message';
 import {carriedParams} from './app-request';
+import {hideCsrfToken} from './hide-csrf-token';
 import {ClientInfo, ClientInfoService} from './client-info.service';
 
 /**
@@ -346,6 +347,7 @@ export class AuthorizeComponent implements OnInit, OnDestroy {
     ngOnInit(): void {
         const queryMap = this.route.snapshot.queryParamMap;
         const result = parseOAuthParametersFromUrl(queryMap);
+        hideCsrfToken();
 
         if (result.error) {
             const message = result.error === 'authorize_error' && result.errorDescription
@@ -363,6 +365,14 @@ export class AuthorizeComponent implements OnInit, OnDestroy {
         // Successful parse — store immutable copies (P1)
         this.oauthParams = Object.freeze({...result.params!});
         this.csrfToken = result.csrfToken;
+
+        if (!this.csrfToken) {
+            // Reloaded, or opened without the backend: it checks the request and sends the browser back with a token.
+            // The address of the consent page leaves out prompt=consent, but the user must be asked again.
+            const prompt = this.oauthParams.prompt ?? (result.view === 'consent' ? 'consent' : undefined);
+            window.location.replace(this.redirectBuilder.toAuthorizeEndpoint({...this.oauthParams, prompt}));
+            return;
+        }
 
         // Capture session_confirmed flag forwarded by the backend so the
         // consent handler can skip session-confirm for freshly-logged-in users.

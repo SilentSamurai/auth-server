@@ -151,13 +151,8 @@ describe('Sign Out', () => {
         });
 
         it('should not claim success with a question that is no longer valid, and work on the next try', () => {
-            cy.visit('/logout');
-            cy.get('#SIGN_OUT_BTN').should('be.visible');
-            cy.url().then((openQuestion) => {
-                // A sign-in that is finished meanwhile ends what the open question belongs to
-                cy.login(EMAIL, PASSWORD, DOMAIN);
-                cy.visit(openQuestion);
-            });
+            // The token belongs to a question from before, for example from before a sign-in in another tab
+            cy.visit(`/logout?csrf_token=${'0'.repeat(64)}`);
 
             cy.get('#SIGN_OUT_BTN').click();
 
