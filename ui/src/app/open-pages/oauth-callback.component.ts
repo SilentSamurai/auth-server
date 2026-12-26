@@ -126,9 +126,6 @@ export class OAuthCallbackComponent implements OnInit {
             if (data.refresh_token) {
                 this.sessionService.saveRefreshToken(data.refresh_token);
             }
-            if (data.id_token) {
-                this.sessionService.saveIdToken(data.id_token);
-            }
             const [rules, profile] = await Promise.all([
                 this.authService.fetchPermissions(),
                 this.authService.fetchMyProfile(),
