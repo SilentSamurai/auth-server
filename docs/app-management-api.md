@@ -139,7 +139,7 @@ DELETE /api/apps/:appId
 `protected`  `application/json`
 
 Permanently deletes an application. An app that tenants still subscribe to cannot be deleted: they have to unsubscribe
-first.
+first. A super admin can [end the subscriptions along with the app](admin-tenant-api.md#delete-app-of-a-tenant).
 
 **Path Parameters**
 
@@ -162,7 +162,7 @@ first.
 | `401`  | Missing or invalid access token |
 | `403`  | Insufficient permissions        |
 | `404`  | App not found                   |
-| `409`  | Tenants still subscribe to it   |
+| `409`  | Tenants still subscribe to it; the message names their domains |
 
 ---
 

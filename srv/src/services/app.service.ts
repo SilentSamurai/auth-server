@@ -190,11 +190,29 @@ export class AppService {
 
         const subscriptions = await this.subscriptionService.findAllByAppId(appId);
         if (subscriptions.length > 0) {
+            const subscribers = subscriptions.map(({subscriber}) => subscriber.domain).sort();
             throw new ConflictException(
-                `Cannot delete app with subscriptions: ${subscriptions.length} tenant(s) still subscribe to it`,
+                `Cannot delete app with subscriptions. Still subscribed: ${subscribers.join(', ')}`,
             );
         }
+        await this.removeApp(app);
+    }
 
+    /** Deletes an app for a super admin, who does not have to wait until its subscribers have left. */
+    async deleteAppAndSubscriptions(permission: Permission, tenantId: string, appId: string): Promise<void> {
+        const app = await this.getAppById(appId);
+        if (app.owner.id !== tenantId) {
+            throw new NotFoundException('App not found');
+        }
+        permission.isAuthorized(Action.Update, SubjectEnum.TENANT, {id: tenantId});
+
+        for (const {subscriber} of await this.subscriptionService.findAllByAppId(appId)) {
+            await this.subscriptionService.forceUnsubscribe(subscriber, app);
+        }
+        await this.removeApp(app);
+    }
+
+    private async removeApp(app: App): Promise<void> {
         // Delete app and client as individual atomic operations to avoid
         // "cannot start a transaction within a transaction" on SQLite.
         await this.appRepository.remove(app);

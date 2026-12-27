@@ -1,7 +1,7 @@
 import {BadRequestException, ConflictException, Injectable, NotFoundException} from "@nestjs/common";
 import {Environment} from "../config/environment.service";
 import {InjectRepository} from "@nestjs/typeorm";
-import {Repository} from "typeorm";
+import {In, Repository} from "typeorm";
 import {Tenant} from "../entity/tenant.entity";
 import {Role} from "../entity/role.entity";
 import {User} from "../entity/user.entity";
@@ -143,24 +143,24 @@ export class RoleService {
 
     async deleteByTenant(
         permission: Permission,
-        tenant: Tenant,
+        tenantId: string,
     ): Promise<number> {
         permission.isAuthorized(
             Action.Delete,
             SubjectEnum.ROLE,
-            {tenantId: tenant.id},
+            {tenantId},
         );
 
-        let deleteResult = await this.userRoleRepository.delete({
-            tenantId: tenant.id,
-        });
+        // By column: a search by relation would find nothing once the tenant itself is deleted
+        const roles = await this.roleRepository.createQueryBuilder("role")
+            .where("role.tenant_id = :tenantId", {tenantId})
+            .getMany();
+        const roleIds = roles.map((role) => role.id);
+        // Members of other tenants can have these roles too, through an app
+        await this.userRoleRepository.delete({roleId: In(roleIds)});
 
-        let deleteResult1 = await this.roleRepository.delete({
-            tenant: {
-                id: tenant.id,
-            },
-        });
-        return deleteResult1.affected;
+        const deleteResult = await this.roleRepository.delete({id: In(roleIds)});
+        return deleteResult.affected;
     }
 
     async countByRole(permission: Permission, role: Role): Promise<number> {

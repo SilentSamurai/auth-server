@@ -31,6 +31,8 @@ import {Client} from "../entity/client.entity";
 import {CLI_CLIENT, CLI_CLIENT_ALIAS} from "../core/cli-client";
 import {UserRole} from "../entity/user.roles.entity";
 import {GroupUser} from "../entity/group.users.entity";
+import {Group} from "../entity/group.entity";
+import {App} from "../entity/app.entity";
 import {randomUUID} from "crypto";
 
 @Injectable()
@@ -59,6 +61,8 @@ export class TenantService implements OnModuleInit {
         private userRoleRepository: Repository<UserRole>,
         @InjectRepository(GroupUser)
         private groupUserRepository: Repository<GroupUser>,
+        @InjectRepository(Group) private groupRepository: Repository<Group>,
+        @InjectRepository(App) private appRepository: Repository<App>,
     ) {
     }
 
@@ -629,8 +633,17 @@ export class TenantService implements OnModuleInit {
         if (tenant.domain === this.configService.get("SUPER_TENANT_DOMAIN")) {
             throw new ForbiddenException("Super tenant cannot be deleted");
         }
-        await this.roleService.deleteByTenant(permission, tenant);
-        return this.tenantRepository.remove(tenant);
+        const apps = await this.appRepository.find({where: {owner: {id: tenantId}}, order: {name: "ASC"}});
+        if (apps.length > 0) {
+            throw new ConflictException(
+                `Cannot delete tenant with apps: ${apps.map((app) => app.name).join(", ")}. Delete them first`,
+            );
+        }
+        // The tenant goes before its groups and roles: when the database refuses to delete it, nothing is lost
+        const deleted = await this.tenantRepository.remove(tenant);
+        await this.groupRepository.delete({tenantId});
+        await this.roleService.deleteByTenant(permission, tenantId);
+        return deleted;
     }
 
     async deleteTenantSecure(permission: Permission, tenantId: string) {

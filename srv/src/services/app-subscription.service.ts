@@ -19,6 +19,9 @@ import {assertPublicWebhookUrl} from '../util/ssrf-guard';
 
 const logger = new Logger("AppSubscriptionService");
 
+/** How long an app can keep a super admin waiting who ends a subscription to it. */
+const FORCED_OFFBOARDING_TIMEOUT_MS = 5_000;
+
 /**
  * Interface for the response from app's onboard endpoint
  */
@@ -179,26 +182,8 @@ export class AppSubscriptionService {
             // Call the off board endpoint (if it fails, an error is thrown and caught below)
             await this.callOffboardingEndpoint(tenant, app, visited);
 
-            // Find app-owned roles (roles that belong to this app in the owner tenant)
-            const appOwnedRoles = await this.roleRepo.find({
-                where: {
-                    app: {id: app.id},
-                },
-            });
-
-            // Remove user_roles entries in the subscriber tenant that reference app-owned roles
-            if (appOwnedRoles.length > 0) {
-                const appOwnedRoleIds = appOwnedRoles.map(r => r.id);
-                await this.userRoleRepo.delete({
-                    tenantId: tenant.id,
-                    roleId: In(appOwnedRoleIds),
-                });
-            }
-
             // Only delete the subscription if everything succeeded
-            await this.subscriptionRepo.delete({
-                id: subscription.id,
-            });
+            await this.deleteSubscription(tenant, app);
 
             return {status: true};
         } catch (error) {
@@ -213,6 +198,32 @@ export class AppSubscriptionService {
 
             throw error;
         }
+    }
+
+    /**
+     * Ends a subscription for a super admin. The app is told, but unlike in unsubscribe() it can't keep the tenant
+     * subscribed: neither by failing or not answering, nor by a subscription that never got past PENDING.
+     */
+    async forceUnsubscribe(tenant: Tenant, app: App): Promise<void> {
+        try {
+            await this.callOffboardingEndpoint(tenant, app, new Set([app.id]), FORCED_OFFBOARDING_TIMEOUT_MS);
+        } catch (error) {
+            logger.warn(`Tenant ${tenant.domain} is unsubscribed from app "${app.name}" although: ${error.message}`);
+        }
+        await this.deleteSubscription(tenant, app);
+    }
+
+    /** Deletes the subscription, and takes the roles of the app from the members of the tenant. */
+    private async deleteSubscription(tenant: Tenant, app: App): Promise<void> {
+        // App-owned roles live in the owner tenant
+        const appOwnedRoles = await this.roleRepo.find({where: {app: {id: app.id}}});
+        if (appOwnedRoles.length > 0) {
+            await this.userRoleRepo.delete({
+                tenantId: tenant.id,
+                roleId: In(appOwnedRoles.map(r => r.id)),
+            });
+        }
+        await this.subscriptionRepo.delete({subscriber: {id: tenant.id}, app: {id: app.id}});
     }
 
     /**
@@ -317,7 +328,8 @@ export class AppSubscriptionService {
     private async callOffboardingEndpoint(
         tenant: Tenant,
         app: App,
-        visited: Set<string>
+        visited: Set<string>,
+        timeoutMs?: number,
     ): Promise<void> {
         // Skip offboarding if onboarding is disabled for this app
         if (!app.onboardingEnabled) {
@@ -352,6 +364,7 @@ export class AppSubscriptionService {
             },
             body: JSON.stringify({tenantId: tenant.id}),
             redirect: 'error', // never follow a redirect: it could point at an internal address
+            signal: timeoutMs ? AbortSignal.timeout(timeoutMs) : undefined,
         }).catch((error) => {
             logger.warn(`Offboarding request for app "${app.name}" could not be sent: ${error.message}`);
             throw new BadGatewayException(`Offboarding request failed for app "${app.name}": the app did not answer`);

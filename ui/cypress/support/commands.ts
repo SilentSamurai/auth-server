@@ -233,7 +233,8 @@ Cypress.Commands.add('deleteAppFromOverview', (appName: string) => {
         .parent()
         .find('button[data-test-id="delete"]')
         .click();
-    cy.intercept('DELETE', '**/api/apps/*').as('DeleteApp');
+    // /api/apps/:id, or /api/admin/tenant/:tenantId/apps/:id for the super admin
+    cy.intercept('DELETE', '**/apps/*').as('DeleteApp');
     cy.get('#CONFIRMATION_YES_BTN').click();
     cy.wait('@DeleteApp').should((interception) => {
         expect(interception.response?.statusCode).to.be.oneOf([200, 201]);

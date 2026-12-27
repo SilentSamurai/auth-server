@@ -180,6 +180,35 @@ export class AdminTenantService {
         ) as Promise<any[]>;
     }
 
+    /** The domains of the tenants that subscribe to the app */
+    async getSubscriberDomains(appId: string): Promise<string[]> {
+        const subscriptions = await lastValueFrom(
+            this.http.get<any[]>(`${API_URL}/apps/subscriptions/${appId}`, this.getHttpOptions()),
+        );
+        return subscriptions.map(({subscriber}) => subscriber.domain).sort();
+    }
+
+    /** Works even if the app does not answer. */
+    async unsubscribeFromApp(tenantId: string, appId: string) {
+        return lastValueFrom(
+            this.http.post(
+                `${API_URL}/admin/tenant/${tenantId}/apps/${appId}/unsubscribe`,
+                {},
+                this.getHttpOptions(),
+            ),
+        );
+    }
+
+    /** Ends the subscriptions to the app, too. */
+    async deleteApp(ownerTenantId: string, appId: string) {
+        return lastValueFrom(
+            this.http.delete(
+                `${API_URL}/admin/tenant/${ownerTenantId}/apps/${appId}`,
+                this.getHttpOptions(),
+            ),
+        );
+    }
+
     async addMember(tenantId: string, emails: string[], roles: string[]) {
         return lastValueFrom(
             this.http.post<{ emailed: string[]; notEmailed: string[] }>(

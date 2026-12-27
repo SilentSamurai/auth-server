@@ -10,6 +10,8 @@ import {CreateAppAdminComponent} from './dialogs/create-app-admin.component';
 import {UpdateAppComponent} from './dialogs/update-app.component';
 import {ModalService} from "../../component/dialogs/modal.service";
 import {errorMessage} from '../error-message';
+import {AdminTenantService} from '../../_services/admin-tenant.service';
+import {deleteAppQuestion} from './delete-app-question';
 
 @Component({
     selector: 'app-AP01A',
@@ -90,6 +92,7 @@ export class AP01AComponent implements OnInit {
 
     constructor(
         private appService: AppService,
+        private adminTenantService: AdminTenantService,
         private authDefaultService: AuthDefaultService,
         private modalService: ModalService,
         private confirmationService: ConfirmationService,
@@ -128,13 +131,24 @@ export class AP01AComponent implements OnInit {
     }
 
     async openDeleteModal(app: any) {
+        let subscribers: string[];
+        try {
+            subscribers = await this.adminTenantService.getSubscriberDomains(app.id);
+        } catch (e) {
+            this.messageService.add({
+                severity: 'error',
+                summary: 'Error',
+                detail: errorMessage(e, 'The subscribers of the app could not be loaded')
+            });
+            return;
+        }
         const deletedApp = await this.confirmationService.confirm({
-            message: `Are you sure you want to delete the app "${app.name}" of ${app.owner?.name}?`,
+            message: deleteAppQuestion(`"${app.name}" of ${app.owner.name}`, subscribers),
             header: 'Confirmation',
             icon: 'pi pi-info-circle',
             accept: async () => {
                 try {
-                    await this.appService.deleteApp(app.id);
+                    await this.adminTenantService.deleteApp(app.owner.id, app.id);
                     this.messageService.add({
                         severity: 'success',
                         summary: 'Success',
