@@ -2,7 +2,7 @@ import {NgModule} from '@angular/core';
 import {RouterModule} from '@angular/router';
 import {CommonModule} from '@angular/common';
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
-import {NgbDropdownModule} from '@ng-bootstrap/ng-bootstrap';
+import {NgbDropdownModule, NgbNavModule} from '@ng-bootstrap/ng-bootstrap';
 import {TileComponent} from './tile/tile.component';
 import {ValueHelpComponent} from './value-help/value-help.component';
 import {ValueHelpInputComponent} from './value-help-input/value-help-input.component';
@@ -81,6 +81,7 @@ import {ToastComponent} from './toast/toast.component';
         CommonModule,
         FormsModule,
         NgbDropdownModule,
+        NgbNavModule,
         ReactiveFormsModule,
     ],
     providers: [ConfirmationService, ModalService],

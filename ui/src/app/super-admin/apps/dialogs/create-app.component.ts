@@ -1,5 +1,6 @@
 import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
+import {focusFirstInvalid} from '../../../component/dialogs/focus-first-invalid';
 import {AppService} from '../../../_services/app.service';
 import {errorMessage} from '../../error-message';
 
@@ -8,22 +9,33 @@ import {errorMessage} from '../../error-message';
     template: `
         <app-standard-dialog title="Create App" subtitle="Add a new application to your tenant">
             <app-dialog-tab name="App Details">
-                <form (ngSubmit)="onSubmit()">
+                <form #formElement #createAppForm="ngForm"
+                    (ngSubmit)="createAppForm.valid ? onSubmit() : focusFirstInvalid(formElement)">
                     <div class="mb-3">
                         <label for="name" class="form-label">Name</label>
-                        <input type="text" class="form-control" id="name" [(ngModel)]="app.name" name="name" required>
+                        <input #name="ngModel" type="text" class="form-control" id="name" [(ngModel)]="app.name"
+                            name="name" required aria-describedby="name-error">
+                        @if (name.errors && createAppForm.submitted) {
+                            <div class="text-danger" role="alert" id="name-error">Name is required!</div>
+                        }
                     </div>
                     <div class="mb-3">
                         <label for="alias" class="form-label">Alias</label>
-                        <input type="text" class="form-control" id="alias" [(ngModel)]="app.alias" name="alias" required
-                            placeholder="e.g. my-app">
+                        <input #alias="ngModel" type="text" class="form-control" id="alias" [(ngModel)]="app.alias"
+                            name="alias" required placeholder="e.g. my-app" aria-describedby="alias-error">
                         <small class="form-text text-muted">Lowercase alphanumeric with hyphens. Combined with tenant domain
                         as the full alias.</small>
+                        @if (alias.errors && createAppForm.submitted) {
+                            <div class="text-danger" role="alert" id="alias-error">Alias is required!</div>
+                        }
                     </div>
                     <div class="mb-3">
                         <label for="appUrl" class="form-label">App URL</label>
-                        <input type="text" class="form-control" id="appUrl" [(ngModel)]="app.appUrl" name="appUrl"
-                            required>
+                        <input #appUrl="ngModel" type="text" class="form-control" id="appUrl" [(ngModel)]="app.appUrl"
+                            name="appUrl" required aria-describedby="appUrl-error">
+                        @if (appUrl.errors && createAppForm.submitted) {
+                            <div class="text-danger" role="alert" id="appUrl-error">App URL is required!</div>
+                        }
                     </div>
                     <div class="mb-3">
                         <label for="description" class="form-label">Description</label>
@@ -59,7 +71,7 @@ import {errorMessage} from '../../error-message';
                             {{ errorMessage }}
                         </div>
                     }
-                    <button type="button" class="btn btn-primary" (click)="onSubmit()" [disabled]="submitting">Create
+                    <button type="button" class="btn btn-primary" (click)="createAppForm.onSubmit($event)" [disabled]="submitting">Create
                     </button>
                     <button type="button" class="btn btn-secondary" (click)="activeModal.dismiss()">Cancel</button>
                 </app-dialog-footer>
@@ -69,6 +81,8 @@ import {errorMessage} from '../../error-message';
     standalone: false
 })
 export class CreateAppComponent implements OnInit {
+    readonly focusFirstInvalid = focusFirstInvalid;
+
     app: any = {
         onboardingEnabled: true
     };

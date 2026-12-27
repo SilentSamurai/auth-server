@@ -1,5 +1,6 @@
 import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
+import {focusFirstInvalid} from '../../../component/dialogs/focus-first-invalid';
 import {AppService} from '../../../_services/app.service';
 import {errorMessage} from '../../error-message';
 
@@ -16,15 +17,23 @@ import {errorMessage} from '../../error-message';
                     <div class="form-label">Alias</div>
                     <div><code id="APP_ALIAS">{{ app.client?.alias }}</code></div>
                 </div>
-                <form (ngSubmit)="onSubmit()">
+                <form #formElement #updateAppForm="ngForm"
+                    (ngSubmit)="updateAppForm.valid ? onSubmit() : focusFirstInvalid(formElement)">
                     <div class="mb-3">
                         <label for="name" class="form-label">Name</label>
-                        <input type="text" class="form-control" id="name" [(ngModel)]="form.name" name="name" required>
+                        <input #name="ngModel" type="text" class="form-control" id="name" [(ngModel)]="form.name"
+                            name="name" required aria-describedby="name-error">
+                        @if (name.errors && updateAppForm.submitted) {
+                            <div class="text-danger" role="alert" id="name-error">Name is required!</div>
+                        }
                     </div>
                     <div class="mb-3">
                         <label for="appUrl" class="form-label">App URL</label>
-                        <input type="text" class="form-control" id="appUrl" [(ngModel)]="form.appUrl" name="appUrl"
-                            required>
+                        <input #appUrl="ngModel" type="text" class="form-control" id="appUrl" [(ngModel)]="form.appUrl"
+                            name="appUrl" required aria-describedby="appUrl-error">
+                        @if (appUrl.errors && updateAppForm.submitted) {
+                            <div class="text-danger" role="alert" id="appUrl-error">App URL is required!</div>
+                        }
                     </div>
                     <div class="mb-3">
                         <label for="description" class="form-label">Description</label>
@@ -60,7 +69,7 @@ import {errorMessage} from '../../error-message';
                             {{ errorMessage }}
                         </div>
                     }
-                    <button type="button" class="btn btn-primary" (click)="onSubmit()" [disabled]="submitting">Update
+                    <button type="button" class="btn btn-primary" (click)="updateAppForm.onSubmit($event)" [disabled]="submitting">Update
                     </button>
                     <button type="button" class="btn btn-secondary" (click)="activeModal.dismiss()">Cancel</button>
                 </app-dialog-footer>
@@ -70,6 +79,8 @@ import {errorMessage} from '../../error-message';
     standalone: false
 })
 export class UpdateAppComponent implements OnInit {
+    readonly focusFirstInvalid = focusFirstInvalid;
+
     @Input() app: any;
 
     /** What is being edited: the app of the list stays as it is until it is saved */

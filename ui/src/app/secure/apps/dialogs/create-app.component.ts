@@ -1,5 +1,7 @@
-import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
+import {Component, OnInit, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
+import {NgForm} from '@angular/forms';
+import {focusFirstInvalid} from '../../../component/dialogs/focus-first-invalid';
 import {MessageService} from '../../../component/toast/message.service';
 import {AppService} from '../../../_services/app.service';
 import {serverMessage} from '../../server-message';
@@ -13,22 +15,33 @@ import {serverMessage} from '../../server-message';
                     <div class="alert alert-danger" role="alert">{{ errorMessage }}</div>
                 }
                 @if (!createdApp) {
-                    <form (ngSubmit)="onSubmit()">
+                    <form #formElement #createAppForm="ngForm"
+                        (ngSubmit)="createAppForm.valid ? onSubmit() : focusFirstInvalid(formElement)">
                         <div class="mb-3">
                             <label for="name" class="form-label">Name</label>
-                            <input type="text" class="form-control" id="name" [(ngModel)]="app.name" name="name" required>
+                            <input #name="ngModel" type="text" class="form-control" id="name" [(ngModel)]="app.name"
+                                name="name" required aria-describedby="name-error">
+                            @if (name.errors && createAppForm.submitted) {
+                                <div class="alert alert-danger mt-2" role="alert" id="name-error">Name is required!</div>
+                            }
                         </div>
                         <div class="mb-3">
                             <label for="alias" class="form-label">Alias</label>
-                            <input type="text" class="form-control" id="alias" [(ngModel)]="app.alias" name="alias" required
-                                placeholder="e.g. my-app">
+                            <input #alias="ngModel" type="text" class="form-control" id="alias" [(ngModel)]="app.alias"
+                                name="alias" required placeholder="e.g. my-app" aria-describedby="alias-error">
                             <small class="form-text text-muted">Lowercase alphanumeric with hyphens. Combined with your tenant
                             domain as the full alias.</small>
+                            @if (alias.errors && createAppForm.submitted) {
+                                <div class="alert alert-danger mt-2" role="alert" id="alias-error">Alias is required!</div>
+                            }
                         </div>
                         <div class="mb-3">
                             <label for="appUrl" class="form-label">App URL</label>
-                            <input type="text" class="form-control" id="appUrl" [(ngModel)]="app.appUrl" name="appUrl"
-                                required>
+                            <input #appUrl="ngModel" type="text" class="form-control" id="appUrl" [(ngModel)]="app.appUrl"
+                                name="appUrl" required aria-describedby="appUrl-error">
+                            @if (appUrl.errors && createAppForm.submitted) {
+                                <div class="alert alert-danger mt-2" role="alert" id="appUrl-error">App URL is required!</div>
+                            }
                         </div>
                         <div class="mb-3">
                             <label for="description" class="form-label">Description</label>
@@ -80,7 +93,7 @@ import {serverMessage} from '../../server-message';
 
                 <app-dialog-footer>
                     @if (!createdApp) {
-                        <button type="button" class="btn btn-primary" (click)="onSubmit()" [disabled]="saving"
+                        <button type="button" class="btn btn-primary" (click)="ngForm.onSubmit($event)" [disabled]="saving"
                         >Create</button>
                     }
                     @if (createdApp) {
@@ -96,6 +109,9 @@ import {serverMessage} from '../../server-message';
     standalone: false
 })
 export class CreateAppComponent implements OnInit {
+    @ViewChild(NgForm) ngForm!: NgForm;
+    readonly focusFirstInvalid = focusFirstInvalid;
+
     app: any = {
         onboardingEnabled: true
     };

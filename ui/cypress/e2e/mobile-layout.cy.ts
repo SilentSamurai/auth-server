@@ -126,7 +126,7 @@ describe('The UI on a phone', {viewportWidth: 375, viewportHeight: 812}, () => {
                 cy.get(`#${button}`).should(expectWithinReach);
                 cy.get('app-table tbody tr.a-table-row').first().should(expectWithinReach);
                 cy.get(`button#${tile.toUpperCase()}_SECTION_NAV`).should(expectWithinReach)
-                    .and('have.attr', 'aria-current', 'page');
+                    .and('have.attr', 'aria-selected', 'true');
             }
         });
 
@@ -244,7 +244,7 @@ describe('The UI on a phone', {viewportWidth: 375, viewportHeight: 812}, () => {
             for (const name of ['MEMBERS', 'ROLES', 'APPS', 'SUBSCRIPTIONS', 'CLIENTS', 'GROUPS']) {
                 cy.get(`button#${name}_SECTION_NAV`).as('tab').scrollIntoView();
                 cy.get('@tab').should(expectWithinReach).click();
-                cy.get('@tab').should('have.attr', 'aria-current', 'page');
+                cy.get('@tab').should('have.attr', 'aria-selected', 'true');
                 cy.get('app-table').should('be.visible');
                 expectNoSidewaysScroll();
             }

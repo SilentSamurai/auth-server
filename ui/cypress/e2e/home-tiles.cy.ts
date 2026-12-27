@@ -24,7 +24,7 @@ describe('Home page tiles', () => {
                 cy.contains('app-tile', tile).click();
                 cy.location('pathname').should('match', /^\/TN02\/[0-9a-f-]{36}$/);
                 cy.location('hash').should('eq', `#${tab}`);
-                cy.get(`#${tab}_SECTION_NAV`).should('have.attr', 'aria-current', 'page');
+                cy.get(`#${tab}_SECTION_NAV`).should('have.attr', 'aria-selected', 'true');
                 cy.contains('.a-table-caption', list).should('be.visible');
                 if (entry) {
                     cy.contains('td', entry).should('exist');
