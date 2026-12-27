@@ -168,58 +168,6 @@ const CLIENT_ID_KEY = 'oauth-client-id';
             box-shadow: 0px 2px 2px rgba(0, 0, 0, 0.3);
             transition: background-color 0.3s ease, box-shadow 0.3s ease;
         }
-
-        [data-bs-theme="dark"] .card {
-            background-color: var(--bs-dark, #212529);
-            border-color: var(--bs-border-color, #495057);
-            box-shadow: 0px 2px 2px rgba(0, 0, 0, 0.5);
-        }
-
-        [data-bs-theme="dark"] .form-control {
-            background-color: var(--bs-dark, #212529);
-            border-color: var(--bs-border-color, #495057);
-            color: var(--bs-body-color, #f8f9fa);
-        }
-
-        [data-bs-theme="dark"] .form-control:focus {
-            background-color: var(--bs-dark, #212529);
-            border-color: var(--bs-primary, #0d6efd);
-            color: var(--bs-body-color, #f8f9fa);
-            box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
-        }
-
-        [data-bs-theme="dark"] label {
-            color: var(--bs-body-color, #f8f9fa);
-        }
-
-        [data-bs-theme="dark"] .alert-danger {
-            background-color: var(--bs-danger-bg-subtle, rgba(220, 53, 69, 0.15));
-            border-color: var(--bs-danger-border-subtle, rgba(220, 53, 69, 0.3));
-            color: var(--bs-danger-text-emphasis, #ea868f);
-        }
-
-        [data-bs-theme="dark"] a {
-            color: var(--bs-link-color, #0d6efd);
-        }
-
-        [data-bs-theme="dark"] a:hover {
-            color: var(--bs-link-hover-color, #0a58ca);
-            text-decoration: underline;
-        }
-
-        [data-bs-theme="dark"] .btn-primary {
-            background-color: var(--bs-primary, #0d6efd);
-            border-color: var(--bs-primary, #0d6efd);
-        }
-
-        [data-bs-theme="dark"] .btn-primary:hover {
-            background-color: var(--bs-primary-dark, #0b5ed7);
-            border-color: var(--bs-primary-dark, #0b5ed7);
-        }
-
-        [data-bs-theme="dark"] .btn-primary:focus {
-            box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
-        }
     `],
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false

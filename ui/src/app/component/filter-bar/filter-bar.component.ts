@@ -146,16 +146,6 @@ export class FilterBarColumnComponent implements OnInit {
                 background-color: var(--bs-secondary-bg);
                 color: var(--bs-body-color);
             }
-
-            [data-bs-theme='dark'] .btn:not(.btn-primary) {
-                background-color: var(--bs-dark);
-                color: var(--bs-body-color);
-                border-color: var(--bs-border-color);
-            }
-
-            [data-bs-theme='dark'] .btn:not(.btn-primary):hover {
-                background-color: var(--bs-secondary-bg);
-            }
         `,
     ],
     changeDetection: ChangeDetectionStrategy.Eager,

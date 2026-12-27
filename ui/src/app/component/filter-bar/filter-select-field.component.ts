@@ -60,12 +60,6 @@ export interface FilterSelectOption {
             .text-muted {
                 color: var(--bs-secondary-color) !important;
             }
-
-            [data-bs-theme='dark'] .form-select {
-                background-color: var(--bs-dark);
-                color: var(--bs-body-color);
-                border-color: var(--bs-border-color);
-            }
         `,
     ],
     changeDetection: ChangeDetectionStrategy.Eager,
