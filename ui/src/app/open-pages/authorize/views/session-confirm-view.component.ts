@@ -1,4 +1,4 @@
-import {Component, EventEmitter, Input, Output} from '@angular/core';
+import {Component, EventEmitter, Input, Output, ChangeDetectionStrategy} from '@angular/core';
 
 /**
  * Session-confirm sub-view of the Unified OAuth Authorization UI.
@@ -34,24 +34,27 @@ import {Component, EventEmitter, Input, Output} from '@angular/core';
 
             <div class="text-center py-2">
                 <!--
-                    Requirement 11.8: while the session-info email is loading
-                    (userEmail === null) render a lightweight placeholder in
-                    the area where the email will appear. No interactive
-                    controls depend on the unloaded data because both buttons
-                    below are disabled under the same condition.
+                Requirement 11.8: while the session-info email is loading
+                (userEmail === null) render a lightweight placeholder in
+                the area where the email will appear. No interactive
+                controls depend on the unloaded data because both buttons
+                below are disabled under the same condition.
                 -->
-                <b *ngIf="userEmail; else emailPlaceholder">{{ userEmail }}</b>
-                <ng-template #emailPlaceholder>
+                @if (userEmail) {
+                    <b>{{ userEmail }}</b>
+                } @else {
                     <span class="placeholder-glow" aria-hidden="true">
                         <span class="placeholder col-6"></span>
                     </span>
                     <span class="visually-hidden">Loading user information…</span>
-                </ng-template>
+                }
             </div>
 
-            <div *ngIf="errorMessage" class="alert alert-danger py-2 my-2" role="alert">
-                {{ errorMessage }}
-            </div>
+            @if (errorMessage) {
+                <div class="alert alert-danger py-2 my-2" role="alert">
+                    {{ errorMessage }}
+                </div>
+            }
 
             <div class="form-group d-grid gap-2 py-3">
                 <button
@@ -60,37 +63,39 @@ import {Component, EventEmitter, Input, Output} from '@angular/core';
                     [disabled]="continueDisabled"
                     (click)="onContinueClick()"
                 >
-                    <span
-                        *ngIf="inflightContinue"
-                        [attr.data-spinner]="'continue'"
-                        class="spinner-border spinner-border-sm me-2"
-                        role="status"
-                        aria-hidden="true"
-                    ></span>
+                    @if (inflightContinue) {
+                        <span
+                            [attr.data-spinner]="'continue'"
+                            class="spinner-border spinner-border-sm me-2"
+                            role="status"
+                            aria-hidden="true"
+                        ></span>
+                    }
                     Continue
                 </button>
             </div>
 
             <hr>
 
-            <div class="form-group d-grid gap-2">
-                <button
-                    type="button"
-                    class="btn btn-danger btn-block btn-lg"
-                    [disabled]="logoutDisabled"
-                    (click)="onLogoutClick()"
-                >
-                    <span
-                        *ngIf="inflightLogout"
-                        [attr.data-spinner]="'logout'"
-                        class="spinner-border spinner-border-sm me-2"
-                        role="status"
-                        aria-hidden="true"
-                    ></span>
-                    Logout
-                </button>
+                <div class="form-group d-grid gap-2">
+                    <button
+                        type="button"
+                        class="btn btn-danger btn-block btn-lg"
+                        [disabled]="logoutDisabled"
+                        (click)="onLogoutClick()"
+                    >
+                        @if (inflightLogout) {
+                            <span
+                                [attr.data-spinner]="'logout'"
+                                class="spinner-border spinner-border-sm me-2"
+                                role="status"
+                                aria-hidden="true"
+                            ></span>
+                        }
+                        Logout
+                    </button>
+                </div>
             </div>
-        </div>
     `,
     styles: [`
         label {
@@ -103,6 +108,8 @@ import {Component, EventEmitter, Input, Output} from '@angular/core';
             min-width: 8rem;
         }
     `],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class SessionConfirmViewComponent {
     /**

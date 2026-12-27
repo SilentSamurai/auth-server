@@ -1,7 +1,7 @@
-import {Component, HostListener, OnInit} from '@angular/core';
+import {Component, HostListener, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ActivatedRoute} from '@angular/router';
 import {FormBuilder, FormGroup, Validators} from '@angular/forms';
-import {MessageService} from 'primeng/api';
+import {MessageService} from '../component/toast/message.service';
 import {NonceService} from '../_services/nonce.service';
 import {StateService} from '../_services/state.service';
 import {PKCEService} from '../_services/pkce.service';
@@ -45,99 +45,107 @@ const CLIENT_ID_KEY = 'oauth-client-id';
             [title]="client_id"
             imageUrl="/assets/logo.svg"
         >
-            <div *ngIf="loading" class="align-middle text-center" style="padding-top:25%">
-                <div class="spinner-border m-5" role="status">
-                    <span class="visually-hidden">Redirecting…</span>
+            @if (loading) {
+                <div class="align-middle text-center" style="padding-top:25%">
+                    <div class="spinner-border m-5" role="status">
+                        <span class="visually-hidden">Redirecting…</span>
+                    </div>
+                    <div class="mt-2">Redirecting to sign in…</div>
                 </div>
-                <div class="mt-2">Redirecting to sign in…</div>
-            </div>
+            }
 
-            <ng-container *ngIf="!loading">
+            @if (!loading) {
                 <h1 class="h4 text-center mt-3">Log in</h1>
-
-                <div *ngIf="notice" class="alert alert-{{ notice.tone }} mt-3"
-                     [attr.role]="notice.tone === 'success' ? 'status' : 'alert'" data-notice>
-                    <strong>{{ notice.title }}</strong>
-                    <div>{{ notice.text }}</div>
-                </div>
-
-                <div *ngIf="unknownClientId" class="alert alert-warning mt-3" role="alert" data-notice>
-                    <strong>Client ID not found</strong>
-                    <div>There is no app with the client ID “{{ unknownClientId }}”. Check it for typing errors.</div>
-                </div>
-
-                <div *ngIf="client && !enterClientId" class="mt-3">
-                    <app-client-name [client]="client"></app-client-name>
-
-                    <div *ngIf="client.login_here" class="d-grid gap-2 py-3">
-                        <button (click)="startAuthorize(client.client_id)"
-                                class="btn btn-primary btn-lg" id="login-again-btn" type="button">
-                            Log in
-                        </button>
-                        <button (click)="enterClientId = true" class="btn btn-link" type="button">
-                            Use another client ID
-                        </button>
+                @if (notice) {
+                    <div class="alert alert-{{ notice.tone }} mt-3"
+                        [attr.role]="notice.tone === 'success' ? 'status' : 'alert'" data-notice>
+                        <strong>{{ notice.title }}</strong>
+                        <div>{{ notice.text }}</div>
                     </div>
-                    <div *ngIf="!client.login_here" class="text-center py-3" data-login-in-app>
-                        <p>Go back to {{ client.name }} and log in there.</p>
-                        <a *ngIf="client.app_url" [href]="client.app_url" class="btn btn-primary btn-lg">
-                            Open {{ client.name }}
-                        </a>
+                }
+                @if (unknownClientId) {
+                    <div class="alert alert-warning mt-3" role="alert" data-notice>
+                        <strong>Client ID not found</strong>
+                        <div>There is no app with the client ID “{{ unknownClientId }}”. Check it for typing errors.</div>
                     </div>
-                </div>
-
-                <form
-                    (ngSubmit)="loginForm.valid && onContinue()"
-                    *ngIf="!client || enterClientId"
-                    [formGroup]="loginForm"
-                    class="mt-3"
-                    novalidate
-                >
-                    <div class="form-group">
-                        <label for="client_id">Client Id</label>
-                        <input
-                            aria-describedby="client_id-error"
-                            autocomplete="off"
-                            class="form-control"
-                            formControlName="client_id"
-                            id="client_id"
-                            autocapitalize="none"
-                            autocorrect="off"
-                            spellcheck="false"
-                            placeholder="Enter Client ID"
-                            type="text"
-                        />
+                }
+                @if (client && !enterClientId) {
+                    <div class="mt-3">
+                        <app-client-name [client]="client"></app-client-name>
+                        @if (client.login_here) {
+                            <div class="d-grid gap-2 py-3">
+                                <button (click)="startAuthorize(client.client_id)"
+                                    class="btn btn-primary btn-lg" id="login-again-btn" type="button">
+                                    Log in
+                                </button>
+                                <button (click)="enterClientId = true" class="btn btn-link" type="button">
+                                    Use another client ID
+                                </button>
+                            </div>
+                        }
+                        @if (!client.login_here) {
+                            <div class="text-center py-3" data-login-in-app>
+                                <p>Go back to {{ client.name }} and log in there.</p>
+                                @if (client.app_url) {
+                                    <a [href]="client.app_url" class="btn btn-primary btn-lg">
+                                        Open {{ client.name }}
+                                    </a>
+                                }
+                            </div>
+                        }
                     </div>
-                    <div
-                        *ngIf="loginForm.get('client_id')?.invalid && (loginForm.get('client_id')?.touched || loginForm.get('client_id')?.dirty)"
-                        class="alert alert-danger mt-2"
-                        id="client_id-error"
-                        role="alert">
-                        Client Id is required.
-                    </div>
-
-                    <div class="form-group d-grid gap-2 py-3">
-                        <button
-                            [disabled]="loginForm.get('client_id')?.invalid"
-                            class="btn btn-primary btn-block btn-lg"
-                            id="continue-btn"
-                            type="submit"
-                        >
-                            Continue
-                        </button>
-                    </div>
-                </form>
-
+                }
+                @if (!client || enterClientId) {
+                    <form
+                        (ngSubmit)="loginForm.valid && onContinue()"
+                        [formGroup]="loginForm"
+                        class="mt-3"
+                        novalidate
+                    >
+                        <div class="form-group">
+                            <label for="client_id">Client Id</label>
+                            <input
+                                aria-describedby="client_id-error"
+                                autocomplete="off"
+                                class="form-control"
+                                formControlName="client_id"
+                                id="client_id"
+                                autocapitalize="none"
+                                autocorrect="off"
+                                spellcheck="false"
+                                placeholder="Enter Client ID"
+                                type="text"
+                            />
+                        </div>
+                        @if (loginForm.get('client_id')?.invalid && (loginForm.get('client_id')?.touched || loginForm.get('client_id')?.dirty)) {
+                            <div
+                                class="alert alert-danger mt-2"
+                                id="client_id-error"
+                                role="alert">
+                                Client Id is required.
+                            </div>
+                        }
+                        <div class="form-group d-grid gap-2 py-3">
+                            <button
+                                [disabled]="loginForm.get('client_id')?.invalid"
+                                class="btn btn-primary btn-block btn-lg"
+                                id="continue-btn"
+                                type="submit"
+                            >
+                                Continue
+                            </button>
+                        </div>
+                    </form>
+                }
                 <div class="d-flex justify-content-between">
                     <a class="mt-1" [routerLink]="['/forgot-password']" [queryParams]="linkParams">
                         Forgot Password
                     </a>
-
                     <a class="mt-1" [routerLink]="['/signup']" [queryParams]="linkParams">
                         Sign Up
                     </a>
                 </div>
-            </ng-container>
+            }
         </app-centered-card>
     `,
     styles: [`
@@ -213,6 +221,8 @@ const CLIENT_ID_KEY = 'oauth-client-id';
             box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
         }
     `],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class LoginComponent implements OnInit {
     loginForm: FormGroup;

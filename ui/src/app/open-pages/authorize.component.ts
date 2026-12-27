@@ -19,7 +19,7 @@
  */
 
 import {HttpErrorResponse} from '@angular/common/http';
-import {Component, HostListener, OnDestroy, OnInit} from '@angular/core';
+import {Component, HostListener, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ActivatedRoute, Params} from '@angular/router';
 import {from, Subject, takeUntil} from 'rxjs';
 
@@ -95,58 +95,58 @@ const EMAIL_NOT_VERIFIED =
     template: `
         <app-open-navbar [signedIn]="signedIn" [userEmail]="userEmail"></app-open-navbar>
         <app-centered-card imageUrl="/assets/logo.svg">
-            <ng-container [ngSwitch]="viewKind">
-
-                <app-loading-view *ngSwitchCase="'loading'"></app-loading-view>
-
-                <app-login-view
-                    *ngSwitchCase="'login'"
-                    [client]="client"
-                    [linkParams]="linkParams"
-                    [inflight]="inflight.login"
-                    [errorMessage]="errorMessage"
-                    (loginSubmit)="onLoginSubmit($event)"
-                ></app-login-view>
-
-                <app-consent-view
-                    *ngSwitchCase="'consent'"
-                    [client]="client"
-                    [scope]="scope"
-                    [userEmail]="userEmail"
-                    [inflightGrant]="inflight.consentGrant"
-                    [inflightDeny]="inflight.consentDeny"
-                    [errorMessage]="errorMessage"
-                    (grant)="onConsentGrant()"
-                    (deny)="onConsentDeny()"
-                ></app-consent-view>
-
-                <app-session-confirm-view
-                    *ngSwitchCase="'session-confirm'"
-                    [userEmail]="userEmail"
-                    [inflightContinue]="inflight.continue"
-                    [inflightLogout]="inflight.logout"
-                    [errorMessage]="errorMessage"
-                    (continueSession)="onContinueSession()"
-                    (logout)="onLogout()"
-                ></app-session-confirm-view>
-
-                <app-tenant-selection-view
-                    *ngSwitchCase="'tenant-selection'"
-                    [tenants]="pendingTenants"
-                    [inflight]="inflight.tenantPick"
-                    [errorMessage]="errorMessage"
-                    (tenantSelect)="onTenantSelect($event)"
-                ></app-tenant-selection-view>
-
-                <app-error-view
-                    *ngSwitchCase="'error'"
-                    [title]="errorTitle"
-                    [message]="errorMessage ?? ''"
-                    [recoverable]="errorRecoverable"
-                    (startOver)="onStartOver()"
-                ></app-error-view>
-
-            </ng-container>
+            @switch (viewKind) {
+                @case ('loading') {
+                    <app-loading-view></app-loading-view>
+                }
+                @case ('login') {
+                    <app-login-view
+                        [client]="client"
+                        [linkParams]="linkParams"
+                        [inflight]="inflight.login"
+                        [errorMessage]="errorMessage"
+                        (loginSubmit)="onLoginSubmit($event)"
+                    ></app-login-view>
+                }
+                @case ('consent') {
+                    <app-consent-view
+                        [client]="client"
+                        [scope]="scope"
+                        [userEmail]="userEmail"
+                        [inflightGrant]="inflight.consentGrant"
+                        [inflightDeny]="inflight.consentDeny"
+                        [errorMessage]="errorMessage"
+                        (grant)="onConsentGrant()"
+                        (deny)="onConsentDeny()"
+                    ></app-consent-view>
+                }
+                @case ('session-confirm') {
+                    <app-session-confirm-view
+                        [userEmail]="userEmail"
+                        [inflightContinue]="inflight.continue"
+                        [inflightLogout]="inflight.logout"
+                        [errorMessage]="errorMessage"
+                        (continueSession)="onContinueSession()"
+                        (logout)="onLogout()"
+                    ></app-session-confirm-view>
+                }
+                @case ('tenant-selection') {
+                    <app-tenant-selection-view
+                        [tenants]="pendingTenants"
+                        [inflight]="inflight.tenantPick"
+                        [errorMessage]="errorMessage"
+                        (tenantSelect)="onTenantSelect($event)"
+                    ></app-tenant-selection-view>
+                }
+                @case ('error') {
+                    <app-error-view
+                        [title]="errorTitle"
+                        [message]="errorMessage ?? ''"
+                        [recoverable]="errorRecoverable"
+                        (startOver)="onStartOver()"
+                    ></app-error-view>
+                }
+            }
         </app-centered-card>
     `,
     styles: [`
@@ -165,6 +165,8 @@ const EMAIL_NOT_VERIFIED =
         // e.g. cy.get('app-authorize[data-view="login"]')
         '[attr.data-view]': 'viewKind',
     },
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class AuthorizeComponent implements OnInit, OnDestroy {
     // -----------------------------------------------------------------------

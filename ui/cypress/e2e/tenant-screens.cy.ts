@@ -25,7 +25,7 @@ describe('Tenant admin screens', () => {
     const expectNoRow = (name: string) => row(name).should('have.length', 0);
 
     // cypress/support/e2e.ts hides toasts, because they cover buttons
-    const expectToast = (text: string) => cy.contains('.p-toast-message', text).should('exist');
+    const expectToast = (text: string) => cy.contains('.app-toast-message', text).should('exist');
 
     function createRole(name: string) {
         cy.get('#ADD_ROLE_DIALOG_BTN').click();

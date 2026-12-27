@@ -47,7 +47,7 @@ describe('Member roles and groups', () => {
 
     // cypress/support/e2e.ts hides toasts, because they cover buttons
     function expectToast(text: string) {
-        cy.contains('.p-toast-message', text).should('exist');
+        cy.contains('.app-toast-message', text).should('exist');
     }
 
     // Selects a row in the open value help dialog and confirms

@@ -1,4 +1,4 @@
-import {Component, OnInit, QueryList, TemplateRef,} from '@angular/core';
+import {Component, OnInit, QueryList, TemplateRef, ChangeDetectionStrategy} from '@angular/core';
 
 import {NgbActiveModal, NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {ActivatedRoute} from '@angular/router';
@@ -49,30 +49,32 @@ export class ValueHelpResult {
             <div class="row ">
                 <div class="col">
                     <app-fb (onFilter)="vhtable.filter($event)" editable="false" closedOnPhone="false">
-                        <app-fb-col
-                            *ngFor="let filter of filters"
-                            name="{{ filter.name }}"
-                            label="{{ filter.label }}"
-                        >
-                        </app-fb-col>
+                        @for (filter of filters; track filter) {
+                            <app-fb-col
+                                name="{{ filter.name }}"
+                                label="{{ filter.label }}"
+                            >
+                            </app-fb-col>
+                        }
                     </app-fb>
                 </div>
             </div>
         </div>
         <div class="modal-body p-0 ">
             <app-table #vhtable
-                       [dataSource]="dataSource"
-                       [multi]="multi"
-                       selectable
-                       [(selection)]="selectedItem"
+                [dataSource]="dataSource"
+                [multi]="multi"
+                selectable
+                [(selection)]="selectedItem"
             >
-                <app-table-col
-                    *ngFor="let col of columns"
-                    label="{{ col.label }}"
-                    name="{{ col.name }}"
-                    isId="{{ col.isId }}"
-                >
-                </app-table-col>
+                @for (col of columns; track col) {
+                    <app-table-col
+                        label="{{ col.label }}"
+                        name="{{ col.name }}"
+                        isId="{{ col.isId }}"
+                    >
+                    </app-table-col>
+                }
                 <ng-template #table_body let-row>
                     <ng-container
                         *ngTemplateOutlet="body; context: {$implicit: row}"
@@ -97,6 +99,8 @@ export class ValueHelpResult {
         </div>
     `,
     styles: [``],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class ValueHelpComponent implements OnInit, AfterModalInit {
     name: string = '';

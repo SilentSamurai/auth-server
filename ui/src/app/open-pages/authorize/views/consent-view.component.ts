@@ -1,4 +1,4 @@
-import {Component, EventEmitter, Input, Output} from '@angular/core';
+import {Component, EventEmitter, Input, Output, ChangeDetectionStrategy} from '@angular/core';
 
 import {ClientInfo} from '../../client-info.service';
 
@@ -41,64 +41,75 @@ import {ClientInfo} from '../../client-info.service';
             <div class="card-header mb-3">
                 <h1 class="h4 mb-0">{{ client?.name }} is requesting access</h1>
                 <!-- Any tenant can use any name, the ID starts with its own domain -->
-                <small *ngIf="client && client.client_id !== client.name" class="text-muted" data-client-id>
-                    {{ client.client_id }}
-                </small>
+                @if (client && client.client_id !== client.name) {
+                    <small class="text-muted" data-client-id>
+                        {{ client.client_id }}
+                    </small>
+                }
             </div>
 
             <p class="text-muted mb-3">
                 Signed in as
-                <ng-container *ngIf="userEmail; else emailPlaceholder">
+                @if (userEmail) {
                     <strong>{{ userEmail }}</strong>
-                </ng-container>
-                <ng-template #emailPlaceholder>
+                } @else {
                     <span class="placeholder-glow" data-email-placeholder>
                         <span class="placeholder col-4"></span>
                     </span>
-                </ng-template>
+                }
             </p>
 
             <p class="text-muted mb-4">
                 This application is requesting access to the following:
             </p>
 
-            <div class="list-group mb-4" *ngIf="requestedScopes.length > 0">
-                <div *ngFor="let s of requestedScopes" class="list-group-item">
-                    <div class="d-flex align-items-center">
-                        <i class="fa fa-check-circle text-success me-3"></i>
-                        <div>
-                            <h2 class="h6 mb-0">{{ describeScope(s) }}</h2>
-                            <small class="text-muted">{{ s }}</small>
+            @if (requestedScopes.length > 0) {
+                <div class="list-group mb-4">
+                    @for (s of requestedScopes; track s) {
+                        <div class="list-group-item">
+                            <div class="d-flex align-items-center">
+                                <i class="fa fa-check-circle text-success me-3"></i>
+                                <div>
+                                    <h2 class="h6 mb-0">{{ describeScope(s) }}</h2>
+                                    <small class="text-muted">{{ s }}</small>
+                                </div>
+                            </div>
                         </div>
-                    </div>
+                    }
                 </div>
-            </div>
+            }
 
-            <div *ngIf="errorMessage" class="alert alert-danger" role="alert">
-                {{ errorMessage }}
-            </div>
+            @if (errorMessage) {
+                <div class="alert alert-danger" role="alert">
+                    {{ errorMessage }}
+                </div>
+            }
 
             <div class="d-grid gap-2">
                 <button type="button"
-                        class="btn btn-primary btn-lg"
-                        [disabled]="isGrantDisabled()"
-                        (click)="onGrant()">
-                    <span *ngIf="inflightGrant"
-                          class="spinner-border spinner-border-sm me-2"
-                          role="status"
-                          aria-hidden="true"
-                          [attr.data-spinner]="'grant'"></span>
+                    class="btn btn-primary btn-lg"
+                    [disabled]="isGrantDisabled()"
+                    (click)="onGrant()">
+                    @if (inflightGrant) {
+                        <span
+                            class="spinner-border spinner-border-sm me-2"
+                            role="status"
+                            aria-hidden="true"
+                        [attr.data-spinner]="'grant'"></span>
+                    }
                     Approve
                 </button>
                 <button type="button"
-                        class="btn btn-outline-secondary btn-lg"
-                        [disabled]="isDenyDisabled()"
-                        (click)="onDeny()">
-                    <span *ngIf="inflightDeny"
-                          class="spinner-border spinner-border-sm me-2"
-                          role="status"
-                          aria-hidden="true"
-                          [attr.data-spinner]="'deny'"></span>
+                    class="btn btn-outline-secondary btn-lg"
+                    [disabled]="isDenyDisabled()"
+                    (click)="onDeny()">
+                    @if (inflightDeny) {
+                        <span
+                            class="spinner-border spinner-border-sm me-2"
+                            role="status"
+                            aria-hidden="true"
+                        [attr.data-spinner]="'deny'"></span>
+                    }
                     Deny
                 </button>
             </div>
@@ -158,6 +169,8 @@ import {ClientInfo} from '../../client-info.service';
             color: var(--bs-body-color, #f8f9fa);
         }
     `],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class ConsentViewComponent {
     /** The app the user is being asked to grant access to (Req 6.2). */

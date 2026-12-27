@@ -1,7 +1,7 @@
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {AppService} from '../../../_services/app.service';
-import {MessageService} from 'primeng/api';
+import {MessageService} from '../../../component/toast/message.service';
 import {SubscriptionService} from '../../../_services/subscription.service';
 import {StaticSource} from '../../../component/model/StaticSource';
 import {AfterModalInit} from "../../../component/dialogs/modal.service";
@@ -11,54 +11,62 @@ import {serverMessage} from '../../server-message';
     selector: 'app-create-subscription',
     template: `
         <app-standard-dialog title="Subscribe an App" subtitle="Select an app to subscribe">
-            <app-dialog-tab name="Select App" *ngIf="!selectedApp">
-                <div *ngIf="errorMessage" class="alert alert-danger" role="alert">{{ errorMessage }}</div>
-                <div class="mb-3">
-                    <app-table title="Available Apps" [dataSource]="availableAppsDataModel" multi="false">
-                        <app-table-col label="Name" name="name"></app-table-col>
-                        <app-table-col label="Description" name="description"></app-table-col>
-                        <app-table-col label="Actions" name="actions"></app-table-col>
+            @if (!selectedApp) {
+                <app-dialog-tab name="Select App">
+                    @if (errorMessage) {
+                        <div class="alert alert-danger" role="alert">{{ errorMessage }}</div>
+                    }
+                    <div class="mb-3">
+                        <app-table title="Available Apps" [dataSource]="availableAppsDataModel" multi="false">
+                            <app-table-col label="Name" name="name"></app-table-col>
+                            <app-table-col label="Description" name="description"></app-table-col>
+                            <app-table-col label="Actions" name="actions"></app-table-col>
+                            <ng-template let-app #table_body>
+                                <td>{{ app.name }}</td>
+                                <td>{{ app.description }}</td>
+                                <td>
+                                    <button
+                                        (click)="selectApp(app)"
+                                        class="btn btn-primary btn-sm"
+                                        type="button"
+                                    >
+                                        Select
+                                    </button>
+                                </td>
+                            </ng-template>
+                        </app-table>
+                    </div>
+                </app-dialog-tab>
+            }
 
-                        <ng-template let-app #table_body>
-                            <td>{{ app.name }}</td>
-                            <td>{{ app.description }}</td>
-                            <td>
-                                <button
-                                    (click)="selectApp(app)"
-                                    class="btn btn-primary btn-sm"
-                                    type="button"
-                                >
-                                    Select
-                                </button>
-                            </td>
-                        </ng-template>
-                    </app-table>
-                </div>
-            </app-dialog-tab>
-
-            <app-dialog-tab name="Subscribe" *ngIf="selectedApp">
-                <div *ngIf="errorMessage" class="alert alert-danger" role="alert">{{ errorMessage }}</div>
-                <div class="mb-3">
-                    <app-attribute label="Selected App">
-                        {{ selectedApp.name }}
-                    </app-attribute>
-                    <app-attribute label="Description">
-                        {{ selectedApp.description }}
-                    </app-attribute>
-                </div>
-            </app-dialog-tab>
+            @if (selectedApp) {
+                <app-dialog-tab name="Subscribe">
+                    @if (errorMessage) {
+                        <div class="alert alert-danger" role="alert">{{ errorMessage }}</div>
+                    }
+                    <div class="mb-3">
+                        <app-attribute label="Selected App">
+                            {{ selectedApp.name }}
+                        </app-attribute>
+                        <app-attribute label="Description">
+                            {{ selectedApp.description }}
+                        </app-attribute>
+                    </div>
+                </app-dialog-tab>
+            }
 
             <app-dialog-footer>
-                <button
-                    *ngIf="selectedApp"
-                    (click)="onSubscribe()"
-                    [disabled]="saving"
-                    class="btn btn-primary"
-                    type="button"
-                    id="SUBSCRIBE_BTN"
-                >
-                    Subscribe
-                </button>
+                @if (selectedApp) {
+                    <button
+                        (click)="onSubscribe()"
+                        [disabled]="saving"
+                        class="btn btn-primary"
+                        type="button"
+                        id="SUBSCRIBE_BTN"
+                    >
+                        Subscribe
+                    </button>
+                }
                 <button
                     (click)="activeModal.dismiss()"
                     class="btn btn-secondary"
@@ -69,7 +77,9 @@ import {serverMessage} from '../../server-message';
             </app-dialog-footer>
         </app-standard-dialog>
     `,
-    styles: ['']
+    styles: [''],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class CreateSubscriptionComponent implements AfterModalInit {
     tenant: any;

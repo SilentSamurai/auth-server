@@ -1,4 +1,4 @@
-import {Component, ElementRef, ViewChild} from '@angular/core';
+import {Component, ElementRef, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 
 @Component({
@@ -34,6 +34,8 @@ import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
         </app-standard-dialog>
     `,
     styles: [''],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class SecretDisplayComponent {
     clientSecret: string = '';

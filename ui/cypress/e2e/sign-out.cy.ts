@@ -84,7 +84,7 @@ describe('Sign Out', () => {
             showToasts();
             clickSignOutInMenu();
 
-            cy.contains('.p-toast-message', 'You are still signed in').should('be.visible');
+            cy.contains('.app-toast-message', 'You are still signed in').should('be.visible');
             cy.url().should('include', '/home');
             storedToken().should('not.be.null');
 

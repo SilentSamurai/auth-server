@@ -1,7 +1,7 @@
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {RoleService} from '../../_services/role.service';
-import {MessageService} from 'primeng/api';
+import {MessageService} from '../../component/toast/message.service';
 import {serverMessage} from '../server-message';
 
 @Component({
@@ -12,7 +12,9 @@ import {serverMessage} from '../server-message';
             [subtitle]="role?.tenant ? 'Tenant : ' + role.tenant.name : ''"
         >
             <app-dialog-tab name="Main">
-                <div *ngIf="errorMessage" class="alert alert-danger" role="alert">{{ errorMessage }}</div>
+                @if (errorMessage) {
+                    <div class="alert alert-danger" role="alert">{{ errorMessage }}</div>
+                }
                 <div class="mb-3">
                     <label for="roleName" class="form-label">Name</label>
                     <input
@@ -26,37 +28,39 @@ import {serverMessage} from '../server-message';
                 </div>
                 <div class="mb-3">
                     <label for="roleDescription" class="form-label"
-                    >Description</label
+                        >Description</label
                     >
-                    <textarea
-                        id="roleDescription"
-                        class="form-control"
-                        rows="3"
-                        [(ngModel)]="role.description"
-                        name="roleDescription"
-                    ></textarea>
-                </div>
-            </app-dialog-tab>
+                        <textarea
+                            id="roleDescription"
+                            class="form-control"
+                            rows="3"
+                            [(ngModel)]="role.description"
+                            name="roleDescription"
+                        ></textarea>
+                    </div>
+                </app-dialog-tab>
 
-            <app-dialog-footer>
-                <button
-                    type="button"
-                    class="btn btn-light me-2"
-                    (click)="onDismiss()"
-                >
-                    Cancel
-                </button>
-                <button
-                    type="button"
-                    class="btn btn-primary"
-                    [disabled]="saving"
-                    (click)="onSave()"
-                >
-                    Save
-                </button>
-            </app-dialog-footer>
-        </app-standard-dialog>
+                <app-dialog-footer>
+                    <button
+                        type="button"
+                        class="btn btn-light me-2"
+                        (click)="onDismiss()"
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        type="button"
+                        class="btn btn-primary"
+                        [disabled]="saving"
+                        (click)="onSave()"
+                    >
+                        Save
+                    </button>
+                </app-dialog-footer>
+            </app-standard-dialog>
     `,
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class UpdateRoleModalComponent {
     @Input() role: any;

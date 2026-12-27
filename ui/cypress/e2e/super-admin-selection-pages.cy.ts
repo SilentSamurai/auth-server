@@ -26,7 +26,7 @@ describe('Super admin: selection pages', () => {
     const proceed = () => cy.contains('button', 'Continue').click();
 
     // cypress/support/e2e.ts hides toasts, because they cover buttons
-    const expectToast = (text: string) => cy.contains('.p-toast-message', text).should('exist');
+    const expectToast = (text: string) => cy.contains('.app-toast-message', text).should('exist');
 
     ['TNRL01', 'RL02', 'GP02', 'CL02'].forEach((page) => {
         it(`${page} stays when nothing is chosen`, () => {

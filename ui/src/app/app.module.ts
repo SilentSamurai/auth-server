@@ -1,7 +1,7 @@
 import {CUSTOM_ELEMENTS_SCHEMA, NgModule} from '@angular/core';
 import {BrowserModule} from '@angular/platform-browser';
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
-import {HttpClientModule} from '@angular/common/http';
+import {provideHttpClient, withInterceptorsFromDi, withXhr} from '@angular/common/http';
 
 import {AppRoutingModule} from './app-routing.module';
 import {AppComponent} from './app.component';
@@ -14,14 +14,10 @@ import {CenteredCardComponent} from './component/centered-card/centered-card.com
 
 import {authInterceptorProviders} from './_helpers/auth.interceptor';
 import {httpErrorInterceptorProviders} from './_helpers/http-error.interceptor';
-import {BrowserAnimationsModule} from '@angular/platform-browser/animations';
-import {ToastModule} from 'primeng/toast';
-import {ConfirmationService, MessageService} from 'primeng/api';
+import {MessageService} from './component/toast/message.service';
 import {RouterModule} from '@angular/router';
 import {ComponentModule} from './component/component.module';
-import {ConfirmDialogModule} from 'primeng/confirmdialog';
 import {HttpErrorComponent} from './error-pages/HttpError.component';
-import {AbilityModule} from '@casl/angular';
 import {Ability, createMongoAbility, PureAbility,} from '@casl/ability';
 import {OAuthCallbackComponent} from "./open-pages/oauth-callback.component";
 import {NgOptimizedImage} from "@angular/common";
@@ -68,22 +64,17 @@ import {ClientNameComponent} from './open-pages/client-name.component';
         RouterModule,
         AppRoutingModule,
         FormsModule,
-        HttpClientModule,
-        BrowserAnimationsModule,
         ReactiveFormsModule,
-        ToastModule,
         ComponentModule,
-        ConfirmDialogModule,
-        AbilityModule,
         NgOptimizedImage,
     ],
     providers: [
         authInterceptorProviders,
         httpErrorInterceptorProviders,
         MessageService,
-        ConfirmationService,
         {provide: PureAbility, useValue: createMongoAbility()},
         {provide: Ability, useExisting: PureAbility},
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
     ],
     exports: [],
     bootstrap: [AppComponent],

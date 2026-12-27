@@ -1,8 +1,8 @@
-import {Component, EventEmitter, OnInit, Output,} from '@angular/core';
+import {Component, EventEmitter, OnInit, Output, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {lastValueFrom} from 'rxjs';
 import {AdminTenantService} from '../../../_services/admin-tenant.service';
-import {MessageService} from 'primeng/api';
+import {MessageService} from '../../../component/toast/message.service';
 import {errorMessage} from '../../error-message';
 
 @Component({
@@ -23,7 +23,7 @@ import {errorMessage} from '../../error-message';
                         <label
                             class="form-label control-label-required"
                             for="create.tenant.name"
-                        >Name:
+                            >Name:
                         </label>
                         <input
                             #name="ngModel"
@@ -34,19 +34,20 @@ import {errorMessage} from '../../error-message';
                             required
                             type="text"
                         />
-                        <div
-                            *ngIf="name.errors && createTenantForm.submitted"
-                            class="text-danger"
-                            role="alert"
-                        >
-                            Name is required!
-                        </div>
+                        @if (name.errors && createTenantForm.submitted) {
+                            <div
+                                class="text-danger"
+                                role="alert"
+                            >
+                                Name is required!
+                            </div>
+                        }
                     </div>
                     <div class="mb-3 form-group">
                         <label
                             class="form-label control-label-required"
                             for="create.tenant.domain"
-                        >Domain:
+                            >Domain:
                         </label>
                         <input
                             #domain="ngModel"
@@ -58,20 +59,23 @@ import {errorMessage} from '../../error-message';
                             required
                             type="text"
                         />
-                        <div
-                            *ngIf="domain.errors && createTenantForm.submitted"
-                            class="text-danger"
-                            role="alert"
-                        >
-                            Domain is required!
-                        </div>
+                        @if (domain.errors && createTenantForm.submitted) {
+                            <div
+                                class="text-danger"
+                                role="alert"
+                            >
+                                Domain is required!
+                            </div>
+                        }
                     </div>
                 </form>
             </app-dialog-tab>
             <app-dialog-footer>
-                <div *ngIf="errorMessage" class="alert alert-danger w-100 mb-0" role="alert">
-                    {{ errorMessage }}
-                </div>
+                @if (errorMessage) {
+                    <div class="alert alert-danger w-100 mb-0" role="alert">
+                        {{ errorMessage }}
+                    </div>
+                }
                 <button
                     class="btn btn-primary"
                     (click)="createTenantForm.onSubmit($event)"
@@ -85,6 +89,8 @@ import {errorMessage} from '../../error-message';
         </app-standard-dialog>
     `,
     styles: [''],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class CreateTenantComponent implements OnInit {
     @Output() passEntry: EventEmitter<any> = new EventEmitter();

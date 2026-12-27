@@ -1,4 +1,4 @@
-import {Component, OnInit, ViewChild} from '@angular/core';
+import {Component, OnInit, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {CreateTenantComponent} from './dialogs/create-tenant.component';
 import {UpdateTenantComponent} from './dialogs/update-tenant.component';
 import {AdminTenantService} from '../../_services/admin-tenant.service';
@@ -6,7 +6,7 @@ import {SessionService} from '../../_services/session.service';
 import {AppTableComponent} from '../../component/table/app-table.component';
 import {AuthDefaultService} from '../../_services/auth.default.service';
 import {ConfirmationService} from '../../component/dialogs/confirmation.service';
-import {MessageService} from 'primeng/api';
+import {MessageService} from '../../component/toast/message.service';
 import {Actions, PermissionService, Subjects,} from '../../_services/permission.service';
 import {Filter} from '../../component/model/Filters';
 import {DataSource} from "../../component/model/DataSource";
@@ -28,7 +28,7 @@ import {errorMessage} from '../error-message';
                         <div></div>
                         <button
                             (click)="openCreateModal()"
-                            [disabled]="!('create' | ablePure: 'Tenant')"
+                            [disabled]="!creationAllowed"
                             class="btn btn-outline-success btn-sm"
                             id="CREATE_TENANT_DIALOG_BTN"
                             type="button"
@@ -89,6 +89,8 @@ import {errorMessage} from '../error-message';
         </app-page-view>
     `,
     styles: [''],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class TN01AComponent implements OnInit {
     @ViewChild(AppTableComponent)
@@ -171,7 +173,7 @@ export class TN01AComponent implements OnInit {
         const deleted = await this.confirmationService.confirm({
             message: `Are you sure you want to delete the tenant ${tenant.domain}?`,
             header: 'Confirmation',
-            icon: 'pi pi-info-circle',
+            icon: 'fa fa-info-circle',
             accept: async () => {
                 try {
                     await this.adminTenantService.deleteTenant(tenant.id);

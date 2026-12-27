@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ClientService, CreateClientRequest} from '../../../_services/client.service';
 import {serverMessage} from '../../server-message';
@@ -16,76 +16,84 @@ import {serverMessage} from '../../server-message';
                     <div class="mb-3">
                         <label for="alias" class="form-label">Alias</label>
                         <input type="text" class="form-control" id="alias" [(ngModel)]="alias" name="alias" required
-                               placeholder="e.g. my-api">
+                            placeholder="e.g. my-api">
                         <small class="form-text text-muted">Lowercase alphanumeric with hyphens. Combined with your tenant
-                            domain as the full alias.</small>
+                        domain as the full alias.</small>
                     </div>
                     <div class="mb-3">
                         <label for="redirectUris" class="form-label">Redirect URIs</label>
                         <textarea class="form-control" id="redirectUris" [(ngModel)]="redirectUris" name="redirectUris"
-                                  rows="3" placeholder="Comma-separated URIs"></textarea>
+                        rows="3" placeholder="Comma-separated URIs"></textarea>
                     </div>
                     <div class="mb-3">
                         <label for="allowedScopes" class="form-label">Allowed Scopes</label>
                         <input type="text" class="form-control" id="allowedScopes" [(ngModel)]="allowedScopes"
-                               name="allowedScopes">
+                            name="allowedScopes">
                         <small class="form-text text-muted">Separated by spaces, for example openid profile email. A
-                            sign-in that asks for none of these is refused.</small>
+                        sign-in that asks for none of these is refused.</small>
                     </div>
                     <div class="mb-3">
                         <label for="allowedResources" class="form-label">Allowed Resources</label>
                         <textarea class="form-control" id="allowedResources" [(ngModel)]="allowedResources"
-                                  name="allowedResources"
-                                  rows="2" placeholder="Comma-separated URIs"></textarea>
+                            name="allowedResources"
+                        rows="2" placeholder="Comma-separated URIs"></textarea>
                         <small class="form-text text-muted">The APIs this client can ask for access to, for example
-                            https://api.example.com. Needed only if it sends the resource parameter.</small>
+                        https://api.example.com. Needed only if it sends the resource parameter.</small>
                     </div>
                     <div class="mb-3">
                         <label for="grantTypes" class="form-label">Grant Types</label>
                         <input type="text" class="form-control" id="grantTypes" [(ngModel)]="grantTypes"
-                               name="grantTypes">
+                            name="grantTypes">
                     </div>
                     <div class="mb-3">
                         <label for="responseTypes" class="form-label">Response Types</label>
                         <input type="text" class="form-control" id="responseTypes" [(ngModel)]="responseTypes"
-                               name="responseTypes">
+                            name="responseTypes">
                     </div>
                     <div class="mb-3">
                         <label for="idTokenSignedResponseAlg" class="form-label">ID Token Signing Algorithm</label>
                         <select class="form-select" id="idTokenSignedResponseAlg"
-                                [(ngModel)]="idTokenSignedResponseAlg" name="idTokenSignedResponseAlg">
-                            <option *ngFor="let algorithm of idTokenAlgorithms" [value]="algorithm">{{ algorithm }}</option>
+                            [(ngModel)]="idTokenSignedResponseAlg" name="idTokenSignedResponseAlg">
+                            @for (algorithm of idTokenAlgorithms; track algorithm) {
+                                <option [value]="algorithm">{{ algorithm }}</option>
+                            }
                         </select>
                         <small class="form-text text-muted">RS256 works with every client library. A tenant that signs
-                            with another algorithm also offers that one.</small>
+                        with another algorithm also offers that one.</small>
                     </div>
                     <div class="mb-3 form-check">
                         <input type="checkbox" class="form-check-input" id="isPublic" [(ngModel)]="isPublic"
-                               name="isPublic">
+                            name="isPublic">
                         <label class="form-check-label" for="isPublic">Public Client</label>
                     </div>
-                    <div *ngIf="!isPublic" class="mb-3 form-check">
-                        <input type="checkbox" class="form-check-input" id="requirePkce" [(ngModel)]="requirePkce"
-                               name="requirePkce">
-                        <label class="form-check-label" for="requirePkce">Require PKCE</label>
-                    </div>
+                    @if (!isPublic) {
+                        <div class="mb-3 form-check">
+                            <input type="checkbox" class="form-check-input" id="requirePkce" [(ngModel)]="requirePkce"
+                                name="requirePkce">
+                            <label class="form-check-label" for="requirePkce">Require PKCE</label>
+                        </div>
+                    }
                     <div class="mb-3 form-check">
                         <input type="checkbox" class="form-check-input" id="allowPasswordGrant"
-                               [(ngModel)]="allowPasswordGrant" name="allowPasswordGrant">
+                            [(ngModel)]="allowPasswordGrant" name="allowPasswordGrant">
                         <label class="form-check-label" for="allowPasswordGrant">Allow Password Grant</label>
                     </div>
                 </form>
             </app-dialog-tab>
 
             <app-dialog-footer>
-                <div *ngIf="errorMessage" class="alert alert-danger w-100 mb-0" role="alert">
-                    {{ errorMessage }}
-                </div>
+                @if (errorMessage) {
+                    <div class="alert alert-danger w-100 mb-0" role="alert">
+                        {{ errorMessage }}
+                    </div>
+                }
                 <button type="button" class="btn btn-primary" (click)="onSubmit()" [disabled]="saving">Create</button>
                 <button type="button" class="btn btn-secondary" (click)="activeModal.dismiss()">Cancel</button>
             </app-dialog-footer>
         </app-standard-dialog>
-    `
+    `,
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class CreateClientComponent implements OnInit {
     tenantId?: string = undefined;

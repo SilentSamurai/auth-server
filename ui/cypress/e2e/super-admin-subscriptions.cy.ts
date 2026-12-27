@@ -16,7 +16,7 @@ describe('Super admin: subscriptions', () => {
     const USED_APP = `Used App ${suffix}`;
 
     // cypress/support/e2e.ts hides toasts, because they cover buttons
-    const expectToast = (text: string) => cy.contains('.p-toast-message', text).should('exist');
+    const expectToast = (text: string) => cy.contains('.app-toast-message', text).should('exist');
 
     const loginAsSuperAdmin = () =>
         cy.adminLogin(Cypress.env('superAdminEmail'), Cypress.env('superAdminPassword'));

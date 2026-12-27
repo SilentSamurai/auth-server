@@ -1,6 +1,6 @@
-import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
+import {Component, EventEmitter, Input, OnInit, Output, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
-import {MessageService} from 'primeng/api';
+import {MessageService} from '../../../component/toast/message.service';
 import {AdminTenantService} from '../../../_services/admin-tenant.service';
 import {errorMessage} from '../../error-message';
 
@@ -26,20 +26,23 @@ import {errorMessage} from '../../error-message';
                             required
                             type="text"
                         />
-                        <div
-                            *ngIf="name.errors && addRoleForm.submitted"
-                            class="alert alert-danger"
-                            role="alert"
-                        >
-                            Role Name is required!
-                        </div>
+                        @if (name.errors && addRoleForm.submitted) {
+                            <div
+                                class="alert alert-danger"
+                                role="alert"
+                            >
+                                Role Name is required!
+                            </div>
+                        }
                     </div>
                 </form>
             </app-dialog-tab>
             <app-dialog-footer>
-                <div *ngIf="errorMessage" class="alert alert-danger w-100 mb-0" role="alert">
-                    {{ errorMessage }}
-                </div>
+                @if (errorMessage) {
+                    <div class="alert alert-danger w-100 mb-0" role="alert">
+                        {{ errorMessage }}
+                    </div>
+                }
                 <button
                     class="btn btn-primary"
                     type="submit"
@@ -53,6 +56,8 @@ import {errorMessage} from '../../error-message';
         </app-standard-dialog>
     `,
     styles: [''],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class AddRoleAdminComponent implements OnInit {
     @Input() readonly tenant: any;

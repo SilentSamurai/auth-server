@@ -1,8 +1,8 @@
 import {DataModel} from './DataModel';
 import {Filter} from './Filters';
 import {Operators} from './Operator';
-import {HttpClient} from '@angular/common/http';
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {HttpClient, provideHttpClient, withInterceptorsFromDi, withXhr} from '@angular/common/http';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {TestBed} from '@angular/core/testing';
 import {Subject} from 'rxjs';
 import {StaticSource} from './StaticSource';
@@ -20,7 +20,7 @@ describe('StaticModel + DataModelImpl (in-memory data source)', () => {
 
     beforeEach(() => {
         TestBed.configureTestingModule({
-            imports: [HttpClientTestingModule],
+            providers: [provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()],
         });
         httpClient = TestBed.inject(HttpClient);
         dataModel = createDataModel([]);

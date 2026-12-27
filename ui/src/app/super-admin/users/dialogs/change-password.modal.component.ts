@@ -1,7 +1,7 @@
-import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
+import {Component, EventEmitter, Input, OnInit, Output, ChangeDetectionStrategy} from '@angular/core';
 import {UserService} from '../../../_services/user.service';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
-import {MessageService} from 'primeng/api';
+import {MessageService} from '../../../component/toast/message.service';
 import {FormBuilder, UntypedFormGroup, Validators} from '@angular/forms';
 import {errorMessage} from '../../error-message';
 
@@ -32,9 +32,11 @@ import {errorMessage} from '../../error-message';
                 </form>
             </app-dialog-tab>
             <app-dialog-footer>
-                <div *ngIf="errorMessage" class="alert alert-danger w-100 mb-0" role="alert">
-                    {{ errorMessage }}
-                </div>
+                @if (errorMessage) {
+                    <div class="alert alert-danger w-100 mb-0" role="alert">
+                        {{ errorMessage }}
+                    </div>
+                }
                 <button
                     class="btn btn-primary"
                     type="submit"
@@ -47,6 +49,8 @@ import {errorMessage} from '../../error-message';
         </app-standard-dialog>
     `,
     styles: [``],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class ChangePasswordModalComponent implements OnInit {
     @Input() user: any;

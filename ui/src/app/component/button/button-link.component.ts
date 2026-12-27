@@ -1,24 +1,29 @@
-import {Component, EventEmitter, Input, Output} from '@angular/core';
+import {Component, EventEmitter, Input, Output, ChangeDetectionStrategy} from '@angular/core';
 
 @Component({
     selector: 'app-button-link',
     template: `
-        <span
-            *ngIf="isDisabled"
-            class="disabled"
-            (click)="_haltDisabledEvents($event)"
-        >
-            <ng-container *ngTemplateOutlet="content"></ng-container>
-        </span>
-        <button *ngIf="!isDisabled" class="btn-link">
-            <ng-container *ngTemplateOutlet="content"></ng-container>
-        </button>
+        @if (isDisabled) {
+            <span
+                class="disabled"
+                (click)="_haltDisabledEvents($event)"
+            >
+                <ng-container *ngTemplateOutlet="content"></ng-container>
+            </span>
+        }
+        @if (!isDisabled) {
+            <button class="btn-link">
+                <ng-container *ngTemplateOutlet="content"></ng-container>
+            </button>
+        }
 
         <ng-template #content>
             <ng-content></ng-content>
         </ng-template>
     `,
     styles: ['.disabled { color: gray; }'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class ButtonLinkComponent {
     @Input() disabled: any = null;

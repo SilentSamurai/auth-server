@@ -1,7 +1,7 @@
-import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
+import {Component, EventEmitter, Input, OnInit, Output, ChangeDetectionStrategy} from '@angular/core';
 import {UserService} from '../../../_services/user.service';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
-import {MessageService} from 'primeng/api';
+import {MessageService} from '../../../component/toast/message.service';
 import {errorMessage} from '../../error-message';
 
 @Component({
@@ -17,64 +17,70 @@ import {errorMessage} from '../../error-message';
                 >
                     <div class="mb-3 form-group">
                         <label class="form-label" for="edit.user.name"
-                        >Name</label
+                            >Name</label
                         >
-                        <input
-                            #name="ngModel"
-                            [(ngModel)]="form.name"
-                            class="form-control"
-                            id="edit.user.name"
-                            name="name"
-                            required
-                            type="text"
-                        />
-                        <div
-                            *ngIf="name.errors && editUserForm.submitted"
-                            class="alert alert-danger"
-                            role="alert"
-                        >
-                            Name is required!
+                            <input
+                                #name="ngModel"
+                                [(ngModel)]="form.name"
+                                class="form-control"
+                                id="edit.user.name"
+                                name="name"
+                                required
+                                type="text"
+                            />
+                            @if (name.errors && editUserForm.submitted) {
+                                <div
+                                    class="alert alert-danger"
+                                    role="alert"
+                                >
+                                    Name is required!
+                                </div>
+                            }
                         </div>
-                    </div>
-                    <div class="mb-3 form-group">
-                        <label class="form-label" for="edit.user.email"
-                        >Email address</label
+                        <div class="mb-3 form-group">
+                            <label class="form-label" for="edit.user.email"
+                                >Email address</label
+                            >
+                                <input
+                                    #email="ngModel"
+                                    [(ngModel)]="form.email"
+                                    class="form-control"
+                                    id="edit.user.email"
+                                    name="email"
+                                    required
+                                    type="email"
+                                />
+                                @if (email.errors && editUserForm.submitted) {
+                                    <div
+                                        class="alert alert-danger"
+                                        role="alert"
+                                    >
+                                        Email is required!
+                                    </div>
+                                }
+                            </div>
+                        </form>
+                    </app-dialog-tab>
+                    <app-dialog-footer>
+                        @if (errorMessage) {
+                            <div class="alert alert-danger w-100 mb-0" role="alert">
+                                {{ errorMessage }}
+                            </div>
+                        }
+                        <button
+                            class="btn btn-primary"
+                            type="submit"
+                            [disabled]="submitting"
+                            (click)="editUserForm.onSubmit($event)"
                         >
-                        <input
-                            #email="ngModel"
-                            [(ngModel)]="form.email"
-                            class="form-control"
-                            id="edit.user.email"
-                            name="email"
-                            required
-                            type="email"
-                        />
-                        <div
-                            *ngIf="email.errors && editUserForm.submitted"
-                            class="alert alert-danger"
-                            role="alert"
-                        >
-                            Email is required!
-                        </div>
-                    </div>
-                </form>
-            </app-dialog-tab>
-            <app-dialog-footer>
-                <div *ngIf="errorMessage" class="alert alert-danger w-100 mb-0" role="alert">
-                    {{ errorMessage }}
-                </div>
-                <button
-                    class="btn btn-primary"
-                    type="submit"
-                    [disabled]="submitting"
-                    (click)="editUserForm.onSubmit($event)"
-                >
-                    Update
-                </button>
-            </app-dialog-footer>
-        </app-standard-dialog>
+                            Update
+                        </button>
+                    </app-dialog-footer>
+                </app-standard-dialog>
     `,
     styles: [''],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class EditUserModalComponent implements OnInit {
     @Input() user: any;

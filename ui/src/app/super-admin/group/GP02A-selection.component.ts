@@ -1,8 +1,8 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {UserService} from '../../_services/user.service';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {ActivatedRoute, Router} from '@angular/router';
-import {MessageService} from 'primeng/api';
+import {MessageService} from '../../component/toast/message.service';
 import {AuthDefaultService} from '../../_services/auth.default.service';
 import {GroupService} from '../../_services/group.service';
 import {DataSource} from '../../component/model/DataSource';
@@ -65,6 +65,8 @@ import {DataSource} from '../../component/model/DataSource';
         </div>
     `,
     styles: [``],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class GP02ASelectionComponent implements OnInit {
     groups: any[] = [];

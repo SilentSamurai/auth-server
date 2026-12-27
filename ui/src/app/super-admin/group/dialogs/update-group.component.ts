@@ -1,6 +1,6 @@
-import {Component, EventEmitter, OnInit, Output} from '@angular/core';
+import {Component, EventEmitter, OnInit, Output, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
-import {MessageService} from 'primeng/api';
+import {MessageService} from '../../../component/toast/message.service';
 import {GroupService} from '../../../_services/group.service';
 import {errorMessage} from '../../error-message';
 
@@ -17,43 +17,48 @@ import {errorMessage} from '../../error-message';
                 >
                     <div class="mb-3 form-group">
                         <label class="form-label" for="update.group.name"
-                        >Name</label
+                            >Name</label
                         >
-                        <input
-                            #name="ngModel"
-                            [(ngModel)]="form.name"
-                            class="form-control"
-                            id="update.group.name"
-                            name="name"
-                            required
-                            type="text"
-                        />
-                        <div
-                            *ngIf="name.errors && updateGroupForm.submitted"
-                            class="alert alert-danger"
-                            role="alert"
-                        >
-                            Name is required!
+                            <input
+                                #name="ngModel"
+                                [(ngModel)]="form.name"
+                                class="form-control"
+                                id="update.group.name"
+                                name="name"
+                                required
+                                type="text"
+                            />
+                            @if (name.errors && updateGroupForm.submitted) {
+                                <div
+                                    class="alert alert-danger"
+                                    role="alert"
+                                >
+                                    Name is required!
+                                </div>
+                            }
                         </div>
-                    </div>
-                </form>
-            </app-dialog-tab>
-            <app-dialog-footer>
-                <div *ngIf="errorMessage" class="alert alert-danger w-100 mb-0" role="alert">
-                    {{ errorMessage }}
-                </div>
-                <button
-                    class="btn btn-primary"
-                    type="submit"
-                    [disabled]="submitting"
-                    (click)="updateGroupForm.onSubmit($event)"
-                >
-                    Update
-                </button>
-            </app-dialog-footer>
-        </app-standard-dialog>
+                    </form>
+                </app-dialog-tab>
+                <app-dialog-footer>
+                    @if (errorMessage) {
+                        <div class="alert alert-danger w-100 mb-0" role="alert">
+                            {{ errorMessage }}
+                        </div>
+                    }
+                    <button
+                        class="btn btn-primary"
+                        type="submit"
+                        [disabled]="submitting"
+                        (click)="updateGroupForm.onSubmit($event)"
+                    >
+                        Update
+                    </button>
+                </app-dialog-footer>
+            </app-standard-dialog>
     `,
     styles: [''],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class UpdateGroupComponent implements OnInit {
     @Output() passEntry: EventEmitter<any> = new EventEmitter();

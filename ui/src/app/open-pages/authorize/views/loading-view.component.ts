@@ -1,4 +1,4 @@
-import {Component, HostBinding} from '@angular/core';
+import {Component, HostBinding, ChangeDetectionStrategy} from '@angular/core';
 
 /**
  * `LoadingViewComponent`
@@ -30,6 +30,8 @@ import {Component, HostBinding} from '@angular/core';
             padding-top: 25%;
         }
     `],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class LoadingViewComponent {
     /**

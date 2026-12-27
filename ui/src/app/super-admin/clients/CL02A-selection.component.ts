@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {Router} from '@angular/router';
 import {AuthDefaultService} from '../../_services/auth.default.service';
 import {DataSource} from '../../component/model/DataSource';
@@ -51,6 +51,8 @@ import {query} from '../../component/model/Query';
         </div>
     `,
     styles: [''],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class CL02ASelectionComponent implements OnInit {
     selectedClient: any[] = [];

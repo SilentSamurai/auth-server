@@ -1,6 +1,6 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ActivatedRoute, Router} from '@angular/router';
-import {MessageService} from 'primeng/api';
+import {MessageService} from '../component/toast/message.service';
 import {AuthService} from '../_services/auth.service';
 import {SessionService} from '../_services/session.service';
 import {StateService} from '../_services/state.service';
@@ -29,21 +29,25 @@ const CLIENT_ID_KEY = 'oauth-client-id';
     template: `
         <app-open-navbar></app-open-navbar>
         <app-centered-card imageUrl="/assets/logo.svg">
-            <div *ngIf="loading" class="align-middle text-center" style="padding-top:25%">
-                <div class="spinner-border m-5" role="status">
-                    <span class="visually-hidden">Signing you in…</span>
+            @if (loading) {
+                <div class="align-middle text-center" style="padding-top:25%">
+                    <div class="spinner-border m-5" role="status">
+                        <span class="visually-hidden">Signing you in…</span>
+                    </div>
+                    <div class="mt-2">Signing you in…</div>
                 </div>
-                <div class="mt-2">Signing you in…</div>
-            </div>
+            }
 
-            <div *ngIf="!loading && error" class="alert alert-danger mt-3" role="alert">
-                <h1 class="h5">Sign-in failed</h1>
-                <div class="mt-2 small">{{ error }}</div>
-                <div class="mt-3">
-                    <a class="btn btn-outline-primary btn-sm" routerLink="/login"
-                       [queryParams]="{client_id: clientId}">Back to login</a>
+            @if (!loading && error) {
+                <div class="alert alert-danger mt-3" role="alert">
+                    <h1 class="h5">Sign-in failed</h1>
+                    <div class="mt-2 small">{{ error }}</div>
+                    <div class="mt-3">
+                        <a class="btn btn-outline-primary btn-sm" routerLink="/login"
+                        [queryParams]="{client_id: clientId}">Back to login</a>
+                    </div>
                 </div>
-            </div>
+            }
         </app-centered-card>
     `,
     styles: [`
@@ -52,6 +56,8 @@ const CLIENT_ID_KEY = 'oauth-client-id';
             margin: 60px auto 0;
         }
     `],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class OAuthCallbackComponent implements OnInit {
     loading = true;

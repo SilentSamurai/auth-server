@@ -1,6 +1,6 @@
-import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
+import {Component, EventEmitter, Input, OnInit, Output, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
-import {MessageService} from 'primeng/api';
+import {MessageService} from '../../../component/toast/message.service';
 import {TenantService} from '../../../_services/tenant.service';
 import {serverMessage} from '../../server-message';
 
@@ -9,7 +9,9 @@ import {serverMessage} from '../../server-message';
     template: `
         <app-standard-dialog title="Add Role">
             <app-dialog-tab>
-                <div *ngIf="errorMessage" class="alert alert-danger" role="alert">{{ errorMessage }}</div>
+                @if (errorMessage) {
+                    <div class="alert alert-danger" role="alert">{{ errorMessage }}</div>
+                }
                 <form
                     #addRoleForm="ngForm"
                     (ngSubmit)="addRoleForm.form.valid && onSubmit()"
@@ -18,42 +20,45 @@ import {serverMessage} from '../../server-message';
                 >
                     <div class="mb-3">
                         <label class="form-label" for="add.role.name"
-                        >Role Name</label
+                            >Role Name</label
                         >
-                        <input
-                            #name="ngModel"
-                            [(ngModel)]="form.name"
-                            class="form-control"
-                            id="add.role.name"
-                            name="name"
-                            required
-                            type="text"
-                        />
+                            <input
+                                #name="ngModel"
+                                [(ngModel)]="form.name"
+                                class="form-control"
+                                id="add.role.name"
+                                name="name"
+                                required
+                                type="text"
+                            />
 
-                        <div
-                            *ngIf="name.errors && addRoleForm.submitted"
-                            class="alert alert-danger"
-                            role="alert"
-                        >
-                            Role Name is required!
+                            @if (name.errors && addRoleForm.submitted) {
+                                <div
+                                    class="alert alert-danger"
+                                    role="alert"
+                                >
+                                    Role Name is required!
+                                </div>
+                            }
                         </div>
-                    </div>
-                </form>
-            </app-dialog-tab>
-            <app-dialog-footer>
-                <button
-                    class="btn btn-primary"
-                    type="submit"
-                    (click)="addRoleForm.onSubmit($event)"
-                    [disabled]="saving"
-                    id="ADD_TENANT_ROLE_BTN"
-                >
-                    Create
-                </button>
-            </app-dialog-footer>
-        </app-standard-dialog>
+                    </form>
+                </app-dialog-tab>
+                <app-dialog-footer>
+                    <button
+                        class="btn btn-primary"
+                        type="submit"
+                        (click)="addRoleForm.onSubmit($event)"
+                        [disabled]="saving"
+                        id="ADD_TENANT_ROLE_BTN"
+                    >
+                        Create
+                    </button>
+                </app-dialog-footer>
+            </app-standard-dialog>
     `,
     styles: [''],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class AddRoleComponent implements OnInit {
     @Input() readonly tenant: any;

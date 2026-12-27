@@ -1,6 +1,6 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ActivatedRoute, Router} from '@angular/router';
-import {MessageService} from 'primeng/api';
+import {MessageService} from '../../component/toast/message.service';
 import {AdminTenantService} from '../../_services/admin-tenant.service';
 import {RoleService} from '../../_services/role.service';
 import {AuthDefaultService} from '../../_services/auth.default.service';
@@ -14,91 +14,94 @@ import {errorMessage, loadErrorMessage} from '../error-message';
 @Component({
     selector: 'app-RL02A',
     template: `
-        <admin-load-error
-            *ngIf="loadError"
-            [message]="loadError"
-            listLink="/admin/RL01"
-            listLabel="All roles"
-        ></admin-load-error>
-        <app-object-page *ngIf="!loadError" [loading]="loading">
-            <app-op-title>
-                {{ role.name }}
-            </app-op-title>
-            <app-op-subtitle>
-                {{ tenantDomain }}
-            </app-op-subtitle>
-            <app-op-actions>
-                <button
-                    (click)="onUpdateRole()"
-                    id="UPDATE_ROLE_BTN"
-                    class="btn btn-primary btn-sm"
-                >
-                    Update
-                </button>
-                <button
-                    (click)="onDeleteRole()"
-                    id="DELETE_ROLE_BTN"
-                    class="btn btn-danger btn-sm ms-2"
-                    *ngIf="role.removable"
-                >
-                    Delete Role
-                </button>
-            </app-op-actions>
-            <app-op-header>
-                <div class="row">
-                    <div class="col-lg-5">
-                        <app-attribute label="Role Name">
-                            {{ role.name }}
-                        </app-attribute>
-                        <app-attribute label="Description">
-                            {{ role.description || '—' }}
-                        </app-attribute>
-                    </div>
-                    <div class="col-lg-5">
-                        <app-attribute label="Tenant">
-                            <a
-                                [routerLink]="['/admin/TN02/', tenantId]"
-                                
-                            >{{ tenantDomain }}</a>
-                        </app-attribute>
-                        <app-attribute label="Created At">
-                            {{ role.createdAt | date }}
-                        </app-attribute>
-                    </div>
-                </div>
-            </app-op-header>
-            <app-op-tab name="Assigned Users">
-                <app-op-section name="Users" id="USERS_SECTION_NAV">
-                    <app-section-content>
-                        <app-table
-                            [dataSource]="usersDM"
-                            title="Assigned Users"
+        @if (loadError) {
+            <admin-load-error
+                [message]="loadError"
+                listLink="/admin/RL01"
+                listLabel="All roles"
+            ></admin-load-error>
+        }
+        @if (!loadError) {
+            <app-object-page [loading]="loading">
+                <app-op-title>
+                    {{ role.name }}
+                </app-op-title>
+                <app-op-subtitle>
+                    {{ tenantDomain }}
+                </app-op-subtitle>
+                <app-op-actions>
+                    <button
+                        (click)="onUpdateRole()"
+                        id="UPDATE_ROLE_BTN"
+                        class="btn btn-primary btn-sm"
+                    >
+                        Update
+                    </button>
+                    @if (role.removable) {
+                        <button
+                            (click)="onDeleteRole()"
+                            id="DELETE_ROLE_BTN"
+                            class="btn btn-danger btn-sm ms-2"
                         >
-                            <app-table-col
-                                label="Email"
-                                name="email"
-                            ></app-table-col>
-                            <app-table-col
-                                label="Name"
-                                name="name"
-                            ></app-table-col>
-
-                            <ng-template #table_body let-user>
-                                <td>
-                                    <a
-                                        [routerLink]="['/admin/UR02/', user.id]"
-                                        
-                                    >{{ user.email }}</a>
-                                </td>
-                                <td>{{ user.name }}</td>
-                            </ng-template>
-                        </app-table>
-                    </app-section-content>
-                </app-op-section>
-            </app-op-tab>
-        </app-object-page>
+                            Delete Role
+                        </button>
+                    }
+                </app-op-actions>
+                <app-op-header>
+                    <div class="row">
+                        <div class="col-lg-5">
+                            <app-attribute label="Role Name">
+                                {{ role.name }}
+                            </app-attribute>
+                            <app-attribute label="Description">
+                                {{ role.description || '—' }}
+                            </app-attribute>
+                        </div>
+                        <div class="col-lg-5">
+                            <app-attribute label="Tenant">
+                                <a
+                                    [routerLink]="['/admin/TN02/', tenantId]"
+                                >{{ tenantDomain }}</a>
+                            </app-attribute>
+                            <app-attribute label="Created At">
+                                {{ role.createdAt | date }}
+                            </app-attribute>
+                        </div>
+                    </div>
+                </app-op-header>
+                <app-op-tab name="Assigned Users">
+                    <app-op-section name="Users" id="USERS_SECTION_NAV">
+                        <app-section-content>
+                            <app-table
+                                [dataSource]="usersDM"
+                                title="Assigned Users"
+                            >
+                                <app-table-col
+                                    label="Email"
+                                    name="email"
+                                ></app-table-col>
+                                <app-table-col
+                                    label="Name"
+                                    name="name"
+                                ></app-table-col>
+                                <ng-template #table_body let-user>
+                                    <td>
+                                        <a
+                                            [routerLink]="['/admin/UR02/', user.id]"
+                                        >{{ user.email }}</a>
+                                    </td>
+                                    <td>{{ user.name }}</td>
+                                </ng-template>
+                            </app-table>
+                        </app-section-content>
+                    </app-op-section>
+                </app-op-tab>
+            </app-object-page>
+        }
     `,
     styles: [''],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class RL02AComponent implements OnInit {
     loading = false;

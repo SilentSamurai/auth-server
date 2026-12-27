@@ -5,6 +5,8 @@
         "**/*.d.ts"
     ],
     "compilerOptions": {
+        // For Cypress 14, which adds options from before TypeScript 6
+        "ignoreDeprecations": "6.0",
         "sourceMap": false,
         "types": [
             "cypress"

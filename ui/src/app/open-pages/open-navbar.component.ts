@@ -1,4 +1,4 @@
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ActivatedRoute, Params} from '@angular/router';
 import {carriedParams, loginUrl} from './app-request';
 
@@ -12,15 +12,21 @@ import {carriedParams, loginUrl} from './app-request';
                     <span>Auth Server</span>
                 </a>
 
-                <div *ngIf="signedIn" class="actions navbar-text text-end text-break ms-auto" data-signed-in>
-                    <ng-container *ngIf="userEmail">Signed in as <strong>{{ userEmail }}</strong></ng-container>
-                </div>
+                @if (signedIn) {
+                    <div class="actions navbar-text text-end text-break ms-auto" data-signed-in>
+                        @if (userEmail) {
+                            Signed in as <strong>{{ userEmail }}</strong>
+                        }
+                    </div>
+                }
 
-                <div *ngIf="!signedIn" class="actions d-flex flex-wrap justify-content-end ms-auto gap-2">
-                    <a class="btn btn-outline-primary" [href]="loginUrl">Login</a>
-                    <a class="btn btn-outline-secondary" routerLink="/register">Register Domain</a>
-                    <a class="btn btn-primary" routerLink="/signup" [queryParams]="linkParams">Sign Up</a>
-                </div>
+                @if (!signedIn) {
+                    <div class="actions d-flex flex-wrap justify-content-end ms-auto gap-2">
+                        <a class="btn btn-outline-primary" [href]="loginUrl">Login</a>
+                        <a class="btn btn-outline-secondary" routerLink="/register">Register Domain</a>
+                        <a class="btn btn-primary" routerLink="/signup" [queryParams]="linkParams">Sign Up</a>
+                    </div>
+                }
             </div>
         </nav>
     `,
@@ -100,7 +106,9 @@ import {carriedParams, loginUrl} from './app-request';
             border-color: var(--bs-primary, #0d6efd) !important;
             background-color: rgba(13, 110, 253, 0.15) !important;
         }
-    `]
+    `],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class OpenNavbarComponent implements OnInit {
     /** Set by a page that is shown to a signed-in user: the account then takes the place of the links */

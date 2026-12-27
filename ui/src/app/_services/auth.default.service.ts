@@ -2,7 +2,7 @@ import {HttpErrorResponse} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 import {Router} from '@angular/router';
 import {SessionService} from './session.service';
-import {MessageService} from 'primeng/api';
+import {MessageService} from '../component/toast/message.service';
 import {AuthService} from './auth.service';
 
 @Injectable({

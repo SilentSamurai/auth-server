@@ -1,4 +1,4 @@
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {SessionService} from '../../_services/session.service';
 import {ActivatedRoute, Router} from '@angular/router';
 import {AuthService} from '../../_services/auth.service';
@@ -13,35 +13,39 @@ import {TileGroup} from './models';
             class="container-fluid mb-2 px-2 px-md-4 shadow-sm launchpad-container sticky-top bg-body"
         >
             <ul class="nav nav-tabs nav-tab-btn ">
-                <ng-container *ngFor="let group of groups">
-                    <li class="nav-item " *ngIf="group.hasVisibleTile()">
-                        <button
-                            class="nav-link nav-tab-btn text-capitalize"
-                            type="button"
-                            (click)="doScroll(group.id)"
-                            id="{{ group.id }}_HOME_NAV"
-                        >
-                            <strong class="">
-                                {{ group.navName }}
-                            </strong>
-                        </button>
-                    </li>
-                </ng-container>
+                @for (group of groups; track group) {
+                    @if (group.hasVisibleTile()) {
+                        <li class="nav-item ">
+                            <button
+                                class="nav-link nav-tab-btn text-capitalize"
+                                type="button"
+                                (click)="doScroll(group.id)"
+                                id="{{ group.id }}_HOME_NAV"
+                            >
+                                <strong class="">
+                                    {{ group.navName }}
+                                </strong>
+                            </button>
+                        </li>
+                    }
+                }
             </ul>
         </div>
 
         <div class="container-fluid mt-2 mb-5">
-            <div *ngFor="let group of groups" class="mx-1 mx-md-4">
-                <ng-container *ngIf="group.hasVisibleTile()">
-                    <div
-                        class="h3 mx-2 my-3 text-capitalize"
-                        id="{{ group.id }}"
-                    >
-                        {{ group.groupName }}
-                    </div>
-                    <app-tile-group [tiles]="group.tiles"></app-tile-group>
-                </ng-container>
-            </div>
+            @for (group of groups; track group) {
+                <div class="mx-1 mx-md-4">
+                    @if (group.hasVisibleTile()) {
+                        <div
+                            class="h3 mx-2 my-3 text-capitalize"
+                            id="{{ group.id }}"
+                        >
+                            {{ group.groupName }}
+                        </div>
+                        <app-tile-group [tiles]="group.tiles"></app-tile-group>
+                    }
+                </div>
+            }
         </div>
     `,
     styles: [
@@ -88,6 +92,8 @@ import {TileGroup} from './models';
             }
         `,
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class LaunchPadComponent implements OnInit {
     @Input()

@@ -1,4 +1,4 @@
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {Operators} from '../model/Operator';
 import {Filter} from '../model/Filters';
 
@@ -21,7 +21,9 @@ export interface FilterSelectOption {
                         id="FILTER_FIELD_{{ name }}"
                         [(ngModel)]="selectedValue"
                     >
-                        <option *ngFor="let opt of options" [value]="opt.value">{{ opt.label }}</option>
+                        @for (opt of options; track opt) {
+                            <option [value]="opt.value">{{ opt.label }}</option>
+                        }
                     </select>
                 </div>
             </div>
@@ -66,6 +68,8 @@ export interface FilterSelectOption {
             }
         `,
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class FilterSelectFieldComponent implements OnInit {
     @Input() label!: string;

@@ -1,8 +1,8 @@
-import {Component, DestroyRef, inject, Input, OnInit} from '@angular/core';
+import {Component, DestroyRef, inject, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {FormBuilder, FormGroup, Validators} from '@angular/forms';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
-import {MessageService} from 'primeng/api';
+import {MessageService} from '../../component/toast/message.service';
 import {PolicyService} from '../../_services/policy.service';
 import {serverMessage} from '../server-message';
 
@@ -10,23 +10,25 @@ import {serverMessage} from '../server-message';
     selector: 'app-create-policy-modal',
     template: `
         <app-standard-dialog
-            [title]="
-                viewOnly
-                    ? 'View Policy'
-                    : policyId
-                      ? 'Update Policy'
-                      : 'Create Policy'
-            "
-            [subtitle]="
-                viewOnly
-                    ? 'View details of this policy'
-                    : policyId
-                      ? 'Edit the details of this policy'
-                      : 'Configure a new policy'
-            "
+                [title]="
+                        viewOnly
+                                ? 'View Policy'
+                                : policyId
+                                    ? 'Update Policy'
+                                    : 'Create Policy'
+                "
+                [subtitle]="
+                        viewOnly
+                                ? 'View details of this policy'
+                                : policyId
+                                    ? 'Edit the details of this policy'
+                                    : 'Configure a new policy'
+                "
         >
             <app-dialog-tab name="Policy Details">
-                <div *ngIf="errorMessage" class="alert alert-danger" role="alert">{{ errorMessage }}</div>
+                @if (errorMessage) {
+                    <div class="alert alert-danger" role="alert">{{ errorMessage }}</div>
+                }
                 <form [formGroup]="policyForm" novalidate>
                     <div class="mb-3">
                         <label class="form-label" for="create.policy.effect">Effect</label>
@@ -39,40 +41,46 @@ import {serverMessage} from '../server-message';
                     <div class="mb-3">
                         <label class="form-label" for="create.policy.action">Action</label>
                         <select class="form-select" formControlName="action" id="create.policy.action">
-                            <option *ngFor="let act of possibleActions" [value]="act">
-                                {{ act.toUpperCase() }}
-                            </option>
+                            @for (act of possibleActions; track act) {
+                                <option [value]="act">
+                                    {{ act.toUpperCase() }}
+                                </option>
+                            }
                             <option value="OTHER">OTHER (Type Your Own)</option>
                         </select>
-                        <div
-                            *ngIf="actionCtrl?.touched && actionCtrl?.invalid"
-                            class="text-danger"
-                            role="alert"
-                        >
-                            Action is required
-                        </div>
+                        @if (actionCtrl?.touched && actionCtrl?.invalid) {
+                            <div
+                                class="text-danger"
+                                role="alert"
+                            >
+                                Action is required
+                            </div>
+                        }
                     </div>
 
-                    <div class="mb-3" *ngIf="actionCtrl?.value === 'OTHER'">
-                        <label class="form-label" for="create.policy.customAction">Custom Action</label>
-                        <input
-                            type="text"
-                            class="form-control"
-                            formControlName="customAction"
-                            id="create.policy.customAction"
-                            placeholder="Enter a custom action (e.g., 'approve')"
-                        />
-                        <div
-                            *ngIf="
+                    @if (actionCtrl?.value === 'OTHER') {
+                        <div class="mb-3">
+                            <label class="form-label" for="create.policy.customAction">Custom Action</label>
+                            <input
+                                type="text"
+                                class="form-control"
+                                formControlName="customAction"
+                                id="create.policy.customAction"
+                                placeholder="Enter a custom action (e.g., 'approve')"
+                            />
+                            @if (
                                 policyForm.get('customAction')?.touched &&
                                 policyForm.get('customAction')?.invalid
-                            "
-                            class="text-danger"
-                            role="alert"
-                        >
-                            Custom action is required when selecting "OTHER"
+                                ) {
+                                <div
+                                    class="text-danger"
+                                    role="alert"
+                                >
+                                    Custom action is required when selecting "OTHER"
+                                </div>
+                            }
                         </div>
-                    </div>
+                    }
 
                     <div class="mb-3">
                         <label class="form-label" for="create.policy.subject">Subject</label>
@@ -83,16 +91,17 @@ import {serverMessage} from '../server-message';
                             id="create.policy.subject"
                             placeholder="e.g., 'orders'..."
                         />
-                        <div
-                            *ngIf="
-                                (subjectCtrl?.touched || subjectCtrl?.dirty) &&
-                                subjectCtrl?.invalid
-                            "
-                            class="text-danger"
-                            role="alert"
-                        >
-                            Subject is required
-                        </div>
+                        @if (
+                            (subjectCtrl?.touched || subjectCtrl?.dirty) &&
+                            subjectCtrl?.invalid
+                            ) {
+                            <div
+                                class="text-danger"
+                                role="alert"
+                            >
+                                Subject is required
+                            </div>
+                        }
                     </div>
 
                     <div class="mb-3">
@@ -115,19 +124,22 @@ import {serverMessage} from '../server-message';
                 >
                     {{ viewOnly ? 'Close' : 'Cancel' }}
                 </button>
-                <button
-                    *ngIf="!viewOnly"
-                    class="btn btn-primary"
-                    id="CREATE_POLICY_SUBMIT_BTN"
-                    [disabled]="policyForm.invalid || saving"
-                    (click)="onSave()"
-                    form="createPolicyForm"
-                >
-                    {{ policyId ? 'Update' : 'Create' }}
-                </button>
+                @if (!viewOnly) {
+                    <button
+                        class="btn btn-primary"
+                        id="CREATE_POLICY_SUBMIT_BTN"
+                        [disabled]="policyForm.invalid || saving"
+                        (click)="onSave()"
+                        form="createPolicyForm"
+                    >
+                        {{ policyId ? 'Update' : 'Create' }}
+                    </button>
+                }
             </app-dialog-footer>
         </app-standard-dialog>
     `,
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class CreatePolicyModalComponent implements OnInit {
     @Input() role_id: string = '';

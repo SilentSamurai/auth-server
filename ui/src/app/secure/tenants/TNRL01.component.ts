@@ -1,7 +1,7 @@
-import {AfterContentInit, Component} from '@angular/core';
+import {AfterContentInit, Component, ChangeDetectionStrategy} from '@angular/core';
 import {ActivatedRoute} from '@angular/router';
 import {TenantService} from '../../_services/tenant.service';
-import {MessageService} from 'primeng/api';
+import {MessageService} from '../../component/toast/message.service';
 import {AuthDefaultService} from '../../_services/auth.default.service';
 import {SessionService} from '../../_services/session.service';
 import {CloseType, ValueHelpResult,} from '../../component/value-help/value-help.component';
@@ -12,118 +12,118 @@ import {serverMessage} from '../server-message';
     selector: 'app-TNRL01',
     template: `
         <secure-nav-bar></secure-nav-bar>
-        <div *ngIf="loadError" class="container mt-4">
-            <div class="alert alert-danger" role="alert">{{ loadError }}</div>
-            <a [routerLink]="['/TN02', tenantId]" fragment="MEMBERS">Back to the members</a>
-        </div>
-        <app-object-page *ngIf="!loading && !loadError">
-            <app-op-title>
-                {{ member.email }}
-            </app-op-title>
-            <app-op-subtitle>
-                {{ tenant.name }}
-            </app-op-subtitle>
-
-            <app-op-header>
-                <div class="row mb-2">
-                    <div class="col-md">
-                        <app-attribute label="Email">
-                            {{ member.email }}
-                        </app-attribute>
-                        <app-attribute label="Name">
-                            {{ member.name }}
-                        </app-attribute>
+        @if (loadError) {
+            <div class="container mt-4">
+                <div class="alert alert-danger" role="alert">{{ loadError }}</div>
+                <a [routerLink]="['/TN02', tenantId]" fragment="MEMBERS">Back to the members</a>
+            </div>
+        }
+        @if (!loading && !loadError) {
+            <app-object-page>
+                <app-op-title>
+                    {{ member.email }}
+                </app-op-title>
+                <app-op-subtitle>
+                    {{ tenant.name }}
+                </app-op-subtitle>
+                <app-op-header>
+                    <div class="row mb-2">
+                        <div class="col-md">
+                            <app-attribute label="Email">
+                                {{ member.email }}
+                            </app-attribute>
+                            <app-attribute label="Name">
+                                {{ member.name }}
+                            </app-attribute>
+                        </div>
+                        <div class="col-md">
+                            <app-attribute label="Tenant Name">
+                                {{ tenant.name }}
+                            </app-attribute>
+                            <app-attribute label="Tenant Id">
+                                {{ tenant.id }}
+                            </app-attribute>
+                        </div>
                     </div>
-                    <div class="col-md">
-                        <app-attribute label="Tenant Name">
-                            {{ tenant.name }}
-                        </app-attribute>
-                        <app-attribute label="Tenant Id">
-                            {{ tenant.id }}
-                        </app-attribute>
-                    </div>
-                </div>
-            </app-op-header>
-
-            <app-op-tab name="Roles">
-                <app-op-section name="Roles">
-                    <app-section-content>
-                        <app-table
-                            title="Role List"
-                            [dataSource]="rolesDataModel"
-                        >
-                            <app-table-actions>
-                                <app-value-help-button
-                                    classStyle="btn-sm btn-primary "
-                                    [dataSource]="tenantRolesDM"
-                                    [disabled]="!isTenantAdmin"
-                                    [multi]="true"
-                                    name="Assign Roles"
-                                    [selection]="roles"
-                                    (onClose)="onAddRoles($event)"
-                                >
-                                    <app-btn-content>
-                                        Assign Roles
-                                    </app-btn-content>
-
-                                    <app-vh-col
-                                        label="Name"
-                                        name="name"
-                                    ></app-vh-col>
-
-                                    <ng-template #vh_body let-row>
-                                        <td>{{ row.name }}</td>
-                                    </ng-template>
-                                </app-value-help-button>
-                            </app-table-actions>
-
-                            <app-table-col
-                                label="Name"
-                                name="name"
-                            ></app-table-col>
-                            <app-table-col
-                                label="Description"
-                                name="description"
-                            ></app-table-col>
-                            <app-table-col
-                                label="Actions"
-                                name="actions"
-                            ></app-table-col>
-
-                            <ng-template let-role #table_body>
-                                <td>
-                                    <a
-                                        [routerLink]="[
-                                            '/RL02',
-                                            tenant.id,
-                                            role.id,
-                                        ]"
-                                        
-                                    >{{ role.name }}</a
-                                    >
-                                </td>
-                                <td>{{ role.description }}</td>
-                                <td>
-                                    <!-- If role.removable is true, user can remove -->
-                                    <button
-                                        *ngIf="role.removable"
-                                        (click)="onRemoveAssignment(role)"
+                </app-op-header>
+                <app-op-tab name="Roles">
+                    <app-op-section name="Roles">
+                        <app-section-content>
+                            <app-table
+                                title="Role List"
+                                [dataSource]="rolesDataModel"
+                            >
+                                <app-table-actions>
+                                    <app-value-help-button
+                                        classStyle="btn-sm btn-primary "
+                                        [dataSource]="tenantRolesDM"
                                         [disabled]="!isTenantAdmin"
-                                        class="btn btn-sm"
-                                        type="button"
-                                        aria-label="Remove role assignment"
+                                        [multi]="true"
+                                        name="Assign Roles"
+                                        [selection]="roles"
+                                        (onClose)="onAddRoles($event)"
                                     >
-                                        <i class="fa fa-solid fa-trash"></i>
-                                    </button>
-                                </td>
-                            </ng-template>
-                        </app-table>
-                    </app-section-content>
-                </app-op-section>
-            </app-op-tab>
-        </app-object-page>
+                                        <app-btn-content>
+                                            Assign Roles
+                                        </app-btn-content>
+                                        <app-vh-col
+                                            label="Name"
+                                            name="name"
+                                        ></app-vh-col>
+                                        <ng-template #vh_body let-row>
+                                            <td>{{ row.name }}</td>
+                                        </ng-template>
+                                    </app-value-help-button>
+                                </app-table-actions>
+                                <app-table-col
+                                    label="Name"
+                                    name="name"
+                                ></app-table-col>
+                                <app-table-col
+                                    label="Description"
+                                    name="description"
+                                ></app-table-col>
+                                <app-table-col
+                                    label="Actions"
+                                    name="actions"
+                                ></app-table-col>
+                                <ng-template let-role #table_body>
+                                    <td>
+                                        <a
+                                                                        [routerLink]="[
+                                                                                '/RL02',
+                                                                                tenant.id,
+                                                                                role.id,
+                                                                        ]"
+                                            >{{ role.name }}</a
+                                        >
+                                        </td>
+                                        <td>{{ role.description }}</td>
+                                        <td>
+                                            <!-- If role.removable is true, user can remove -->
+                                            @if (role.removable) {
+                                                <button
+                                                    (click)="onRemoveAssignment(role)"
+                                                    [disabled]="!isTenantAdmin"
+                                                    class="btn btn-sm"
+                                                    type="button"
+                                                    aria-label="Remove role assignment"
+                                                >
+                                                    <i class="fa fa-solid fa-trash"></i>
+                                                </button>
+                                            }
+                                        </td>
+                                    </ng-template>
+                                </app-table>
+                            </app-section-content>
+                        </app-op-section>
+                    </app-op-tab>
+                </app-object-page>
+            }
     `,
     styles: [''],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class TNRL01Component implements AfterContentInit {
     tenantId: string = '';

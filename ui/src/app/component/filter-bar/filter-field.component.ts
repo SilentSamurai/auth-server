@@ -1,4 +1,4 @@
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {Operator, Operators} from '../model/Operator';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {FilterValueHelpComponent} from './filter-value-help.component';
@@ -38,28 +38,36 @@ export class InternalFilter {
             </label>
             <div class="">
                 <div class="input-group-sm input-group">
-                    <input
-                        *ngIf="internalFilter.conditions.length <= 1"
-                        class="form-control form-control-sm"
-                        id="FILTER_FIELD_{{ internalFilter.name }}"
-                        [attr.aria-label]="internalFilter.label"
-                        [(ngModel)]="internalFilter.conditions[0].value"
-                        type="text"
-                    />
-                    <div
-                        *ngIf="internalFilter.conditions.length > 1"
-                        class="form-control form-control-sm d-flex align-items-center gap-1"
-                        style="cursor: pointer; height: calc(1.5em + 0.5rem + 2px); padding: 0.15rem 0.35rem; overflow-x: auto; overflow-y: hidden; flex-wrap: nowrap;"
-                        (click)="openValueHelp()"
-                    >
-                        <p-chip
-                            *ngFor="let c of internalFilter.conditions; index as i"
-                            [removable]="true"
-                            (onRemove)="removeCondition(i)"
-                            label="{{ c.operator.symbol }} {{ c.value }}"
-                            styleClass="filter-chip"
-                        ></p-chip>
-                    </div>
+                    @if (internalFilter.conditions.length <= 1) {
+                        <input
+                            class="form-control form-control-sm"
+                            id="FILTER_FIELD_{{ internalFilter.name }}"
+                            [attr.aria-label]="internalFilter.label"
+                            [(ngModel)]="internalFilter.conditions[0].value"
+                            type="text"
+                        />
+                    }
+                    @if (internalFilter.conditions.length > 1) {
+                        <div
+                            class="form-control form-control-sm d-flex align-items-center gap-1"
+                            style="cursor: pointer; height: calc(1.5em + 0.5rem + 2px); padding: 0.15rem 0.35rem; overflow-x: auto; overflow-y: hidden; flex-wrap: nowrap;"
+                            (click)="openValueHelp()"
+                        >
+                            @for (c of internalFilter.conditions; track c; let i = $index) {
+                                <span class="filter-chip">
+                                    {{ c.operator.symbol }} {{ c.value }}
+                                    <button
+                                        type="button"
+                                        class="filter-chip-remove"
+                                        [attr.aria-label]="'Remove ' + c.operator.symbol + ' ' + c.value"
+                                        (click)="$event.stopPropagation(); removeCondition(i)"
+                                    >
+                                        <i class="fa fa-times-circle" aria-hidden="true"></i>
+                                    </button>
+                                </span>
+                            }
+                        </div>
+                    }
                     <button
                         (click)="openValueHelp()"
                         class="input-group-text btn btn-outline-secondary"
@@ -84,21 +92,24 @@ export class InternalFilter {
                 }
             }
 
-            :host ::ng-deep .filter-chip {
+            .filter-chip {
+                display: inline-flex;
+                align-items: center;
                 font-size: 0.75rem;
+                line-height: 1.2;
+                white-space: nowrap;
                 background-color: var(--bs-primary);
                 color: #fff;
                 padding: 0.1rem 0.4rem;
                 border-radius: 4px;
             }
 
-            :host ::ng-deep .filter-chip .p-chip-text {
-                line-height: 1.2;
-            }
-
-            :host ::ng-deep .filter-chip .p-chip-remove-icon {
-                color: #fff;
-                font-size: 0.65rem;
+            .filter-chip-remove {
+                margin-left: 0.5rem;
+                padding: 0;
+                border: 0;
+                background: none;
+                color: inherit;
             }
 
             .form-control {
@@ -149,6 +160,8 @@ export class InternalFilter {
             }
         `,
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class FilterFieldComponent implements OnInit {
     readonly Operators = Operators;

@@ -1,4 +1,4 @@
-import {Component, ContentChildren, Inject, Injector, Input, OnInit, QueryList,} from '@angular/core';
+import {Component, ContentChildren, Inject, Injector, Input, OnInit, QueryList, ChangeDetectionStrategy} from '@angular/core';
 import {
     ControlValueAccessor,
     FormControl,
@@ -18,48 +18,60 @@ import {randomId} from "../util/utils";
     selector: 'app-text-input',
     template: `
         <div class="form-group row mb-2">
-            <label
-                *ngIf="showLabel"
-                class="col-12 col-md-4 col-form-label form-label fw-semibold text-md-end  {{
-                    disabled ? 'p-disabled' : ''
-                }}"
-                for="{{ test_id }}_{{ formControlName }}_INPUT"
-            >
-                {{ label }}:<span *ngIf="required" class="text-danger">*</span>
+            @if (showLabel) {
+                <label
+                        class="col-12 col-md-4 col-form-label form-label fw-semibold text-md-end  {{
+                                disabled ? 'label-muted' : ''
+                        }}"
+                    for="{{ test_id }}_{{ formControlName }}_INPUT"
+                >
+                    {{ label }}:@if (required) {
+                    <span class="text-danger">*</span>
+                }
             </label>
-            <div class="col-12 {{ showLabel ? 'col-md-8' : 'col-md-12' }}">
-                <input
-                    [value]="value"
-                    (input)="onInput($event)"
-                    (blur)="onTouched()"
-                    [disabled]="disabled"
-                    class="form-control"
-                    id="{{ test_id }}_{{ formControlName }}_INPUT"
-                    name="{{ formControlName }}"
-                    type="{{ type }}"
-                    [attr.readonly]="readonly ? true : null "
-                />
-            </div>
+        }
+        <div class="col-12 {{ showLabel ? 'col-md-8' : 'col-md-12' }}">
+            <input
+                [value]="value"
+                (input)="onInput($event)"
+                (blur)="onTouched()"
+                [disabled]="disabled"
+                class="form-control"
+                id="{{ test_id }}_{{ formControlName }}_INPUT"
+                name="{{ formControlName }}"
+                type="{{ type }}"
+                [attr.readonly]="readonly ? true : null "
+            />
+        </div>
+        @if (control.invalid && (control.dirty || control.touched)) {
             <div
-                *ngIf="control.invalid && (control.dirty || control.touched)"
                 class="text-danger text-end"
                 role="alert"
             >
-                <div *ngIf="control.hasError('required')">
-                    {{ label }} is required.
-                </div>
-                <div *ngIf="control.hasError('email')">
-                    Invalid email address.
-                </div>
-                <div *ngIf="control.hasError('min')">Invalid Value</div>
-                <ng-container *ngFor="let eh of inputErrors">
-                    <div *ngIf="control.hasError(eh.field)">
-                        <ng-container
-                            [ngTemplateOutlet]="eh.template"
-                        ></ng-container>
+                @if (control.hasError('required')) {
+                    <div>
+                        {{ label }} is required.
                     </div>
-                </ng-container>
+                }
+                @if (control.hasError('email')) {
+                    <div>
+                        Invalid email address.
+                    </div>
+                }
+                @if (control.hasError('min')) {
+                    <div>Invalid Value</div>
+                }
+                @for (eh of inputErrors; track eh) {
+                    @if (control.hasError(eh.field)) {
+                        <div>
+                            <ng-container
+                                [ngTemplateOutlet]="eh.template"
+                            ></ng-container>
+                        </div>
+                    }
+                }
             </div>
+        }
         </div>
     `,
     styles: [],
@@ -70,6 +82,8 @@ import {randomId} from "../util/utils";
             multi: true,
         },
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class TextInputComponent implements OnInit, ControlValueAccessor {
     @Input() test_id: string = randomId();

@@ -1,6 +1,6 @@
-import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
+import {Component, EventEmitter, Input, OnInit, Output, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
-import {MessageService} from 'primeng/api';
+import {MessageService} from '../../../component/toast/message.service';
 import {AdminTenantService} from '../../../_services/admin-tenant.service';
 import {errorMessage} from '../../error-message';
 
@@ -26,72 +26,78 @@ import {errorMessage} from '../../error-message';
                             required
                             type="text"
                         />
-                        <div
-                            *ngIf="name.errors && updateTenantForm.submitted"
-                            class="text-danger"
-                            role="alert"
-                        >
-                            Name is required!
-                        </div>
+                        @if (name.errors && updateTenantForm.submitted) {
+                            <div
+                                class="text-danger"
+                                role="alert"
+                            >
+                                Name is required!
+                            </div>
+                        }
                     </div>
                     <div class="mb-3">
                         <label class="form-label" for="update.tenant.domain"
-                        >Domain</label
+                            >Domain</label
                         >
-                        <input
-                            #domain="ngModel"
-                            [(ngModel)]="form.domain"
-                            aria-describedby="emailHelp"
-                            class="form-control"
-                            id="update.tenant.domain"
-                            name="domain"
-                            readonly
-                            type="text"
-                        />
-                        <div
-                            *ngIf="domain.errors && updateTenantForm.submitted"
-                            class="text-danger"
-                            role="alert"
-                        >
-                            Domain is required!
+                            <input
+                                #domain="ngModel"
+                                [(ngModel)]="form.domain"
+                                aria-describedby="emailHelp"
+                                class="form-control"
+                                id="update.tenant.domain"
+                                name="domain"
+                                readonly
+                                type="text"
+                            />
+                            @if (domain.errors && updateTenantForm.submitted) {
+                                <div
+                                    class="text-danger"
+                                    role="alert"
+                                >
+                                    Domain is required!
+                                </div>
+                            }
                         </div>
-                    </div>
 
-                    <div class="mb-3 form-check">
-                        <input
-                            type="checkbox"
-                            class="form-check-input"
-                            id="update.tenant.allowSignUp"
-                            name="allowSignUp"
-                            [(ngModel)]="form.allowSignUp"
-                        />
-                        <label
-                            class="form-check-label"
-                            for="update.tenant.allowSignUp"
-                        >
-                            Allow Sign Up
-                        </label>
-                    </div>
-                </form>
-            </app-dialog-tab>
+                        <div class="mb-3 form-check">
+                            <input
+                                type="checkbox"
+                                class="form-check-input"
+                                id="update.tenant.allowSignUp"
+                                name="allowSignUp"
+                                [(ngModel)]="form.allowSignUp"
+                            />
+                            <label
+                                class="form-check-label"
+                                for="update.tenant.allowSignUp"
+                            >
+                                Allow Sign Up
+                            </label>
+                        </div>
+                    </form>
+                </app-dialog-tab>
 
-            <app-dialog-footer>
-                <div *ngIf="errorMessage" class="alert alert-danger w-100 mb-0" role="alert">
-                    {{ errorMessage }}
-                </div>
-                <button
-                    id="UPDATE_TENANT_SAVE_BTN"
-                    [disabled]="submitting"
-                    class="btn btn-primary"
-                    type="submit"
-                    (click)="updateTenantForm.onSubmit($event)"
-                >
-                    Update
-                </button>
-            </app-dialog-footer>
-        </app-standard-dialog>
+                <app-dialog-footer>
+                    @if (errorMessage) {
+                        <div class="alert alert-danger w-100 mb-0" role="alert">
+                            {{ errorMessage }}
+                        </div>
+                    }
+                    <button
+                        id="UPDATE_TENANT_SAVE_BTN"
+                        [disabled]="submitting"
+                        class="btn btn-primary"
+                        type="submit"
+                        (click)="updateTenantForm.onSubmit($event)"
+                    >
+                        Update
+                    </button>
+                </app-dialog-footer>
+            </app-standard-dialog>
     `,
     styles: [``],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class UpdateTenantComponent implements OnInit {
     @Input() tenant: any;

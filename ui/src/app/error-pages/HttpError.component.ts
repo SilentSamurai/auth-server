@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ActivatedRoute} from '@angular/router';
 import {SessionService} from '../_services/session.service';
 
@@ -22,7 +22,9 @@ const ERRORS: Record<string, { title: string, text: string }> = {
             <h1 class="h3">{{ error.title }}</h1>
             <p>{{ error.text }}</p>
             <div class="d-flex justify-content-center gap-2">
-                <a *ngIf="isLoggedIn" class="btn btn-primary" routerLink="/home">Go to the home page</a>
+                @if (isLoggedIn) {
+                    <a class="btn btn-primary" routerLink="/home">Go to the home page</a>
+                }
                 <a class="btn" [class]="isLoggedIn ? 'btn-outline-primary' : 'btn-primary'" routerLink="/login">
                     {{ isLoggedIn ? 'Use another account' : 'Log in' }}
                 </a>
@@ -30,6 +32,8 @@ const ERRORS: Record<string, { title: string, text: string }> = {
         </main>
     `,
     styles: [''],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class HttpErrorComponent implements OnInit {
     error = OTHER_ERROR;

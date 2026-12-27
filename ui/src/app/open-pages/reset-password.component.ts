@@ -1,6 +1,6 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {FormBuilder, FormGroup, Validators} from '@angular/forms';
-import {MessageService} from 'primeng/api';
+import {MessageService} from '../component/toast/message.service';
 import {HttpClient} from '@angular/common/http';
 import {ActivatedRoute, Params, Router} from '@angular/router';
 import {firstValueFrom} from 'rxjs';
@@ -22,159 +22,185 @@ const API_URL = '/api/oauth';
         <app-centered-card
             imageUrl="/assets/logo.svg"
         >
-            <div *ngIf="loading" class="align-middle text-center" style="padding-top:25%">
-                <div class="spinner-border m-5" role="status">
-                    <span class="visually-hidden">Loading...</span>
+            @if (loading) {
+                <div class="align-middle text-center" style="padding-top:25%">
+                    <div class="spinner-border m-5" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
                 </div>
-            </div>
+            }
 
-            <div *ngIf="isLinkInvalid" class="alert alert-warning" role="alert">
-                <h1 class="h4 alert-heading">This link can’t be used any more</h1>
-                <p>
-                    It has expired or was used before. If you have set your {{ invitation ? '' : 'new' }} password
-                    already, log in with it.
-                </p>
-                <a class="btn btn-primary" [routerLink]="['/forgot-password']" [queryParams]="linkParams">
-                    Send a new link
-                </a>
-            </div>
+            @if (isLinkInvalid) {
+                <div class="alert alert-warning" role="alert">
+                    <h1 class="h4 alert-heading">This link can’t be used any more</h1>
+                    <p>
+                        It has expired or was used before. If you have set your {{ invitation ? '' : 'new' }} password
+                        already, log in with it.
+                    </p>
+                    <a class="btn btn-primary" [routerLink]="['/forgot-password']" [queryParams]="linkParams">
+                        Send a new link
+                    </a>
+                </div>
+            }
 
-            <div *ngIf="!isPasswordReset && !isLinkInvalid">
-                <ng-container *ngIf="!invitation">
-                    <h1 class="h2 text-center mb-4">Reset Password</h1>
-                    <p class="text-center mb-4">Please enter your new password below.</p>
-                </ng-container>
-                <ng-container *ngIf="invitation">
-                    <h1 class="h2 text-center mb-4">Set Up Your Account</h1>
-                    <ng-container *ngIf="client">
-                        <p class="text-center mb-2">You’ve been added to</p>
-                        <app-client-name [client]="client"></app-client-name>
-                    </ng-container>
-                </ng-container>
-
-                <form
-                    (ngSubmit)="resetPasswordForm.valid && onSubmit()"
-                    [formGroup]="resetPasswordForm"
-                    class="mt-3"
-                    novalidate
-                >
-                    <div class="form-group" *ngIf="invitation">
-                        <label for="name">Name</label>
-                        <input
-                            type="text"
-                            class="form-control"
-                            formControlName="name"
-                            id="name"
-                            autocomplete="name"
-                            placeholder="Enter your name"
-                            aria-describedby="name-error"
-                        />
-                        <div
-                            *ngIf="resetPasswordForm.get('name')?.errors && (resetPasswordForm.get('name')?.touched || resetPasswordForm.get('name')?.dirty)"
-                            class="alert alert-danger mt-2"
-                            role="alert"
-                            id="name-error">
-                            <div *ngIf="resetPasswordForm.get('name')?.errors?.['required']">
-                                Name is required
+            @if (!isPasswordReset && !isLinkInvalid) {
+                <div>
+                    @if (!invitation) {
+                        <h1 class="h2 text-center mb-4">Reset Password</h1>
+                        <p class="text-center mb-4">Please enter your new password below.</p>
+                    }
+                    @if (invitation) {
+                        <h1 class="h2 text-center mb-4">Set Up Your Account</h1>
+                        @if (client) {
+                            <p class="text-center mb-2">You’ve been added to</p>
+                            <app-client-name [client]="client"></app-client-name>
+                        }
+                    }
+                    <form
+                        (ngSubmit)="resetPasswordForm.valid && onSubmit()"
+                        [formGroup]="resetPasswordForm"
+                        class="mt-3"
+                        novalidate
+                    >
+                        @if (invitation) {
+                            <div class="form-group">
+                                <label for="name">Name</label>
+                                <input
+                                    type="text"
+                                    class="form-control"
+                                    formControlName="name"
+                                    id="name"
+                                    autocomplete="name"
+                                    placeholder="Enter your name"
+                                    aria-describedby="name-error"
+                                />
+                                @if (resetPasswordForm.get('name')?.errors && (resetPasswordForm.get('name')?.touched || resetPasswordForm.get('name')?.dirty)) {
+                                    <div
+                                        class="alert alert-danger mt-2"
+                                        role="alert"
+                                        id="name-error">
+                                        @if (resetPasswordForm.get('name')?.errors?.['required']) {
+                                            <div>
+                                                Name is required
+                                            </div>
+                                        }
+                                        @if (resetPasswordForm.get('name')?.errors?.['minlength']) {
+                                            <div>
+                                                Name must be at least 3 characters
+                                            </div>
+                                        }
+                                        @if (resetPasswordForm.get('name')?.errors?.['maxlength']) {
+                                            <div>
+                                                Name must be at most 20 characters
+                                            </div>
+                                        }
+                                    </div>
+                                }
                             </div>
-                            <div *ngIf="resetPasswordForm.get('name')?.errors?.['minlength']">
-                                Name must be at least 3 characters
+                        }
+                        <div class="form-group">
+                            <label for="password">{{ invitation ? 'Password' : 'New Password' }}</label>
+                            <div class="input-group">
+                                <input
+                                    [type]="isPasswordVisible ? 'text' : 'password'"
+                                    class="form-control"
+                                    formControlName="password"
+                                    id="password"
+                                    autocomplete="new-password"
+                                    [placeholder]="invitation ? 'Choose a password' : 'Enter new password'"
+                                    aria-describedby="password-rule password-error"
+                                />
+                                <button
+                                    (click)="isPasswordVisible = !isPasswordVisible"
+                                    class="input-group-text"
+                                    type="button"
+                                    aria-label="Toggle password visibility"
+                                >
+                                    <i class="fa {{ !isPasswordVisible ? 'fa-eye' : 'fa-eye-slash' }}"></i>
+                                </button>
                             </div>
-                            <div *ngIf="resetPasswordForm.get('name')?.errors?.['maxlength']">
-                                Name must be at most 20 characters
-                            </div>
+                            <div class="form-text" id="password-rule">{{ passwordRule }}</div>
+                            @if (resetPasswordForm.get('password')?.errors && (resetPasswordForm.get('password')?.touched || resetPasswordForm.get('password')?.dirty)) {
+                                <div
+                                    class="alert alert-danger mt-2"
+                                    role="alert"
+                                    id="password-error">
+                                    @if (resetPasswordForm.get('password')?.errors?.['required']) {
+                                        <div>
+                                            Password is required
+                                        </div>
+                                    }
+                                    @if (resetPasswordForm.get('password')?.errors?.['pattern']) {
+                                        <div>
+                                            The password must have {{ passwordRule }}
+                                        </div>
+                                    }
+                                </div>
+                            }
                         </div>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="password">{{ invitation ? 'Password' : 'New Password' }}</label>
-                        <div class="input-group">
-                            <input
-                                [type]="isPasswordVisible ? 'text' : 'password'"
-                                class="form-control"
-                                formControlName="password"
-                                id="password"
-                                autocomplete="new-password"
-                                [placeholder]="invitation ? 'Choose a password' : 'Enter new password'"
-                                aria-describedby="password-rule password-error"
-                            />
-                            <button
-                                (click)="isPasswordVisible = !isPasswordVisible"
-                                class="input-group-text"
-                                type="button"
-                                aria-label="Toggle password visibility"
-                            >
-                                <i class="fa {{ !isPasswordVisible ? 'fa-eye' : 'fa-eye-slash' }}"></i>
-                            </button>
-                        </div>
-                        <div class="form-text" id="password-rule">{{ passwordRule }}</div>
-                        <div
-                            *ngIf="resetPasswordForm.get('password')?.errors && (resetPasswordForm.get('password')?.touched || resetPasswordForm.get('password')?.dirty)"
-                            class="alert alert-danger mt-2"
-                            role="alert"
-                            id="password-error">
-                            <div *ngIf="resetPasswordForm.get('password')?.errors?.['required']">
-                                Password is required
+                        <div class="form-group mt-3">
+                            <label for="confirmPassword">{{ invitation ? 'Confirm Password' : 'Confirm New Password' }}</label>
+                            <div class="input-group">
+                                <input
+                                    [type]="isConfirmPasswordVisible ? 'text' : 'password'"
+                                    class="form-control"
+                                    formControlName="confirmPassword"
+                                    id="confirmPassword"
+                                    autocomplete="new-password"
+                                    [placeholder]="invitation ? 'Enter it again' : 'Confirm new password'"
+                                    aria-describedby="confirmPassword-error"
+                                />
+                                <button
+                                    (click)="isConfirmPasswordVisible = !isConfirmPasswordVisible"
+                                    class="input-group-text"
+                                    type="button"
+                                    aria-label="Toggle confirm password visibility"
+                                >
+                                    <i class="fa {{ !isConfirmPasswordVisible ? 'fa-eye' : 'fa-eye-slash' }}"></i>
+                                </button>
                             </div>
-                            <div *ngIf="resetPasswordForm.get('password')?.errors?.['pattern']">
-                                The password must have {{ passwordRule }}
-                            </div>
+                            @if (resetPasswordForm.get('confirmPassword')?.errors && (resetPasswordForm.get('confirmPassword')?.touched || resetPasswordForm.get('confirmPassword')?.dirty)) {
+                                <div
+                                    class="alert alert-danger mt-2"
+                                    role="alert"
+                                    id="confirmPassword-error">
+                                    @if (resetPasswordForm.get('confirmPassword')?.errors?.['required']) {
+                                        <div>
+                                            Please confirm your password
+                                        </div>
+                                    }
+                                    @if (resetPasswordForm.get('confirmPassword')?.errors?.['passwordMismatch']) {
+                                        <div>
+                                            Passwords do not match
+                                        </div>
+                                    }
+                                </div>
+                            }
                         </div>
-                    </div>
-
-                    <div class="form-group mt-3">
-                        <label for="confirmPassword">{{ invitation ? 'Confirm Password' : 'Confirm New Password' }}</label>
-                        <div class="input-group">
-                            <input
-                                [type]="isConfirmPasswordVisible ? 'text' : 'password'"
-                                class="form-control"
-                                formControlName="confirmPassword"
-                                id="confirmPassword"
-                                autocomplete="new-password"
-                                [placeholder]="invitation ? 'Enter it again' : 'Confirm new password'"
-                                aria-describedby="confirmPassword-error"
-                            />
-                            <button
-                                (click)="isConfirmPasswordVisible = !isConfirmPasswordVisible"
-                                class="input-group-text"
-                                type="button"
-                                aria-label="Toggle confirm password visibility"
-                            >
-                                <i class="fa {{ !isConfirmPasswordVisible ? 'fa-eye' : 'fa-eye-slash' }}"></i>
-                            </button>
-                        </div>
-                        <div
-                            *ngIf="resetPasswordForm.get('confirmPassword')?.errors && (resetPasswordForm.get('confirmPassword')?.touched || resetPasswordForm.get('confirmPassword')?.dirty)"
-                            class="alert alert-danger mt-2"
-                            role="alert"
-                            id="confirmPassword-error">
-                            <div *ngIf="resetPasswordForm.get('confirmPassword')?.errors?.['required']">
-                                Please confirm your password
-                            </div>
-                            <div *ngIf="resetPasswordForm.get('confirmPassword')?.errors?.['passwordMismatch']">
-                                Passwords do not match
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="form-group d-grid gap-2 py-3">
-                        <button [disabled]="resetPasswordForm.invalid || loading"
+                        <div class="form-group d-grid gap-2 py-3">
+                            <button [disabled]="resetPasswordForm.invalid || loading"
                                 class="btn btn-primary btn-block btn-lg">
-                            {{ invitation ? 'Set Up Account' : 'Reset Password' }}
-                        </button>
-                    </div>
+                                {{ invitation ? 'Set Up Account' : 'Reset Password' }}
+                            </button>
+                        </div>
+                        @if (errorMessage) {
+                            <div class="alert alert-danger" role="alert">
+                                {{ errorMessage }}
+                            </div>
+                        }
+                    </form>
+                </div>
+            }
 
-                    <div *ngIf="errorMessage" class="alert alert-danger" role="alert">
-                        {{ errorMessage }}
-                    </div>
-                </form>
-            </div>
-
-            <div *ngIf="isPasswordReset" class="alert alert-success" role="status">
-                <h1 class="h4 alert-heading">{{ invitation ? 'Your Account Is Ready!' : 'Password Reset Successful!' }}</h1>
-                <p *ngIf="!invitation">Your password has been reset successfully.</p>
-                <p class="mb-0">You will be redirected to the login page in a few seconds...</p>
-            </div>
+            @if (isPasswordReset) {
+                <div class="alert alert-success" role="status">
+                    <h1 class="h4 alert-heading">{{ invitation ? 'Your Account Is Ready!' : 'Password Reset Successful!' }}</h1>
+                    @if (!invitation) {
+                        <p>Your password has been reset successfully.</p>
+                    }
+                    <p class="mb-0">You will be redirected to the login page in a few seconds...</p>
+                </div>
+            }
 
             <div class="d-flex justify-content-center mt-3">
                 <a class="mt-1" routerLink="/login" [queryParams]="linkParams">
@@ -279,6 +305,8 @@ const API_URL = '/api/oauth';
             box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
         }
     `],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class ResetPasswordComponent implements OnInit {
     invitation = false;

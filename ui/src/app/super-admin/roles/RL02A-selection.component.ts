@@ -1,7 +1,7 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {ActivatedRoute, Router} from '@angular/router';
-import {MessageService} from 'primeng/api';
+import {MessageService} from '../../component/toast/message.service';
 import {AuthDefaultService} from '../../_services/auth.default.service';
 import {RoleService} from '../../_services/role.service';
 import {DataSource} from "../../component/model/DataSource";
@@ -69,6 +69,8 @@ import {DataSource} from "../../component/model/DataSource";
         </div>
     `,
     styles: [``],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class RL02ASelectionComponent implements OnInit {
     roles = [];

@@ -1,14 +1,15 @@
 import {
-    booleanAttribute,
-    Component,
-    ContentChildren,
-    EventEmitter,
-    HostBinding,
-    Input,
-    OnInit,
-    Output,
-    QueryList,
-    ViewChildren,
+  booleanAttribute,
+  Component,
+  ContentChildren,
+  EventEmitter,
+  HostBinding,
+  Input,
+  OnInit,
+  Output,
+  QueryList,
+  ViewChildren,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {Operators} from '../model/Operator';
 import {FilterFieldComponent} from './filter-field.component';
@@ -19,6 +20,8 @@ import {Filter} from '../model/Filters';
     selector: 'app-fb-col',
     template: '', // No template needed, acts as a data provider
     styles: [],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class FilterBarColumnComponent implements OnInit {
     @Input() label: string = '';
@@ -40,60 +43,66 @@ export class FilterBarColumnComponent implements OnInit {
             <div class="col-md col-sm-12 my-2" [class.closed]="!visibility">
                 <div class="row row-cols-auto" [class.d-none]="!visibility" (keydown.enter)="onEnter($event)">
                     <!-- Render a filter field for each projected column -->
-                    <div *ngFor="let column of columns" class="col-12 col-md-auto">
-                        <app-filter-field
-                            *ngIf="column.type === 'text'"
-                            [name]="column.name"
-                            [label]="column.label"
-                        >
-                        </app-filter-field>
-                        <app-filter-select-field
-                            *ngIf="column.type === 'select'"
-                            [name]="column.name"
-                            [label]="column.label"
-                            [options]="column.options"
-                        >
-                        </app-filter-select-field>
-                    </div>
+                    @for (column of columns; track column) {
+                        <div class="col-12 col-md-auto">
+                            @if (column.type === 'text') {
+                                <app-filter-field
+                                    [name]="column.name"
+                                    [label]="column.label"
+                                >
+                                </app-filter-field>
+                            }
+                            @if (column.type === 'select') {
+                                <app-filter-select-field
+                                    [name]="column.name"
+                                    [label]="column.label"
+                                    [options]="column.options"
+                                >
+                                </app-filter-select-field>
+                            }
+                        </div>
+                    }
                 </div>
             </div>
             <div class="col-md-auto col-sm-12 my-2">
                 <div class="d-flex justify-content-end align-items-center">
                     <!-- Go Button: Triggers filtering -->
-                    <button
-                        *ngIf="visibility"
-                        type="button"
-                        (click)="onGo()"
-                        [id]="goButtonId"
-                        class="btn btn-primary btn-block btn-sm me-2"
-                    >
-                        Go
-                    </button>
+                    @if (visibility) {
+                        <button
+                            type="button"
+                            (click)="onGo()"
+                            [id]="goButtonId"
+                            class="btn btn-primary btn-block btn-sm me-2"
+                        >
+                            Go
+                        </button>
+                    }
                     <!-- Clear Button: Resets all filters -->
-                    <button
-                        *ngIf="visibility"
-                        type="button"
-                        (click)="onClear()"
-                        class="btn btn-outline-secondary btn-block btn-sm me-2"
-                    >
-                        Clear
-                    </button>
+                    @if (visibility) {
+                        <button
+                            type="button"
+                            (click)="onClear()"
+                            class="btn btn-outline-secondary btn-block btn-sm me-2"
+                        >
+                            Clear
+                        </button>
+                    }
                     <!-- Visibility Toggle Button -->
                     <button
                         type="button"
                         (click)="toggleVisibility()"
                         class="btn btn-sm px-3"
-                        [attr.aria-label]="
-                            (visibility ? 'Hide Filters' : 'Show Filters') + activeCountLabel
-                        "
-                        title="{{
-                            visibility ? 'Hide Filters' : 'Show Filters'
-                        }}"
+                                        [attr.aria-label]="
+                                                (visibility ? 'Hide Filters' : 'Show Filters') + activeCountLabel
+                                        "
+                                        title="{{
+                                                visibility ? 'Hide Filters' : 'Show Filters'
+                                        }}"
                     >
                         <i
-                            class=" fa {{
-                                visibility ? 'fa-eye-slash' : 'fa-filter'
-                            }}"
+                                                class=" fa {{
+                                                        visibility ? 'fa-eye-slash' : 'fa-filter'
+                                                }}"
                         ></i>
                         <span class="d-md-none ms-2">{{ visibility ? 'Hide' : 'Filters' }}{{ activeCountLabel }}</span>
                     </button>
@@ -149,6 +158,8 @@ export class FilterBarColumnComponent implements OnInit {
             }
         `,
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class FilterBarComponent implements OnInit {
     // Make Operators enum available in the template if needed by FilterFieldComponent implicitly

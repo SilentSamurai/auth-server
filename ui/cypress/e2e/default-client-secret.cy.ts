@@ -37,8 +37,8 @@ describe('Secret of the default client', () => {
     it('is not rotated, and the page says why', () => {
         rotateSecretOfDefaultClient().its('response.statusCode').should('equal', 400);
 
-        cy.contains('.p-toast-message-error', 'Failed to rotate client secret').should('be.visible')
-            .find('.p-toast-detail').invoke('text').should('match', /default client/i);
+        cy.contains('.app-toast-error', 'Failed to rotate client secret').should('be.visible')
+            .find('.app-toast-detail').invoke('text').should('match', /default client/i);
         // No "Client Secret" dialog
         cy.get('ngb-modal-window').should('not.exist');
         cy.contains('.badge', 'Public').should('be.visible');

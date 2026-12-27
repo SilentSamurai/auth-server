@@ -1,9 +1,9 @@
 import {RestApiModel} from './RestApiModel';
-import {HttpClientTestingModule, HttpTestingController,} from '@angular/common/http/testing';
+import {HttpTestingController, provideHttpClientTesting} from '@angular/common/http/testing';
 import {TestBed} from '@angular/core/testing';
 import {Filter} from './Filters';
 import {Operators} from './Operator';
-import {HttpClient} from '@angular/common/http';
+import {HttpClient, provideHttpClient, withInterceptorsFromDi, withXhr} from '@angular/common/http';
 import {Query, SortConfig} from "./Query";
 
 describe('RestApiModel', () => {
@@ -14,7 +14,7 @@ describe('RestApiModel', () => {
 
     beforeEach(() => {
         TestBed.configureTestingModule({
-            imports: [HttpClientTestingModule],
+            providers: [provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()],
         });
 
         httpMock = TestBed.inject(HttpTestingController);

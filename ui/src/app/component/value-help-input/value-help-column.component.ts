@@ -1,4 +1,4 @@
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 
 function parseBoolean(value: string): boolean {
     const lowerCaseStr = value.toLowerCase();
@@ -9,6 +9,8 @@ function parseBoolean(value: string): boolean {
     selector: 'app-vh-col',
     template: '',
     styles: [],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class ValueHelpColumnComponent implements OnInit {
     @Input() label: string = '';

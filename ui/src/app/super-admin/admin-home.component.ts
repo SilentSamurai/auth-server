@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {makeLaunchPad} from '../component/tile/models';
 import {Actions, PermissionService, Subjects} from '../_services/permission.service';
 import {AuthDefaultService} from '../_services/auth.default.service';
@@ -8,6 +8,8 @@ import {AuthDefaultService} from '../_services/auth.default.service';
     template: `
         <app-launchpad [groups]="groups"></app-launchpad>
     `,
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class AdminHomeComponent implements OnInit {
     groups: any = [

@@ -1,5 +1,5 @@
-import {Component, ContentChild, ContentChildren, Input, QueryList,} from '@angular/core';
-import {MessageService} from 'primeng/api';
+import {Component, ContentChild, ContentChildren, Input, QueryList, ChangeDetectionStrategy} from '@angular/core';
+import {MessageService} from '../toast/message.service';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {DialogActionsComponent} from './dialog-actions.component';
 import {DialogTabComponent} from './dialog-tab.component';
@@ -21,15 +21,16 @@ import {DialogFooterComponent} from './dialog-footer.component';
                             >
                                 {{ title }}
                             </div>
-                            <div class="p-disabled" style="font-size:small">
+                            <div class="label-muted" style="font-size:small">
                                 {{ subtitle }}
                             </div>
                         </div>
                         <div>
-                            <ng-container
-                                *ngIf="actions"
-                                [ngTemplateOutlet]="actions.template"
-                            ></ng-container>
+                            @if (actions) {
+                                <ng-container
+                                    [ngTemplateOutlet]="actions.template"
+                                ></ng-container>
+                            }
                             <button
                                 (click)="activeModal.close('Cross click')"
                                 aria-label="Close"
@@ -43,48 +44,53 @@ import {DialogFooterComponent} from './dialog-footer.component';
                         </div>
                     </div>
                 </div>
-                <div class="row" *ngIf="tabs.length > 1">
-                    <ul class="nav nav-tabs" role="tablist">
-                        <li
-                            class="nav-item"
-                            role="presentation"
-                            *ngFor="let tab of tabs"
-                        >
-                            <button
-                                class="nav-link {{
-                                    isTabVisible(tab) ? 'tab-bottom-color' : ''
-                                }}
-                            text-capitalize dialog-tab
-                             bg-primary-subtle py-0 fw-semibold"
-                                id="{{ tab.name }}_DIALOG_TAB_NAV"
-                                (click)="onNavLink(tab)"
-                            >
-                                {{ tab.name }}
-                            </button>
-                        </li>
-                    </ul>
-                </div>
+                @if (tabs.length > 1) {
+                    <div class="row">
+                        <ul class="nav nav-tabs" role="tablist">
+                            @for (tab of tabs; track tab) {
+                                <li
+                                    class="nav-item"
+                                    role="presentation"
+                                >
+                                    <button
+                                                        class="nav-link {{
+                                                                isTabVisible(tab) ? 'tab-bottom-color' : ''
+                                                        }}
+                                                text-capitalize dialog-tab
+                                                  bg-primary-subtle py-0 fw-semibold"
+                                        id="{{ tab.name }}_DIALOG_TAB_NAV"
+                                        (click)="onNavLink(tab)"
+                                    >
+                                        {{ tab.name }}
+                                    </button>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                }
             </div>
         </div>
         <div class="modal-body tab-content">
-            <ng-container *ngFor="let tab of tabs">
-                <div
-                    *ngIf="isTabVisible(tab)"
-                    class="tab-pane fade show {{
-                        isTabVisible(tab) ? 'active' : ''
-                    }}"
-                >
-                    <ng-container
-                        [ngTemplateOutlet]="tab.template"
-                    ></ng-container>
-                </div>
-            </ng-container>
+            @for (tab of tabs; track tab) {
+                @if (isTabVisible(tab)) {
+                    <div
+                                class="tab-pane fade show {{
+                                        isTabVisible(tab) ? 'active' : ''
+                                }}"
+                    >
+                        <ng-container
+                            [ngTemplateOutlet]="tab.template"
+                        ></ng-container>
+                    </div>
+                }
+            }
         </div>
         <div class="modal-footer py-2">
-            <ng-container
-                *ngIf="footer"
-                [ngTemplateOutlet]="footer.template"
-            ></ng-container>
+            @if (footer) {
+                <ng-container
+                    [ngTemplateOutlet]="footer.template"
+                ></ng-container>
+            }
         </div>
     `,
     styles: [
@@ -131,6 +137,8 @@ import {DialogFooterComponent} from './dialog-footer.component';
             }
         `,
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class StandardDialogComponent {
     @Input() title: string = '';

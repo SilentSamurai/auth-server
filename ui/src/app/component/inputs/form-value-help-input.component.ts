@@ -1,14 +1,15 @@
 import {
-    booleanAttribute,
-    Component,
-    ContentChild,
-    ContentChildren,
-    Inject,
-    Injector,
-    Input,
-    OnInit,
-    QueryList,
-    TemplateRef,
+  booleanAttribute,
+  Component,
+  ContentChild,
+  ContentChildren,
+  Inject,
+  Injector,
+  Input,
+  OnInit,
+  QueryList,
+  TemplateRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {
     ControlValueAccessor,
@@ -34,54 +35,61 @@ import {randomId} from "../util/utils";
     template: `
         <div class="form-group row mb-2">
             <label
-                class="col-12 col-md-4 col-form-label form-label fw-semibold text-md-end  {{
-                    disabled ? 'p-disabled' : ''
-                }}"
+                        class="col-12 col-md-4 col-form-label form-label fw-semibold text-md-end  {{
+                                disabled ? 'label-muted' : ''
+                        }}"
                 for="{{ test_id }}_{{ formControlName }}_INPUT"
             >
-                {{ label }}:<span *ngIf="required" class="text-danger">*</span>
-            </label>
-            <div class="col-12 col-md-8">
-                <div class="input-group ">
-                    <input
-                        [disabled]="disabled"
-                        [value]="displayValue"
-                        (blur)="onTouched()"
-                        class="form-control text-truncate ng-invalid ng-dirty"
-                        readonly
-                        id="{{ test_id }}_{{ formControlName }}_INPUT"
-                        name="{{ formControlName }}"
-                        type="text"
-                    />
+                {{ label }}:@if (required) {
+                <span class="text-danger">*</span>
+            }
+        </label>
+        <div class="col-12 col-md-8">
+            <div class="input-group ">
+                <input
+                    [disabled]="disabled"
+                    [value]="displayValue"
+                    (blur)="onTouched()"
+                    class="form-control text-truncate ng-invalid ng-dirty"
+                    readonly
+                    id="{{ test_id }}_{{ formControlName }}_INPUT"
+                    name="{{ formControlName }}"
+                    type="text"
+                />
 
-                    <button
-                        [disabled]="disabled"
-                        (click)="openValueHelp()"
-                        class="input-group-text btn btn-outline-secondary"
-                        id="{{ test_id }}_{{ formControlName }}-input-vh-btn"
-                        type="button"
-                        [attr.aria-label]="'Choose ' + label"
-                    >
-                        <i class="fa fa-clone"></i>
-                    </button>
-                </div>
+                <button
+                    [disabled]="disabled"
+                    (click)="openValueHelp()"
+                    class="input-group-text btn btn-outline-secondary"
+                    id="{{ test_id }}_{{ formControlName }}-input-vh-btn"
+                    type="button"
+                    [attr.aria-label]="'Choose ' + label"
+                >
+                    <i class="fa fa-clone"></i>
+                </button>
             </div>
+        </div>
+        @if (control.invalid && (control.dirty || control.touched)) {
             <div
-                *ngIf="control.invalid && (control.dirty || control.touched)"
                 class="text-danger text-end"
                 role="alert"
             >
-                <div *ngIf="control.hasError('required')">
-                    {{ label }} is required.
-                </div>
-                <ng-container *ngFor="let eh of inputErrors">
-                    <div *ngIf="control.hasError(eh.field)">
-                        <ng-container
-                            [ngTemplateOutlet]="eh.template"
-                        ></ng-container>
+                @if (control.hasError('required')) {
+                    <div>
+                        {{ label }} is required.
                     </div>
-                </ng-container>
+                }
+                @for (eh of inputErrors; track eh) {
+                    @if (control.hasError(eh.field)) {
+                        <div>
+                            <ng-container
+                                [ngTemplateOutlet]="eh.template"
+                            ></ng-container>
+                        </div>
+                    }
+                }
             </div>
+        }
         </div>
     `,
     styles: [],
@@ -92,6 +100,8 @@ import {randomId} from "../util/utils";
             multi: true,
         },
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class FormValueHelpInputComponent
     implements OnInit, ControlValueAccessor {

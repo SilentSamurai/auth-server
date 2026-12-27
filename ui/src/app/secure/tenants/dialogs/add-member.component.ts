@@ -1,6 +1,6 @@
-import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
+import {Component, EventEmitter, Input, OnInit, Output, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
-import {MessageService} from 'primeng/api';
+import {MessageService} from '../../../component/toast/message.service';
 import {TenantService} from '../../../_services/tenant.service';
 import {serverMessage} from '../../server-message';
 
@@ -9,7 +9,9 @@ import {serverMessage} from '../../server-message';
     template: `
         <app-standard-dialog title="Add Member">
             <app-dialog-tab>
-                <div *ngIf="errorMessage" class="alert alert-danger" role="alert">{{ errorMessage }}</div>
+                @if (errorMessage) {
+                    <div class="alert alert-danger" role="alert">{{ errorMessage }}</div>
+                }
                 <form
                     #addMemberForm="ngForm"
                     (ngSubmit)="addMemberForm.form.valid && onSubmit()"
@@ -18,60 +20,67 @@ import {serverMessage} from '../../server-message';
                 >
                     <div class="mb-3 form-group">
                         <label class="form-label" for="add.member.name"
-                        >Email</label
+                            >Email</label
                         >
-                        <input
-                            #email="ngModel"
-                            [(ngModel)]="form.email"
-                            class="form-control"
-                            id="add.member.name"
-                            name="email"
-                            required
-                            type="email"
-                        />
-                        <div
-                            *ngIf="email.errors && addMemberForm.submitted"
-                            class="alert alert-danger"
-                            role="alert"
-                        >
-                            Email is required!
+                            <input
+                                #email="ngModel"
+                                [(ngModel)]="form.email"
+                                class="form-control"
+                                id="add.member.name"
+                                name="email"
+                                required
+                                type="email"
+                            />
+                            @if (email.errors && addMemberForm.submitted) {
+                                <div
+                                    class="alert alert-danger"
+                                    role="alert"
+                                >
+                                    Email is required!
+                                </div>
+                            }
                         </div>
-                    </div>
-                    <fieldset class="mb-3" *ngIf="roles.length">
-                        <legend class="form-label fs-6">Roles</legend>
-                        <div class="roles">
-                            <div class="form-check" *ngFor="let role of roles; let i = index">
-                                <input
-                                    [(ngModel)]="role.chosen"
-                                    [id]="'add.member.role.' + i"
-                                    [name]="'role' + i"
-                                    class="form-check-input"
-                                    type="checkbox"
-                                />
-                                <label class="form-check-label" [for]="'add.member.role.' + i">
-                                    {{ role.name }}
-                                    <small *ngIf="role.description" class="d-block text-body-secondary">
-                                        {{ role.description }}
-                                    </small>
-                                </label>
-                            </div>
-                        </div>
-                    </fieldset>
-                    <p class="form-text mb-0">They get an email that tells them how to get in.</p>
-                </form>
-            </app-dialog-tab>
-            <app-dialog-footer>
-                <button
-                    class="btn btn-primary"
-                    type="submit"
-                    id="ADD_TENANT_MEMBER_BTN"
-                    (click)="addMemberForm.onSubmit($event)"
-                    [disabled]="saving"
-                >
-                    Add Member
-                </button>
-            </app-dialog-footer>
-        </app-standard-dialog>
+                        @if (roles.length) {
+                            <fieldset class="mb-3">
+                                <legend class="form-label fs-6">Roles</legend>
+                                <div class="roles">
+                                    @for (role of roles; track role; let i = $index) {
+                                        <div class="form-check">
+                                            <input
+                                                [(ngModel)]="role.chosen"
+                                                [id]="'add.member.role.' + i"
+                                                [name]="'role' + i"
+                                                class="form-check-input"
+                                                type="checkbox"
+                                            />
+                                            <label class="form-check-label" [for]="'add.member.role.' + i">
+                                                {{ role.name }}
+                                                @if (role.description) {
+                                                    <small class="d-block text-body-secondary">
+                                                        {{ role.description }}
+                                                    </small>
+                                                }
+                                            </label>
+                                        </div>
+                                    }
+                                </div>
+                            </fieldset>
+                        }
+                        <p class="form-text mb-0">They get an email that tells them how to get in.</p>
+                    </form>
+                </app-dialog-tab>
+                <app-dialog-footer>
+                    <button
+                        class="btn btn-primary"
+                        type="submit"
+                        id="ADD_TENANT_MEMBER_BTN"
+                        (click)="addMemberForm.onSubmit($event)"
+                        [disabled]="saving"
+                    >
+                        Add Member
+                    </button>
+                </app-dialog-footer>
+            </app-standard-dialog>
     `,
     styles: [`
         .roles {
@@ -79,6 +88,8 @@ import {serverMessage} from '../../server-message';
             overflow-y: auto;
         }
     `],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class AddMemberComponent implements OnInit {
     @Input() readonly tenant: any;

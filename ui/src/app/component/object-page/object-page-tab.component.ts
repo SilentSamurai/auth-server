@@ -1,4 +1,4 @@
-import {Component, Input, OnInit, TemplateRef, ViewChild,} from '@angular/core';
+import {Component, Input, OnInit, TemplateRef, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 
 @Component({
     selector: 'app-op-tab',
@@ -9,6 +9,8 @@ import {Component, Input, OnInit, TemplateRef, ViewChild,} from '@angular/core';
     `,
     styles: [''],
     providers: [],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class ObjectPageTabComponent implements OnInit {
     @Input() name: string = '';

@@ -1,4 +1,4 @@
-import {Component, OnInit, ViewChild} from '@angular/core';
+import {Component, OnInit, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {UserService} from '../../_services/user.service';
 import {AppTableComponent,} from '../../component/table/app-table.component';
 
@@ -7,7 +7,7 @@ import {ActivatedRoute, Router} from '@angular/router';
 import {GroupService} from '../../_services/group.service';
 import {CreateGroupComponent} from './dialogs/create-group.component';
 import {ConfirmationService} from '../../component/dialogs/confirmation.service';
-import {MessageService} from 'primeng/api';
+import {MessageService} from '../../component/toast/message.service';
 import {UpdateGroupComponent} from './dialogs/update-group.component';
 import {DataSource} from '../../component/model/DataSource';
 import {Filter} from '../../component/model/Filters';
@@ -92,6 +92,8 @@ import {errorMessage} from '../error-message';
         </app-page-view>
     `,
     styles: [''],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class GP01AComponent implements OnInit {
     @ViewChild(AppTableComponent)

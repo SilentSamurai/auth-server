@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {AppService} from '../../../_services/app.service';
 import {errorMessage} from '../../error-message';
@@ -16,51 +16,57 @@ import {errorMessage} from '../../error-message';
                     <div class="mb-3">
                         <label for="alias" class="form-label">Alias</label>
                         <input type="text" class="form-control" id="alias" [(ngModel)]="app.alias" name="alias" required
-                               placeholder="e.g. my-app">
+                            placeholder="e.g. my-app">
                         <small class="form-text text-muted">Lowercase alphanumeric with hyphens. Combined with tenant domain
-                            as the full alias.</small>
+                        as the full alias.</small>
                     </div>
                     <div class="mb-3">
                         <label for="appUrl" class="form-label">App URL</label>
                         <input type="text" class="form-control" id="appUrl" [(ngModel)]="app.appUrl" name="appUrl"
-                               required>
+                            required>
                     </div>
                     <div class="mb-3">
                         <label for="description" class="form-label">Description</label>
                         <textarea class="form-control" id="description" [(ngModel)]="app.description" name="description"
-                                  rows="3"></textarea>
+                        rows="3"></textarea>
                     </div>
                     <hr>
-                    <h6>Onboarding Settings</h6>
-                    <div class="mb-3 form-check">
-                        <input type="checkbox" class="form-check-input" id="onboardingEnabled"
-                               [(ngModel)]="app.onboardingEnabled" name="onboardingEnabled">
-                        <label class="form-check-label" for="onboardingEnabled">Enable tenant onboarding
+                        <h6>Onboarding Settings</h6>
+                        <div class="mb-3 form-check">
+                            <input type="checkbox" class="form-check-input" id="onboardingEnabled"
+                                [(ngModel)]="app.onboardingEnabled" name="onboardingEnabled">
+                            <label class="form-check-label" for="onboardingEnabled">Enable tenant onboarding
                             callbacks</label>
-                        <small class="form-text text-muted d-block">When enabled, the auth server will call your app's
+                            <small class="form-text text-muted d-block">When enabled, the auth server will call your app's
                             onboard/offboard endpoints when tenants subscribe or unsubscribe.</small>
-                    </div>
-                    <div class="mb-3" *ngIf="app.onboardingEnabled">
-                        <label for="onboardingCallbackUrl" class="form-label">Onboarding Callback URL (optional)</label>
-                        <input type="text" class="form-control" id="onboardingCallbackUrl"
-                               [(ngModel)]="app.onboardingCallbackUrl" name="onboardingCallbackUrl"
-                               placeholder="Leave empty to use App URL">
-                        <small class="form-text text-muted">Base URL for onboarding callbacks. If empty, App URL will be
-                            used.</small>
-                    </div>
-                </form>
-            </app-dialog-tab>
+                        </div>
+                        @if (app.onboardingEnabled) {
+                            <div class="mb-3">
+                                <label for="onboardingCallbackUrl" class="form-label">Onboarding Callback URL (optional)</label>
+                                <input type="text" class="form-control" id="onboardingCallbackUrl"
+                                    [(ngModel)]="app.onboardingCallbackUrl" name="onboardingCallbackUrl"
+                                    placeholder="Leave empty to use App URL">
+                                <small class="form-text text-muted">Base URL for onboarding callbacks. If empty, App URL will be
+                                used.</small>
+                            </div>
+                        }
+                    </form>
+                </app-dialog-tab>
 
-            <app-dialog-footer>
-                <div *ngIf="errorMessage" class="alert alert-danger w-100 mb-0" role="alert">
-                    {{ errorMessage }}
-                </div>
-                <button type="button" class="btn btn-primary" (click)="onSubmit()" [disabled]="submitting">Create
-                </button>
-                <button type="button" class="btn btn-secondary" (click)="activeModal.dismiss()">Cancel</button>
-            </app-dialog-footer>
-        </app-standard-dialog>
-    `
+                <app-dialog-footer>
+                    @if (errorMessage) {
+                        <div class="alert alert-danger w-100 mb-0" role="alert">
+                            {{ errorMessage }}
+                        </div>
+                    }
+                    <button type="button" class="btn btn-primary" (click)="onSubmit()" [disabled]="submitting">Create
+                    </button>
+                    <button type="button" class="btn btn-secondary" (click)="activeModal.dismiss()">Cancel</button>
+                </app-dialog-footer>
+            </app-standard-dialog>
+    `,
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class CreateAppComponent implements OnInit {
     app: any = {

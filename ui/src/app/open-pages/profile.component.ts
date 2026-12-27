@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {SessionService} from '../_services/session.service';
 
@@ -7,43 +7,46 @@ import {SessionService} from '../_services/session.service';
     template: `
         <app-standard-dialog title="Profile" subtitle="{{ currentUser?.name }}">
             <app-dialog-tab>
-                <div *ngIf="currentUser; else loggedOut">
-                    <ul class="list-group">
-                        <li class="list-group-item">
-                            Email
-                            <div><strong>{{ currentUser.email }}</strong></div>
-                        </li>
-                        <li class="list-group-item">
-                            Name
-                            <div><strong>{{ currentUser.name }}</strong></div>
-                        </li>
-                        <li class="list-group-item">
-                            Tenant Id
-                            <div><strong>{{ currentUser.tenant.id }}</strong></div>
-                        </li>
-                        <li class="list-group-item">
-                            Tenant Name
-                            <div><strong>{{ currentUser.tenant.name }}</strong></div>
-                        </li>
-                        <li class="list-group-item">
-                            Tenant Domain
-                            <div><strong>{{ currentUser.tenant.domain }}</strong></div>
-                        </li>
-                        <li class="list-group-item">
-                            Roles
-                            <div>
-                                <ul>
-                                    <li *ngFor="let role of currentUser.roles">
-                                        <strong><code>{{ currentUser.tenant.name }}::{{ role }}</code></strong>
-                                    </li>
-                                </ul>
-                            </div>
-                        </li>
-                    </ul>
-                </div>
-                <ng-template #loggedOut>
+                @if (currentUser) {
+                    <div>
+                        <ul class="list-group">
+                            <li class="list-group-item">
+                                Email
+                                <div><strong>{{ currentUser.email }}</strong></div>
+                            </li>
+                            <li class="list-group-item">
+                                Name
+                                <div><strong>{{ currentUser.name }}</strong></div>
+                            </li>
+                            <li class="list-group-item">
+                                Tenant Id
+                                <div><strong>{{ currentUser.tenant.id }}</strong></div>
+                            </li>
+                            <li class="list-group-item">
+                                Tenant Name
+                                <div><strong>{{ currentUser.tenant.name }}</strong></div>
+                            </li>
+                            <li class="list-group-item">
+                                Tenant Domain
+                                <div><strong>{{ currentUser.tenant.domain }}</strong></div>
+                            </li>
+                            <li class="list-group-item">
+                                Roles
+                                <div>
+                                    <ul>
+                                        @for (role of currentUser.roles; track role) {
+                                            <li>
+                                                <strong><code>{{ currentUser.tenant.name }}::{{ role }}</code></strong>
+                                            </li>
+                                        }
+                                    </ul>
+                                </div>
+                            </li>
+                        </ul>
+                    </div>
+                } @else {
                     Please login.
-                </ng-template>
+                }
             </app-dialog-tab>
 
             <app-dialog-footer>
@@ -52,6 +55,8 @@ import {SessionService} from '../_services/session.service';
         </app-standard-dialog>
     `,
     styles: [``],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class ProfileComponent implements OnInit {
     currentUser: any;

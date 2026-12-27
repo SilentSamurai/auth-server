@@ -1,6 +1,6 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {FormBuilder, FormGroup, Validators} from '@angular/forms';
-import {MessageService} from 'primeng/api';
+import {MessageService} from '../component/toast/message.service';
 import {HttpClient} from '@angular/common/http';
 import {ActivatedRoute} from '@angular/router';
 import {firstValueFrom} from 'rxjs';
@@ -16,71 +16,81 @@ const API_URL = '/api/oauth';
         <app-centered-card
             imageUrl="/assets/logo.svg"
         >
-            <div *ngIf="loading" class="align-middle text-center" style="padding-top:25%">
-                <div class="spinner-border m-5" role="status">
-                    <span class="visually-hidden">Loading...</span>
+            @if (loading) {
+                <div class="align-middle text-center" style="padding-top:25%">
+                    <div class="spinner-border m-5" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
                 </div>
-            </div>
+            }
 
-            <div *ngIf="!isEmailSent">
-                <h1 class="h2 text-center mb-4">Forgot Password</h1>
-                <p class="text-center mb-4">Enter your email address and we'll send you instructions to reset your
+            @if (!isEmailSent) {
+                <div>
+                    <h1 class="h2 text-center mb-4">Forgot Password</h1>
+                    <p class="text-center mb-4">Enter your email address and we'll send you instructions to reset your
                     password.</p>
-
-                <form
-                    (ngSubmit)="forgotPasswordForm.valid && onSubmit()"
-                    [formGroup]="forgotPasswordForm"
-                    class="mt-3"
-                    novalidate
-                >
-                    <div class="form-group">
-                        <label for="email">Email</label>
-                        <div class="input-group">
-                            <span class="input-group-text">&#64;</span>
-                            <input
-                                class="form-control"
-                                formControlName="email"
-                                id="email"
-                                placeholder="Enter your email"
-                                type="email"
-                                autocomplete="username"
-                                aria-describedby="email-error"
-                            />
-                        </div>
-                        <div
-                            *ngIf="forgotPasswordForm.get('email')?.errors && forgotPasswordForm.get('email')?.touched && forgotPasswordForm.get('email')?.dirty"
-                            class="alert alert-danger mt-2"
-                            role="alert"
-                            id="email-error">
-                            <div *ngIf="forgotPasswordForm.get('email')?.errors?.['required']">
-                                Email is required
+                    <form
+                        (ngSubmit)="forgotPasswordForm.valid && onSubmit()"
+                        [formGroup]="forgotPasswordForm"
+                        class="mt-3"
+                        novalidate
+                    >
+                        <div class="form-group">
+                            <label for="email">Email</label>
+                            <div class="input-group">
+                                <span class="input-group-text">&#64;</span>
+                                <input
+                                    class="form-control"
+                                    formControlName="email"
+                                    id="email"
+                                    placeholder="Enter your email"
+                                    type="email"
+                                    autocomplete="username"
+                                    aria-describedby="email-error"
+                                />
                             </div>
-                            <div *ngIf="forgotPasswordForm.get('email')?.errors?.['email']">
-                                Please enter a valid email address
-                            </div>
+                            @if (forgotPasswordForm.get('email')?.errors && forgotPasswordForm.get('email')?.touched && forgotPasswordForm.get('email')?.dirty) {
+                                <div
+                                    class="alert alert-danger mt-2"
+                                    role="alert"
+                                    id="email-error">
+                                    @if (forgotPasswordForm.get('email')?.errors?.['required']) {
+                                        <div>
+                                            Email is required
+                                        </div>
+                                    }
+                                    @if (forgotPasswordForm.get('email')?.errors?.['email']) {
+                                        <div>
+                                            Please enter a valid email address
+                                        </div>
+                                    }
+                                </div>
+                            }
                         </div>
-                    </div>
-
-                    <div class="form-group d-grid gap-2 py-3">
-                        <button [disabled]="forgotPasswordForm.invalid || loading"
+                        <div class="form-group d-grid gap-2 py-3">
+                            <button [disabled]="forgotPasswordForm.invalid || loading"
                                 class="btn btn-primary btn-block btn-lg">
-                            Send Reset Instructions
-                        </button>
-                    </div>
+                                Send Reset Instructions
+                            </button>
+                        </div>
+                        @if (errorMessage) {
+                            <div class="alert alert-danger" role="alert">
+                                {{ errorMessage }}
+                            </div>
+                        }
+                    </form>
+                </div>
+            }
 
-                    <div *ngIf="errorMessage" class="alert alert-danger" role="alert">
-                        {{ errorMessage }}
-                    </div>
-                </form>
-            </div>
-
-            <div *ngIf="isEmailSent" class="alert alert-success" role="status">
-                <h1 class="h4 alert-heading">Check Your Email</h1>
-                <p>If there is an account for {{ forgotPasswordForm.value.email }}, we have sent password reset
+            @if (isEmailSent) {
+                <div class="alert alert-success" role="status">
+                    <h1 class="h4 alert-heading">Check Your Email</h1>
+                    <p>If there is an account for {{ forgotPasswordForm.value.email }}, we have sent password reset
                     instructions to it.</p>
-                <p class="mb-0">Open the link in the email to set a new password. No email? Check the address and your
+                    <p class="mb-0">Open the link in the email to set a new password. No email? Check the address and your
                     spam folder.</p>
-            </div>
+                </div>
+            }
 
             <div class="d-flex justify-content-center mt-3">
                 <a class="mt-1" [href]="loginUrl">
@@ -181,6 +191,8 @@ const API_URL = '/api/oauth';
             box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
         }
     `],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class ForgotPasswordComponent implements OnInit {
     forgotPasswordForm: FormGroup;
