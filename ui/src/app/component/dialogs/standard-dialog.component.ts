@@ -21,7 +21,7 @@ import {DialogFooterComponent} from './dialog-footer.component';
                             >
                                 {{ title }}
                             </div>
-                            <div class="p-disabled" style="font-size:small">
+                            <div class="label-muted" style="font-size:small">
                                 {{ subtitle }}
                             </div>
                         </div>

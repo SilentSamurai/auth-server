@@ -19,7 +19,7 @@ import {randomId} from '../util/utils';
         <div class="form-group row mb-2">
             @if (showLabel) {
                 <label
-                    class="col-12 col-md-4 col-form-label form-label fw-semibold text-md-end  {{ disabled ? 'p-disabled' : '' }}"
+                    class="col-12 col-md-4 col-form-label form-label fw-semibold text-md-end  {{ disabled ? 'label-muted' : '' }}"
                     [for]="test_id + '_' + formControlName + '_INPUT'"
                 >
                     {{ label }}:@if (required) {

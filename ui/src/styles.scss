@@ -89,6 +89,11 @@
     color: red;
 }
 
+// Beside a value, or of a field that can't be changed
+.label-muted {
+    opacity: 0.6;
+}
+
 .tab-bottom-color {
     border-bottom-color: steelblue !important;
     border-bottom-width: medium !important;

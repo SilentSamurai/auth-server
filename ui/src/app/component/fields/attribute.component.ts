@@ -4,7 +4,7 @@ import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
     selector: 'app-attribute',
     template: `
         <div class="row mb-2 py-md-1">
-            <span class="col-4 col-md-4 p-disabled fw-semibold text-md-end attribute-label"
+            <span class="col-4 col-md-4 label-muted fw-semibold text-md-end attribute-label"
             >{{ label }}:</span
             >
             <span class="col-8 col-md-8 fw-semibold text-break {{ valueClass }}">
