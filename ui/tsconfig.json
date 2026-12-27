@@ -3,6 +3,7 @@
     "compileOnSave": false,
     "compilerOptions": {
         "forceConsistentCasingInFileNames": true,
+        "esModuleInterop": true,
         "strict": true,
         "noImplicitOverride": true,
         "noPropertyAccessFromIndexSignature": true,
