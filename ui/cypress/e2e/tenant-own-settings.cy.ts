@@ -110,7 +110,7 @@ describe('Tenant admin: settings of the own tenant', () => {
         cy.contains('app-attribute', 'Allow Sign Up').should('contain.text', 'Yes');
 
         signUp();
-        cy.contains('Sign up successful!').should('be.visible');
+        cy.contains('.alert', 'Sign up successful!').should('be.visible');
         openTenantPage();
         cy.contains('td', PERSON).should('exist');
     });
