@@ -77,6 +77,7 @@ import {errorMessage} from '../../error-message';
         </app-standard-dialog>
     `,
     styles: [''],
+    standalone: false
 })
 export class UpdateTenantAdminComponent implements OnInit {
     @Input() tenant: any;

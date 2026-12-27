@@ -112,6 +112,7 @@ import {ProfileComponent} from '../open-pages/profile.component';
             }
         `,
     ],
+    standalone: false
 })
 export class SecureNavBarComponent implements OnInit {
     isLoggedIn = false;

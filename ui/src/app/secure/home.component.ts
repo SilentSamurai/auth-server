@@ -14,6 +14,7 @@ import {PermissionService} from '../_services/permission.service';
         <app-launchpad [groups]="groups"></app-launchpad>
     `,
     styles: [``],
+    standalone: false
 })
 export class HomeComponent implements OnInit {
     content?: string;

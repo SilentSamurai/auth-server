@@ -62,6 +62,7 @@ import {FilterSelectOption} from '../../component/filter-bar/filter-select-field
         </app-page-view>
     `,
     styles: [''],
+    standalone: false
 })
 export class KY01AComponent implements OnInit {
     dataSource: StaticSource<any>;

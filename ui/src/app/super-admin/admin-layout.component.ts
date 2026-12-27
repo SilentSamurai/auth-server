@@ -9,6 +9,7 @@ import {Component} from '@angular/core';
         <admin-nav-bar></admin-nav-bar>
         <router-outlet></router-outlet>
     `,
+    standalone: false
 })
 export class AdminLayoutComponent {
 }

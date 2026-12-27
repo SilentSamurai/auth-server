@@ -99,6 +99,7 @@ const REQUEST_PARAMS = ['id_token_hint', 'client_id', 'post_logout_redirect_uri'
             color: var(--bs-body-color, #f8f9fa);
         }
     `],
+    standalone: false
 })
 export class LogoutComponent implements OnInit {
     view: 'loading' | 'confirm' | 'done' | 'failed' | 'invalid' = 'loading';

@@ -63,6 +63,7 @@ import {DataSource} from "../../component/model/DataSource";
         </div>
     `,
     styles: [``],
+    standalone: false
 })
 export class TN02ASelectionComponent implements OnInit {
     tenants: [] = [];

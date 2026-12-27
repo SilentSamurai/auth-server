@@ -510,6 +510,7 @@ import {serverMessage} from '../server-message';
         </app-object-page>
     `,
     styles: [''],
+    standalone: false
 })
 export class TN02Component implements OnInit {
     loading: boolean = false;

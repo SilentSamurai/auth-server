@@ -39,6 +39,7 @@ interface Toast {
             </div>
         </div>
     `,
+    standalone: false
 })
 export class ToastComponent implements OnInit, OnDestroy {
     toasts: Toast[] = [];

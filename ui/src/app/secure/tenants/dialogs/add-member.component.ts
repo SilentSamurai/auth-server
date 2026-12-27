@@ -79,6 +79,7 @@ import {serverMessage} from '../../server-message';
             overflow-y: auto;
         }
     `],
+    standalone: false
 })
 export class AddMemberComponent implements OnInit {
     @Input() readonly tenant: any;

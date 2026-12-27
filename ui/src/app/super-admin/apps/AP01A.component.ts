@@ -82,7 +82,8 @@ import {deleteAppQuestion} from './delete-app-question';
             </app-page-view-body>
         </app-page-view>
     `,
-    styles: ['']
+    styles: [''],
+    standalone: false
 })
 export class AP01AComponent implements OnInit {
     @ViewChild(AppTableComponent)

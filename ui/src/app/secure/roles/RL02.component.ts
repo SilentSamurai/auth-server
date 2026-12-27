@@ -253,6 +253,7 @@ import {serverMessage} from '../server-message';
         </div>
     `,
     styles: [''],
+    standalone: false
 })
 export class RL02Component implements OnInit {
     loading = true;

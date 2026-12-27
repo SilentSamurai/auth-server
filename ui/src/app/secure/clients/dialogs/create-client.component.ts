@@ -85,7 +85,8 @@ import {serverMessage} from '../../server-message';
                 <button type="button" class="btn btn-secondary" (click)="activeModal.dismiss()">Cancel</button>
             </app-dialog-footer>
         </app-standard-dialog>
-    `
+    `,
+    standalone: false
 })
 export class CreateClientComponent implements OnInit {
     tenantId?: string = undefined;

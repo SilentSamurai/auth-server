@@ -19,6 +19,7 @@ import {Filter} from '../model/Filters';
     selector: 'app-fb-col',
     template: '', // No template needed, acts as a data provider
     styles: [],
+    standalone: false
 })
 export class FilterBarColumnComponent implements OnInit {
     @Input() label: string = '';
@@ -149,6 +150,7 @@ export class FilterBarColumnComponent implements OnInit {
             }
         `,
     ],
+    standalone: false
 })
 export class FilterBarComponent implements OnInit {
     // Make Operators enum available in the template if needed by FilterFieldComponent implicitly

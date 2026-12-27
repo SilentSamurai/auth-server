@@ -431,6 +431,7 @@ import {deleteAppQuestion} from '../apps/delete-app-question';
             }
         `,
     ],
+    standalone: false
 })
 export class TN02AComponent implements OnInit {
     loading = false;

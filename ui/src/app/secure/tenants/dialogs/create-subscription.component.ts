@@ -69,7 +69,8 @@ import {serverMessage} from '../../server-message';
             </app-dialog-footer>
         </app-standard-dialog>
     `,
-    styles: ['']
+    styles: [''],
+    standalone: false
 })
 export class CreateSubscriptionComponent implements AfterModalInit {
     tenant: any;

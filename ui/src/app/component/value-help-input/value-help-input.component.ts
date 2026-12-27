@@ -66,6 +66,7 @@ function parseBoolean(value: string): boolean {
             }
         `,
     ],
+    standalone: false
 })
 export class ValueHelpInputComponent implements OnInit {
     @Input({required: true}) dataSource!: DataSource<any>;

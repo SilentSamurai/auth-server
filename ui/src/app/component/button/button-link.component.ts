@@ -19,6 +19,7 @@ import {Component, EventEmitter, Input, Output} from '@angular/core';
         </ng-template>
     `,
     styles: ['.disabled { color: gray; }'],
+    standalone: false
 })
 export class ButtonLinkComponent {
     @Input() disabled: any = null;

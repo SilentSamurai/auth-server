@@ -123,6 +123,7 @@ import {PermissionService} from '../../_services/permission.service';
             }
         `,
     ],
+    standalone: false
 })
 export class TileComponent implements OnInit {
     @Input() tile!: Tile;

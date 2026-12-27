@@ -253,6 +253,7 @@ const EXPORT_PAGE_SIZE = 500;
             }
         `,
     ],
+    standalone: false
 })
 export class AppTableComponent implements OnInit, OnDestroy {
     @Input() title: string = '';

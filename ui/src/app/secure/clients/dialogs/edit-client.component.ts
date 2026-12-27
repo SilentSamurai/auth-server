@@ -64,7 +64,8 @@ import {serverMessage} from '../../server-message';
                 <button type="button" class="btn btn-secondary" (click)="activeModal.dismiss()">Cancel</button>
             </app-dialog-footer>
         </app-standard-dialog>
-    `
+    `,
+    standalone: false
 })
 export class EditClientComponent implements OnInit {
     @Input() client!: Client;

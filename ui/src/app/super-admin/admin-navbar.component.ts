@@ -133,6 +133,7 @@ import {ProfileComponent} from '../open-pages/profile.component';
             }
         `,
     ],
+    standalone: false
 })
 export class AdminNavBarComponent implements OnInit {
     isLoggedIn = false;

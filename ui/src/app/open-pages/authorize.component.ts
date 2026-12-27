@@ -165,6 +165,7 @@ const EMAIL_NOT_VERIFIED =
         // e.g. cy.get('app-authorize[data-view="login"]')
         '[attr.data-view]': 'viewKind',
     },
+    standalone: false
 })
 export class AuthorizeComponent implements OnInit, OnDestroy {
     // -----------------------------------------------------------------------

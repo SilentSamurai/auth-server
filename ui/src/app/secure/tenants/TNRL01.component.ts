@@ -124,6 +124,7 @@ import {serverMessage} from '../server-message';
         </app-object-page>
     `,
     styles: [''],
+    standalone: false
 })
 export class TNRL01Component implements AfterContentInit {
     tenantId: string = '';

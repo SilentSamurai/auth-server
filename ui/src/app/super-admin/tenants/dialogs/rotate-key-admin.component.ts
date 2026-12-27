@@ -78,6 +78,7 @@ export const DEPRECATED_EDDSA_OPTION = {value: 'EdDSA', label: 'EdDSA — old na
         </app-standard-dialog>
     `,
     styles: [''],
+    standalone: false
 })
 export class RotateKeyAdminComponent implements OnInit {
     // initData

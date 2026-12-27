@@ -95,6 +95,7 @@ import {TenantInfo} from '../authorize.types';
             color: var(--bs-secondary-text-emphasis, #adb5bd) !important;
         }
     `],
+    standalone: false
 })
 export class TenantSelectionViewComponent {
     /** Candidate tenants to pick from. */

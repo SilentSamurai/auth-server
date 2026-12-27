@@ -92,6 +92,7 @@ import {randomId} from "../util/utils";
             multi: true,
         },
     ],
+    standalone: false
 })
 export class FormValueHelpInputComponent
     implements OnInit, ControlValueAccessor {

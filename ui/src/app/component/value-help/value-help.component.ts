@@ -97,6 +97,7 @@ export class ValueHelpResult {
         </div>
     `,
     styles: [``],
+    standalone: false
 })
 export class ValueHelpComponent implements OnInit, AfterModalInit {
     name: string = '';

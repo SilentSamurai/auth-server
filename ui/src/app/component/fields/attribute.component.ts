@@ -24,6 +24,7 @@ import {Component, Input, OnInit} from '@angular/core';
             }
         `,
     ],
+    standalone: false
 })
 export class AttributeComponent implements OnInit {
     @Input() label: string = '';

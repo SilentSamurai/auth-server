@@ -75,6 +75,7 @@ import {errorMessage} from '../../error-message';
         </app-standard-dialog>
     `,
     styles: [''],
+    standalone: false
 })
 export class EditUserModalComponent implements OnInit {
     @Input() user: any;

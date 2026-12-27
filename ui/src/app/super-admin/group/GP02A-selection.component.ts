@@ -65,6 +65,7 @@ import {DataSource} from '../../component/model/DataSource';
         </div>
     `,
     styles: [``],
+    standalone: false
 })
 export class GP02ASelectionComponent implements OnInit {
     groups: any[] = [];

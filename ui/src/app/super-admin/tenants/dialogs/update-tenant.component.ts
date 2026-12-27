@@ -92,6 +92,7 @@ import {errorMessage} from '../../error-message';
         </app-standard-dialog>
     `,
     styles: [``],
+    standalone: false
 })
 export class UpdateTenantComponent implements OnInit {
     @Input() tenant: any;

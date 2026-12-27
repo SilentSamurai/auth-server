@@ -115,6 +115,7 @@ import {errorMessage, loadErrorMessage} from '../error-message';
         </app-object-page>
     `,
     styles: [''],
+    standalone: false
 })
 export class TNRL01AComponent implements OnInit {
     tenantId: string = '';

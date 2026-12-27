@@ -18,7 +18,6 @@ import {MessageService} from './component/toast/message.service';
 import {RouterModule} from '@angular/router';
 import {ComponentModule} from './component/component.module';
 import {HttpErrorComponent} from './error-pages/HttpError.component';
-import {AbilityModule} from '@casl/angular';
 import {Ability, createMongoAbility, PureAbility,} from '@casl/ability';
 import {OAuthCallbackComponent} from "./open-pages/oauth-callback.component";
 import {NgOptimizedImage} from "@angular/common";
@@ -66,7 +65,6 @@ import {ClientNameComponent} from './open-pages/client-name.component';
         FormsModule,
         ReactiveFormsModule,
         ComponentModule,
-        AbilityModule,
         NgOptimizedImage], providers: [
         authInterceptorProviders,
         httpErrorInterceptorProviders,

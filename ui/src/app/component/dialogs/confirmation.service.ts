@@ -83,6 +83,7 @@ export class ConfirmationService {
         </app-standard-dialog>
     `,
     styles: [],
+    standalone: false
 })
 export class ConfirmationDialogComponent implements OnInit {
     header: string = '';

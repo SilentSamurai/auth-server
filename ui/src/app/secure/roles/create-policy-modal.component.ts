@@ -128,6 +128,7 @@ import {serverMessage} from '../server-message';
             </app-dialog-footer>
         </app-standard-dialog>
     `,
+    standalone: false
 })
 export class CreatePolicyModalComponent implements OnInit {
     @Input() role_id: string = '';

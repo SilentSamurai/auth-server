@@ -79,7 +79,8 @@ import {serverMessage} from '../../server-message';
                 </button>
             </app-dialog-footer>
         </app-standard-dialog>
-    `
+    `,
+    standalone: false
 })
 export class CreateAppComponent implements OnInit {
     app: any = {

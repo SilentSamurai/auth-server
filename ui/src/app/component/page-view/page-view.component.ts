@@ -42,6 +42,7 @@ import {firstValueFrom} from 'rxjs';
         `,
     ],
     providers: [],
+    standalone: false
 })
 export class PageViewComponent implements OnInit, AfterViewInit {
     loading = true;

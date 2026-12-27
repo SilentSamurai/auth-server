@@ -50,6 +50,7 @@ import {serverMessage} from '../../server-message';
         </app-standard-dialog>
     `,
     styles: [''],
+    standalone: false
 })
 export class UpdateGroupComponent implements OnInit {
     groupId: string = '';

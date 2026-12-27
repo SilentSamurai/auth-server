@@ -9,6 +9,7 @@ import {Component, Input} from '@angular/core';
             <a [routerLink]="listLink">{{ listLabel }}</a>
         </div>
     `,
+    standalone: false
 })
 export class AdminLoadErrorComponent {
     @Input({required: true}) message: string = '';

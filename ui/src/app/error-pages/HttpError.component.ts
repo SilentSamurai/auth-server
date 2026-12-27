@@ -30,6 +30,7 @@ const ERRORS: Record<string, { title: string, text: string }> = {
         </main>
     `,
     styles: [''],
+    standalone: false
 })
 export class HttpErrorComponent implements OnInit {
     error = OTHER_ERROR;

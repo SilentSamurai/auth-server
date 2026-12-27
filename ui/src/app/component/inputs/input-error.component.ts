@@ -8,6 +8,7 @@ import {Component, Input, OnInit, TemplateRef, ViewChild} from '@angular/core';
         </ng-template>
     `,
     styles: [],
+    standalone: false
 })
 export class InputErrorComponent implements OnInit {
     @Input() field: string = '';

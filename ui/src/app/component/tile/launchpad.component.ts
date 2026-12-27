@@ -88,6 +88,7 @@ import {TileGroup} from './models';
             }
         `,
     ],
+    standalone: false
 })
 export class LaunchPadComponent implements OnInit {
     @Input()

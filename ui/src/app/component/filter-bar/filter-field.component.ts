@@ -156,6 +156,7 @@ export class InternalFilter {
             }
         `,
     ],
+    standalone: false
 })
 export class FilterFieldComponent implements OnInit {
     readonly Operators = Operators;

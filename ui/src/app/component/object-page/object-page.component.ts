@@ -181,6 +181,7 @@ import {ObjectPageTabComponent} from './object-page-tab.component';
         `,
     ],
     providers: [],
+    standalone: false
 })
 export class ObjectPageComponent implements OnInit, OnChanges, AfterViewInit, OnDestroy {
 

@@ -62,6 +62,7 @@ import {errorMessage} from '../error-message';
             </app-dialog-footer>
         </app-standard-dialog>
     `,
+    standalone: false
 })
 export class UpdateRoleModalComponent {
     @Input() role: any; // minimal shape: { id, name, description, tenantId }

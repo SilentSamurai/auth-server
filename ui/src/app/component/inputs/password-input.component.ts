@@ -73,6 +73,7 @@ import {randomId} from '../util/utils';
             multi: true,
         },
     ],
+    standalone: false
 })
 export class PasswordInputComponent implements ControlValueAccessor {
     @Input() test_id: string = randomId();

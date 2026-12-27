@@ -34,6 +34,7 @@ import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
         </app-standard-dialog>
     `,
     styles: [''],
+    standalone: false
 })
 export class SecretDisplayAdminComponent {
     @ViewChild('secret') secret!: ElementRef<HTMLElement>;

@@ -54,6 +54,7 @@ import {serverMessage} from '../../server-message';
         </app-standard-dialog>
     `,
     styles: [''],
+    standalone: false
 })
 export class AddRoleComponent implements OnInit {
     @Input() readonly tenant: any;

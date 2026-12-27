@@ -23,6 +23,7 @@ import {ClientInfo} from './client-info.service';
             overflow-wrap: anywhere;
         }
     `],
+    standalone: false
 })
 export class ClientNameComponent {
     @Input() client!: ClientInfo;

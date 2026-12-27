@@ -47,6 +47,7 @@ import {errorMessage} from '../../error-message';
         </app-standard-dialog>
     `,
     styles: [``],
+    standalone: false
 })
 export class ChangePasswordModalComponent implements OnInit {
     @Input() user: any;

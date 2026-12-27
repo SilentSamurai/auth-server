@@ -28,7 +28,7 @@ import {errorMessage} from '../error-message';
                         <div></div>
                         <button
                             (click)="openCreateModal()"
-                            [disabled]="!('create' | ablePure: 'Tenant')"
+                            [disabled]="!creationAllowed"
                             class="btn btn-outline-success btn-sm"
                             id="CREATE_TENANT_DIALOG_BTN"
                             type="button"
@@ -89,6 +89,7 @@ import {errorMessage} from '../error-message';
         </app-page-view>
     `,
     styles: [''],
+    standalone: false
 })
 export class TN01AComponent implements OnInit {
     @ViewChild(AppTableComponent)

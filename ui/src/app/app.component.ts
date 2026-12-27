@@ -5,6 +5,7 @@ import {ThemeService} from './component/theme/theme.service';
     selector: 'app-root',
     templateUrl: './app.component.html',
     styleUrls: ['./app.component.scss'],
+    standalone: false
 })
 export class AppComponent implements OnInit {
     constructor(private themeService: ThemeService) {

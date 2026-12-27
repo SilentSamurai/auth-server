@@ -202,6 +202,7 @@ import {ClientInfo} from '../../client-info.service';
             border-color: var(--bs-primary, #0d6efd);
         }
     `],
+    standalone: false
 })
 export class LoginViewComponent implements OnChanges {
     /**

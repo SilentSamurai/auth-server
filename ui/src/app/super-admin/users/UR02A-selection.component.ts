@@ -60,6 +60,7 @@ import {DataSource} from "../../component/model/DataSource";
         </div>
     `,
     styles: [``],
+    standalone: false
 })
 export class UR02ASelectionComponent implements OnInit {
     email: string | null = '';

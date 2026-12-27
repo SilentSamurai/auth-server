@@ -158,6 +158,7 @@ import {ClientInfo} from '../../client-info.service';
             color: var(--bs-body-color, #f8f9fa);
         }
     `],
+    standalone: false
 })
 export class ConsentViewComponent {
     /** The app the user is being asked to grant access to (Req 6.2). */

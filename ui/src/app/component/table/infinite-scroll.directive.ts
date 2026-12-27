@@ -12,6 +12,7 @@ const PAGE_THRESHOLD = 400;
  */
 @Directive({
     selector: '[appInfiniteScroll]',
+    standalone: false
 })
 export class InfiniteScrollDirective implements AfterViewInit, OnDestroy {
     @Output() reachedEnd = new EventEmitter<void>();

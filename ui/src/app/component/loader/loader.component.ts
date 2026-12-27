@@ -14,7 +14,8 @@ import {booleanAttribute, Component, Input} from '@angular/core';
     `,
     styles: [`
 
-    `]
+    `],
+    standalone: false
 })
 export class LoaderComponent {
     @Input({transform: booleanAttribute}) loading: boolean = false;

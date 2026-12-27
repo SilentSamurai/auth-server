@@ -60,7 +60,8 @@ import {errorMessage} from '../../error-message';
                 <button type="button" class="btn btn-secondary" (click)="activeModal.dismiss()">Cancel</button>
             </app-dialog-footer>
         </app-standard-dialog>
-    `
+    `,
+    standalone: false
 })
 export class CreateAppComponent implements OnInit {
     app: any = {

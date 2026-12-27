@@ -8,6 +8,7 @@ import {Component, Input, OnInit, TemplateRef, ViewChild} from '@angular/core';
         </ng-template>
     `,
     styles: [],
+    standalone: false
 })
 export class DialogTabComponent implements OnInit {
     @Input() name: string = '';

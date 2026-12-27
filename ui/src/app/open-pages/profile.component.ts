@@ -52,6 +52,7 @@ import {SessionService} from '../_services/session.service';
         </app-standard-dialog>
     `,
     styles: [``],
+    standalone: false
 })
 export class ProfileComponent implements OnInit {
     currentUser: any;

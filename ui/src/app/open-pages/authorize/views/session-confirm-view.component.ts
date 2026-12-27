@@ -103,6 +103,7 @@ import {Component, EventEmitter, Input, Output} from '@angular/core';
             min-width: 8rem;
         }
     `],
+    standalone: false
 })
 export class SessionConfirmViewComponent {
     /**

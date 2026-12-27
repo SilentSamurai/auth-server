@@ -88,6 +88,7 @@ import {errorMessage} from '../../error-message';
         </app-standard-dialog>
     `,
     styles: [''],
+    standalone: false
 })
 export class CreateGroupComponent implements OnInit {
     /** The tenant to create the group in, when the page knows it */

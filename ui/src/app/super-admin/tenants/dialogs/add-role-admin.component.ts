@@ -53,6 +53,7 @@ import {errorMessage} from '../../error-message';
         </app-standard-dialog>
     `,
     styles: [''],
+    standalone: false
 })
 export class AddRoleAdminComponent implements OnInit {
     @Input() readonly tenant: any;

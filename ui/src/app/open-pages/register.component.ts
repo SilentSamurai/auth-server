@@ -243,6 +243,7 @@ const DOMAIN_TAKEN = 'This domain is registered already. Choose another one, '
             box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
         }
     `],
+    standalone: false
 })
 export class RegisterComponent implements OnInit {
     // Reactive form

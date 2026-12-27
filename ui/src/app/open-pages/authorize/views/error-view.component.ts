@@ -73,6 +73,7 @@ import {Component, EventEmitter, HostBinding, Input, Output} from '@angular/core
             color: var(--bs-secondary-text-emphasis, #adb5bd);
         }
     `],
+    standalone: false
 })
 export class ErrorViewComponent {
     /**

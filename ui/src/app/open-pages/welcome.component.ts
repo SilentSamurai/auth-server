@@ -106,7 +106,8 @@ import {SessionService} from '../_services/session.service';
             border-color: var(--bs-primary, #0d6efd) !important;
             background-color: rgba(13, 110, 253, 0.15) !important;
         }
-    `]
+    `],
+    standalone: false
 })
 export class WelcomeComponent implements OnInit {
 

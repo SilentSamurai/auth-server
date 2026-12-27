@@ -8,6 +8,7 @@ import {Component, OnInit, TemplateRef, ViewChild} from '@angular/core';
         </ng-template>
     `,
     styles: [],
+    standalone: false
 })
 export class DialogActionsComponent implements OnInit {
     @ViewChild('SDA', {static: true}) template!: TemplateRef<any>;

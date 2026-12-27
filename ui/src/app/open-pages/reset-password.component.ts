@@ -279,6 +279,7 @@ const API_URL = '/api/oauth';
             box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
         }
     `],
+    standalone: false
 })
 export class ResetPasswordComponent implements OnInit {
     invitation = false;

@@ -133,6 +133,7 @@ import {errorMessage, loadErrorMessage} from '../error-message';
         </app-object-page>
     `,
     styles: [''],
+    standalone: false
 })
 export class CL02AComponent implements OnInit {
     loading: boolean = false;

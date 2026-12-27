@@ -52,6 +52,7 @@ const CLIENT_ID_KEY = 'oauth-client-id';
             margin: 60px auto 0;
         }
     `],
+    standalone: false
 })
 export class OAuthCallbackComponent implements OnInit {
     loading = true;

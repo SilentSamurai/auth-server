@@ -129,6 +129,7 @@ interface TestWebhookResponse {
             </div>
         </ng-template>
     `,
+    standalone: false
 })
 export class TestWebhookComponent {
     @Input() app: any;

@@ -25,6 +25,7 @@ import {ThemeService} from './theme.service';
             }
         `,
     ],
+    standalone: false
 })
 export class ThemeToggleComponent {
     constructor(public themeService: ThemeService) {

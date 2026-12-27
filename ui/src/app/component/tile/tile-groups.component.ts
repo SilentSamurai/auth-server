@@ -72,6 +72,7 @@ import {PermissionService} from '../../_services/permission.service';
             }
         `,
     ],
+    standalone: false
 })
 export class TileGroupsComponent implements OnInit {
     @Input()

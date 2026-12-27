@@ -73,6 +73,7 @@ import {Condition, InternalFilter} from './filter-field.component';
         </app-standard-dialog>
     `,
     styles: [],
+    standalone: false
 })
 export class FilterValueHelpComponent implements OnInit {
     @Input() internalFilter!: InternalFilter;

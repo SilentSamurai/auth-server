@@ -8,6 +8,7 @@ import {AuthDefaultService} from '../_services/auth.default.service';
     template: `
         <app-launchpad [groups]="groups"></app-launchpad>
     `,
+    standalone: false
 })
 export class AdminHomeComponent implements OnInit {
     groups: any = [

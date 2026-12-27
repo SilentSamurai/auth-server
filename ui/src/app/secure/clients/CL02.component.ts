@@ -132,6 +132,7 @@ import {serverMessage} from '../server-message';
         </app-object-page>
     `,
     styles: [''],
+    standalone: false
 })
 export class CL02Component implements OnInit {
     loading: boolean = false;

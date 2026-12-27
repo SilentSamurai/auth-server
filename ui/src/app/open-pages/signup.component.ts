@@ -190,6 +190,7 @@ import {PASSWORD_PATTERN, PASSWORD_RULE} from './password-rule';
             box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
         }
     `],
+    standalone: false
 })
 export class SignUpComponent implements OnInit {
     signupForm!: FormGroup;

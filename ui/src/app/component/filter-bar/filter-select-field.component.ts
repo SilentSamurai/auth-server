@@ -66,6 +66,7 @@ export interface FilterSelectOption {
             }
         `,
     ],
+    standalone: false
 })
 export class FilterSelectFieldComponent implements OnInit {
     @Input() label!: string;

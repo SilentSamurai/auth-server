@@ -100,7 +100,8 @@ import {carriedParams, loginUrl} from './app-request';
             border-color: var(--bs-primary, #0d6efd) !important;
             background-color: rgba(13, 110, 253, 0.15) !important;
         }
-    `]
+    `],
+    standalone: false
 })
 export class OpenNavbarComponent implements OnInit {
     /** Set by a page that is shown to a signed-in user: the account then takes the place of the links */

@@ -85,6 +85,7 @@ import {errorMessage} from '../../error-message';
         </app-standard-dialog>
     `,
     styles: [''],
+    standalone: false
 })
 export class CreateTenantComponent implements OnInit {
     @Output() passEntry: EventEmitter<any> = new EventEmitter();

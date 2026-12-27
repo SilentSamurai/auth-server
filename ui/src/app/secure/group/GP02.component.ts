@@ -149,6 +149,7 @@ import {serverMessage} from '../server-message';
         </app-object-page>
     `,
     styles: [''],
+    standalone: false
 })
 export class GP02Component implements OnInit {
     loading = true;

@@ -69,6 +69,7 @@ import {DataSource} from "../../component/model/DataSource";
         </div>
     `,
     styles: [``],
+    standalone: false
 })
 export class RL02ASelectionComponent implements OnInit {
     roles = [];

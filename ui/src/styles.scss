@@ -2,7 +2,7 @@
 //@import "~bootstrap/dist/css/bootstrap.css";
 
 /* Importing Bootstrap SCSS file. */
-@import 'bootstrap/scss/bootstrap';
+@use 'bootstrap/scss/bootstrap' as *;
 
 :root {
     //--bs-body-bg: #E9F5FCFF;

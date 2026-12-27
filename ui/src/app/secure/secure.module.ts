@@ -11,7 +11,6 @@ import {ComponentModule} from '../component/component.module';
 import {SecureRoutingModule} from './secure-routing.module';
 import {RL02Component} from './roles/RL02.component';
 import {TNRL01Component} from './tenants/TNRL01.component';
-import {AbilityModule} from '@casl/angular';
 import {CreateSubscriptionComponent} from "./tenants/dialogs/create-subscription.component";
 import {CL02Component} from './clients/CL02.component';
 import {CreateClientComponent} from './clients/dialogs/create-client.component';
@@ -60,7 +59,6 @@ import {UpdateGroupComponent} from './group/dialogs/update-group.component';
         NgbDropdownModule,
         ComponentModule,
         ReactiveFormsModule,
-        AbilityModule,
     ],
     // No MessageService here: this module is lazy-loaded and would get an instance of its own, while
     // its toasts are shown by the app shell (app.component.html), which listens to the root one.

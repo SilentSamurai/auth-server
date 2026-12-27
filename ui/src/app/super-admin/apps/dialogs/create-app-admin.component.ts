@@ -91,7 +91,8 @@ import {errorMessage} from '../../error-message';
                 </button>
             </app-dialog-footer>
         </app-standard-dialog>
-    `
+    `,
+    standalone: false
 })
 export class CreateAppAdminComponent implements OnInit {
     app: any = {

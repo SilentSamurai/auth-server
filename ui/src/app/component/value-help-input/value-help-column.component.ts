@@ -9,6 +9,7 @@ function parseBoolean(value: string): boolean {
     selector: 'app-vh-col',
     template: '',
     styles: [],
+    standalone: false
 })
 export class ValueHelpColumnComponent implements OnInit {
     @Input() label: string = '';

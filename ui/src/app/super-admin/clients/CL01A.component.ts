@@ -89,7 +89,8 @@ import {errorMessage} from '../error-message';
             </app-page-view-body>
         </app-page-view>
     `,
-    styles: ['']
+    styles: [''],
+    standalone: false
 })
 export class CL01AComponent implements OnInit {
     @ViewChild(AppTableComponent)

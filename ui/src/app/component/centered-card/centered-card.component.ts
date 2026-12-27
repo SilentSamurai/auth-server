@@ -154,7 +154,8 @@ import {Component, Input} from '@angular/core';
             }
         }
 
-    `]
+    `],
+    standalone: false
 })
 export class CenteredCardComponent {
     @Input() title?: string;

@@ -131,6 +131,7 @@ import {DialogFooterComponent} from './dialog-footer.component';
             }
         `,
     ],
+    standalone: false
 })
 export class StandardDialogComponent {
     @Input() title: string = '';

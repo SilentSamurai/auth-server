@@ -33,6 +33,7 @@ import {randomId} from "../util/utils";
     `,
     styles: [''],
     providers: [],
+    standalone: false
 })
 export class SelectOptionComponent implements OnInit {
     @Input({required: true}) value: string = '';
@@ -111,6 +112,7 @@ export class SelectOptionComponent implements OnInit {
             multi: true,
         },
     ],
+    standalone: false
 })
 export class SelectInputComponent implements ControlValueAccessor, OnInit {
     @Input() test_id: string = randomId();

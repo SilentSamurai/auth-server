@@ -51,6 +51,7 @@ import {query} from '../../component/model/Query';
         </div>
     `,
     styles: [''],
+    standalone: false
 })
 export class CL02ASelectionComponent implements OnInit {
     selectedClient: any[] = [];

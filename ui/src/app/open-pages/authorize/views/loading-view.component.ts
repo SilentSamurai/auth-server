@@ -30,6 +30,7 @@ import {Component, HostBinding} from '@angular/core';
             padding-top: 25%;
         }
     `],
+    standalone: false
 })
 export class LoadingViewComponent {
     /**

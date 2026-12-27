@@ -91,6 +91,7 @@ import {DataSource} from "../../component/model/DataSource";
         </div>
     `,
     styles: [``],
+    standalone: false
 })
 export class TNRL01ASelectionComponent implements OnInit {
     tenantId: any | null = null;

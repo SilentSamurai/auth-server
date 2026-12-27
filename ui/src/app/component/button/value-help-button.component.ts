@@ -28,6 +28,7 @@ import {DataSource} from "../model/DataSource";
         </button>
     `,
     styles: [],
+    standalone: false
 })
 export class ValueHelpButtonComponent implements OnInit {
     @Input({required: true}) dataSource!: DataSource<any>;

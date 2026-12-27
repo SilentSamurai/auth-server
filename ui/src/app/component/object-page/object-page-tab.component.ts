@@ -9,6 +9,7 @@ import {Component, Input, OnInit, TemplateRef, ViewChild,} from '@angular/core';
     `,
     styles: [''],
     providers: [],
+    standalone: false
 })
 export class ObjectPageTabComponent implements OnInit {
     @Input() name: string = '';

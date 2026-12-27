@@ -79,6 +79,7 @@ import {errorMessage} from '../../error-message';
             overflow-y: auto;
         }
     `],
+    standalone: false
 })
 export class AddMemberAdminComponent implements OnInit {
     @Input() readonly tenant: any;

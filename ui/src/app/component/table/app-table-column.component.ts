@@ -9,6 +9,7 @@ import {Util} from '../util/utils';
         </ng-template>
     `,
     styles: [],
+    standalone: false
 })
 export class TableColumnComponent implements OnInit {
     @Input() label: string = '';
