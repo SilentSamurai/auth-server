@@ -4,7 +4,7 @@ import {TenantService} from '../../_services/tenant.service';
 import {SessionService} from '../../_services/session.service';
 import {AuthDefaultService} from '../../_services/auth.default.service';
 import {RoleService} from '../../_services/role.service';
-import {MessageService} from 'primeng/api';
+import {MessageService} from '../../component/toast/message.service';
 import {ConfirmationService} from '../../component/dialogs/confirmation.service';
 import {PolicyService} from '../../_services/policy.service';
 import {CreatePolicyModalComponent} from './create-policy-modal.component';
@@ -251,7 +251,6 @@ import {serverMessage} from '../server-message';
                 <span class="visually-hidden">Loading...</span>
             </div>
         </div>
-        <p-confirmDialog></p-confirmDialog>
     `,
     styles: [''],
 })

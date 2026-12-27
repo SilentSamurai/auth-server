@@ -1,7 +1,7 @@
 import {AfterContentInit, Component} from '@angular/core';
 import {ActivatedRoute} from '@angular/router';
 import {TenantService} from '../../_services/tenant.service';
-import {MessageService} from 'primeng/api';
+import {MessageService} from '../../component/toast/message.service';
 import {AuthDefaultService} from '../../_services/auth.default.service';
 import {SessionService} from '../../_services/session.service';
 import {CloseType, ValueHelpResult,} from '../../component/value-help/value-help.component';

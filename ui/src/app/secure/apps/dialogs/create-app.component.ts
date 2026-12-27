@@ -1,6 +1,6 @@
 import {Component, OnInit} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
-import {MessageService} from 'primeng/api';
+import {MessageService} from '../../../component/toast/message.service';
 import {AppService} from '../../../_services/app.service';
 import {serverMessage} from '../../server-message';
 

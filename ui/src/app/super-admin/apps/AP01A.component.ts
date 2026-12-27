@@ -5,7 +5,7 @@ import {Filter} from '../../component/model/Filters';
 import {DataSource} from '../../component/model/DataSource';
 import {AuthDefaultService} from '../../_services/auth.default.service';
 import {ConfirmationService} from '../../component/dialogs/confirmation.service';
-import {MessageService} from 'primeng/api';
+import {MessageService} from '../../component/toast/message.service';
 import {CreateAppAdminComponent} from './dialogs/create-app-admin.component';
 import {UpdateAppComponent} from './dialogs/update-app.component';
 import {ModalService} from "../../component/dialogs/modal.service";
@@ -145,7 +145,7 @@ export class AP01AComponent implements OnInit {
         const deletedApp = await this.confirmationService.confirm({
             message: deleteAppQuestion(`"${app.name}" of ${app.owner.name}`, subscribers),
             header: 'Confirmation',
-            icon: 'pi pi-info-circle',
+            icon: 'fa fa-info-circle',
             accept: async () => {
                 try {
                     await this.adminTenantService.deleteApp(app.owner.id, app.id);

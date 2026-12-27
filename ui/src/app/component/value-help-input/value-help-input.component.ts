@@ -29,8 +29,7 @@ function parseBoolean(value: string): boolean {
                 <ng-container
                     *ngFor="let row of selection; index as i; first as isFirst"
                 >
-                    <p-chip [removable]="false" label="{{ getLabel(i) }}">
-                    </p-chip>
+                    <span class="value-chip">{{ getLabel(i) }}</span>
                 </ng-container>
             </div>
             <input
@@ -57,8 +56,13 @@ function parseBoolean(value: string): boolean {
     `,
     styles: [
         `
-            .p-chip-text {
-                line-height: 1 !important;
+            .value-chip {
+                display: inline-block;
+                line-height: 1;
+                padding: 0.25rem 0.75rem;
+                border-radius: 16px;
+                background-color: var(--bs-secondary-bg);
+                color: var(--bs-body-color);
             }
         `,
     ],

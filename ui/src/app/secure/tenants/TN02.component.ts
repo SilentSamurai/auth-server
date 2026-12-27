@@ -1,6 +1,6 @@
 import {Component, OnInit} from '@angular/core';
 import {ActivatedRoute, Router} from '@angular/router';
-import {MessageService} from 'primeng/api';
+import {MessageService} from '../../component/toast/message.service';
 import {TenantService} from '../../_services/tenant.service';
 import {SessionService} from '../../_services/session.service';
 import {UpdateTenantComponent} from './dialogs/update-tenant.component';
@@ -630,7 +630,7 @@ export class TN02Component implements OnInit {
         const deletedRole = await this.confirmationService.confirm({
             message: `Are you sure you want to delete the role ${role.name}?`,
             header: 'Confirmation',
-            icon: 'pi pi-info-circle',
+            icon: 'fa fa-info-circle',
             accept: async () => {
                 try {
                     let deletedRole = await this.tenantService.deleteRole(
@@ -677,7 +677,7 @@ export class TN02Component implements OnInit {
         const removedMember = await this.confirmationService.confirm({
             message: `Are you sure you want to remove ${user.email} from this tenant?`,
             header: 'Confirmation',
-            icon: 'pi pi-info-circle',
+            icon: 'fa fa-info-circle',
             accept: async () => {
                 try {
                     const removedMember = await this.tenantService.removeMember(
@@ -708,7 +708,7 @@ export class TN02Component implements OnInit {
         const deletedTenant = await this.confirmationService.confirm({
             message: `Are you sure you want to delete the tenant ${this.tenant.domain}?`,
             header: 'Confirmation',
-            icon: 'pi pi-info-circle',
+            icon: 'fa fa-info-circle',
             accept: async () => {
                 try {
                     let deletedTenant = await this.tenantService.deleteTenant();
@@ -762,7 +762,7 @@ export class TN02Component implements OnInit {
         const deletedApp = await this.confirmationService.confirm({
             message: `Are you sure you want to delete the app ${app.name}?`,
             header: 'Confirmation',
-            icon: 'pi pi-info-circle',
+            icon: 'fa fa-info-circle',
             accept: async () => {
                 try {
                     await this.appService.deleteApp(app.id);
@@ -803,7 +803,7 @@ export class TN02Component implements OnInit {
         const unsubscribed = await this.confirmationService.confirm({
             message: `Are you sure you want to unsubscribe from ${subscription.app.name}?`,
             header: 'Confirmation',
-            icon: 'pi pi-info-circle',
+            icon: 'fa fa-info-circle',
             accept: async () => {
                 try {
                     await this.subscriptionService.unsubscribeFromApp(subscription.app.id);
@@ -846,7 +846,7 @@ export class TN02Component implements OnInit {
         const published = await this.confirmationService.confirm({
             message: `Are you sure you want to publish the app ${app.name}?`,
             header: 'Confirmation',
-            icon: 'pi pi-info-circle',
+            icon: 'fa fa-info-circle',
             accept: async () => {
                 try {
                     await this.appService.publishApp(app.id);
@@ -895,7 +895,7 @@ export class TN02Component implements OnInit {
         const deleted = await this.confirmationService.confirm({
             message: `Are you sure you want to delete the client ${client.name}?`,
             header: 'Confirmation',
-            icon: 'pi pi-info-circle',
+            icon: 'fa fa-info-circle',
             accept: async () => {
                 try {
                     await this.clientService.deleteClient(client.clientId);
@@ -929,7 +929,7 @@ export class TN02Component implements OnInit {
         const deleted = await this.confirmationService.confirm({
             message: `Are you sure you want to delete the group ${group.name}?`,
             header: 'Confirmation',
-            icon: 'pi pi-info-circle',
+            icon: 'fa fa-info-circle',
             accept: async () => {
                 try {
                     await this.groupService.deleteGroup(group.id);

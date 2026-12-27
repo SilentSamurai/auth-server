@@ -2,7 +2,7 @@ import {Component, OnInit, ViewChild} from '@angular/core';
 import {UserService} from '../../_services/user.service';
 import {ActivatedRoute, Router} from '@angular/router';
 import {AdminTenantService} from '../../_services/admin-tenant.service';
-import {MessageService} from 'primeng/api';
+import {MessageService} from '../../component/toast/message.service';
 import {AuthDefaultService} from '../../_services/auth.default.service';
 import {AppTableComponent} from '../../component/table/app-table.component';
 import {RoleService} from '../../_services/role.service';

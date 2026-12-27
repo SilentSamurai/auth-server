@@ -4,7 +4,7 @@ import {extractFirstLinkFromEmail, normalizeDevLink} from '../support/helpers';
  * Public (open) pages toast notifications — E2E
  *
  * Register, Sign Up, Forgot Password and Reset Password show their toasts in the app
- * shell's <p-toast>, through the root MessageService. Register's toast must still be on
+ * shell's <app-toast>, through the root MessageService. Register's toast must still be on
  * screen after the page signs out and navigates to /login, the only feedback it leaves.
  * Several toasts at once form a stack, the newest in front (styles.scss).
  *
@@ -12,7 +12,7 @@ import {extractFirstLinkFromEmail, normalizeDevLink} from '../support/helpers';
  * the reset-password email from the fake SMTP server's inbox, which stands in for the
  * user's mailbox. No request is stubbed and the spec never calls the app's API.
  *
- * cypress/support/e2e.ts hides every p-toast on each page load (toasts can cover
+ * cypress/support/e2e.ts hides every app-toast on each page load (toasts can cover
  * buttons); each test removes that style after its last page load so it can see them.
  */
 describe('Open pages toasts', () => {
@@ -32,8 +32,8 @@ describe('Open pages toasts', () => {
 
     /** Exactly one visible toast says `text` */
     function expectOneToast(text: string) {
-        cy.contains('.p-toast-message', text).should('be.visible');
-        cy.get('.p-toast-message').filter(`:contains("${text}")`).should('have.length', 1);
+        cy.contains('.app-toast-message', text).should('be.visible');
+        cy.get('.app-toast-message').filter(`:contains("${text}")`).should('have.length', 1);
     }
 
     it('Register: the success toast stays on screen after the page moves on to login', () => {
@@ -111,7 +111,7 @@ describe('Open pages toasts', () => {
         cy.contains('button', 'Sign Up').click();
 
         // Collapsed: the older card peeks out above the newer one, which covers the rest of it
-        cy.get('.p-toast-message').should('have.length', 2).should(($cards) => {
+        cy.get('.app-toast-message').should('have.length', 2).should(($cards) => {
             $cards.each((_, card) => expect(card.textContent).to.contain('Sign up not allowed'));
             const [older, newer] = [...$cards].map((card) => card.getBoundingClientRect());
             expect(older.top, 'older card top').to.be.lessThan(newer.top);
@@ -124,8 +124,8 @@ describe('Open pages toasts', () => {
         });
 
         // Focus inside the stack (as hovering does) fans it out: the cards no longer overlap
-        cy.get('.p-toast-message').last().find('.p-toast-icon-close').focus();
-        cy.get('.p-toast-message').should('have.length', 2).should(($cards) => {
+        cy.get('.app-toast-message').last().find('.app-toast-close').focus();
+        cy.get('.app-toast-message').should('have.length', 2).should(($cards) => {
             const [older, newer] = [...$cards].map((card) => card.getBoundingClientRect());
             expect(older.bottom, 'older card bottom').to.be.at.most(newer.top);
         });

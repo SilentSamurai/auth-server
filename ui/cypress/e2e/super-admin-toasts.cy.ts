@@ -2,7 +2,7 @@
  * Super-admin toast notifications — E2E
  *
  * The super-admin section is a lazy-loaded module with its own MessageService, so it
- * needs its own <p-toast> host: the app shell's host listens to the root instance and
+ * needs its own <app-toast> host: the app shell's host listens to the root instance and
  * never sees admin messages. These tests check that admin toasts reach the screen, both
  * from a dialog (Rotate Key) and from a page (TN02A after deleting a tenant).
  *
@@ -10,7 +10,7 @@
  * rotated and deleted in the admin UI. No request is stubbed and the spec never calls
  * the API itself.
  *
- * cypress/support/e2e.ts hides every p-toast on each page load (toasts can cover
+ * cypress/support/e2e.ts hides every app-toast on each page load (toasts can cover
  * buttons); each test removes that style after its last page load so it can see them.
  */
 describe('Super-admin toasts', () => {
@@ -38,8 +38,8 @@ describe('Super-admin toasts', () => {
 
     /** Exactly one visible toast says `text`: shown, and not by two hosts at once */
     function expectOneToast(text: string) {
-        cy.contains('.p-toast-message', text).should('be.visible');
-        cy.get('.p-toast-message').filter(`:contains("${text}")`).should('have.length', 1);
+        cy.contains('.app-toast-message', text).should('be.visible');
+        cy.get('.app-toast-message').filter(`:contains("${text}")`).should('have.length', 1);
     }
 
     it('shows the success toast after rotating a tenant\'s key', () => {

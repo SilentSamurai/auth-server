@@ -1,6 +1,5 @@
 import {AfterViewInit, Component, Input, OnInit} from '@angular/core';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
-import {ConfirmationService, MessageService} from 'primeng/api';
 import {ActivatedRoute} from '@angular/router';
 import {firstValueFrom} from 'rxjs';
 
@@ -53,8 +52,6 @@ export class PageViewComponent implements OnInit, AfterViewInit {
     containerClass: string = 'container-fluid';
 
     constructor(
-        private messageService: MessageService,
-        private confirmationService: ConfirmationService,
         private actRoute: ActivatedRoute,
         private modalService: NgbModal,
     ) {

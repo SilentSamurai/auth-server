@@ -3,7 +3,7 @@ import {ActivatedRoute} from '@angular/router';
 import {EditUserModalComponent} from './dialogs/edit-user.modal.component';
 import {UserService} from '../../_services/user.service';
 import {ConfirmationService} from '../../component/dialogs/confirmation.service';
-import {MessageService} from 'primeng/api';
+import {MessageService} from '../../component/toast/message.service';
 import {Location} from '@angular/common';
 import {AuthDefaultService} from '../../_services/auth.default.service';
 import {StaticSource} from "../../component/model/StaticSource";
@@ -192,7 +192,7 @@ export class UR02AComponent implements OnInit {
         const deleted = await this.confirmationService.confirm({
             message: `Are you sure you want to delete the user ${this.user.email}?`,
             header: 'Confirmation',
-            icon: 'pi pi-info-circle',
+            icon: 'fa fa-info-circle',
             accept: async () => {
                 try {
                     await this.userService.deleteUser(this.user.id);
@@ -221,7 +221,7 @@ export class UR02AComponent implements OnInit {
         await this.confirmationService.confirm({
             message: `Are you sure you want to verify ${this.user.email}?`,
             header: 'Verify User',
-            icon: 'pi pi-info-circle',
+            icon: 'fa fa-info-circle',
             accept: async () => {
                 try {
                     await this.userService.verifyUser(this.user.email, true);
@@ -247,7 +247,7 @@ export class UR02AComponent implements OnInit {
         await this.confirmationService.confirm({
             message: `Are you sure you want to ${action} ${this.user.email}?`,
             header: `${action === 'lock' ? 'Lock' : 'Unlock'} User`,
-            icon: 'pi pi-info-circle',
+            icon: 'fa fa-info-circle',
             accept: async () => {
                 try {
                     if (action === 'lock') {

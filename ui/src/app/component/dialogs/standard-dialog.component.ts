@@ -1,5 +1,5 @@
 import {Component, ContentChild, ContentChildren, Input, QueryList,} from '@angular/core';
-import {MessageService} from 'primeng/api';
+import {MessageService} from '../toast/message.service';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {DialogActionsComponent} from './dialog-actions.component';
 import {DialogTabComponent} from './dialog-tab.component';

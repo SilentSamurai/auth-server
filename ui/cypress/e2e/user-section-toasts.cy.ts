@@ -7,7 +7,7 @@
  *
  * Everything runs against the real backend through the UI only.
  *
- * cypress/support/e2e.ts hides every p-toast on each page load (toasts can cover buttons);
+ * cypress/support/e2e.ts hides every app-toast on each page load (toasts can cover buttons);
  * each test removes that style after its last page load so it can see them.
  */
 describe('User section toasts', () => {
@@ -23,8 +23,8 @@ describe('User section toasts', () => {
 
     /** Exactly one visible toast says `text`: shown, and not by two hosts at once */
     function expectOneToast(text: string) {
-        cy.contains('.p-toast-message', text).should('be.visible');
-        cy.get('.p-toast-message').filter(`:contains("${text}")`).should('have.length', 1);
+        cy.contains('.app-toast-message', text).should('be.visible');
+        cy.get('.app-toast-message').filter(`:contains("${text}")`).should('have.length', 1);
     }
 
     it('shows the toast of a dialog', () => {

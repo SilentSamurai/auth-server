@@ -56,7 +56,7 @@ describe('Tenant admin: settings of the own tenant', () => {
     }
 
     // cypress/support/e2e.ts hides toasts, because they cover buttons
-    const expectToast = (text: string) => cy.contains('.p-toast-message', text).should('exist');
+    const expectToast = (text: string) => cy.contains('.app-toast-message', text).should('exist');
 
     it('does not let people sign up at first', () => {
         signUp();

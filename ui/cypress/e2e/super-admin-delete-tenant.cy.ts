@@ -13,7 +13,7 @@ describe('Super admin: deleting a tenant with apps', () => {
     const REFUSAL = `Cannot delete tenant with apps: ${APPS.join(', ')}. Delete them first`;
 
     // cypress/support/e2e.ts hides toasts, because they cover buttons
-    const expectToast = (text: string) => cy.contains('.p-toast-message', text).should('exist');
+    const expectToast = (text: string) => cy.contains('.app-toast-message', text).should('exist');
 
     function openTab(name: string) {
         cy.adminGoToTenantObjectPage(DOMAIN);

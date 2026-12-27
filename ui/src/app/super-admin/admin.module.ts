@@ -1,10 +1,9 @@
 import {CUSTOM_ELEMENTS_SCHEMA, NgModule} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
-import {ToastModule} from 'primeng/toast';
 import {NgbCollapseModule, NgbDropdownModule} from '@ng-bootstrap/ng-bootstrap';
 import {AbilityModule} from '@casl/angular';
-import {ConfirmationService, MessageService} from 'primeng/api';
+import {MessageService} from '../component/toast/message.service';
 
 import {ComponentModule} from '../component/component.module';
 import {AdminRoutingModule} from './admin-routing.module';
@@ -131,14 +130,13 @@ import {KY01AComponent} from './keys/KY01A.component';
         ReactiveFormsModule,
         NgbCollapseModule,
         NgbDropdownModule,
-        ToastModule,
         AbilityModule,
     ],
-    // This module is lazy-loaded, so these are instances of its own, apart from the root
-    // ones the user section and the app shell use. Admin toasts therefore need the admin
-    // layout's own <p-toast>; admin dialogs get this MessageService too, because
+    // This module is lazy-loaded, so these is an instance of its own, apart from the root
+    // one the user section and the app shell use. Admin toasts therefore need the admin
+    // layout's own <app-toast>; admin dialogs get this MessageService too, because
     // ModalService opens them in the injector of the module that provides it.
-    providers: [ConfirmationService, MessageService],
+    providers: [MessageService],
 })
 export class AdminModule {
 }

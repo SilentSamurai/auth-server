@@ -1,7 +1,7 @@
 import {Injectable} from '@angular/core';
 import { HTTP_INTERCEPTORS, HttpErrorResponse, HttpEvent, HttpHandler, HttpInterceptor, HttpRequest } from '@angular/common/http';
 import {catchError, Observable, throwError} from 'rxjs';
-import {MessageService} from 'primeng/api';
+import {MessageService} from '../component/toast/message.service';
 import {extractErrorMessage} from './extract-error-message';
 
 @Injectable()

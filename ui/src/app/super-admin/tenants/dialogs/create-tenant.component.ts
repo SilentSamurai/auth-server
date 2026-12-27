@@ -2,7 +2,7 @@ import {Component, EventEmitter, OnInit, Output,} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {lastValueFrom} from 'rxjs';
 import {AdminTenantService} from '../../../_services/admin-tenant.service';
-import {MessageService} from 'primeng/api';
+import {MessageService} from '../../../component/toast/message.service';
 import {errorMessage} from '../../error-message';
 
 @Component({

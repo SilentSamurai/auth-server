@@ -5,7 +5,7 @@ import {SessionService} from '../_services/session.service';
 import {extractErrorMessage} from '../_helpers/extract-error-message';
 import {PASSWORD_PATTERN, PASSWORD_RULE} from './password-rule';
 import {FormBuilder, FormGroup, Validators} from '@angular/forms';
-import {MessageService} from 'primeng/api';
+import {MessageService} from '../component/toast/message.service';
 
 const DOMAIN_TAKEN = 'This domain is registered already. Choose another one, '
     + 'or ask the administrator of that organization to add you.';

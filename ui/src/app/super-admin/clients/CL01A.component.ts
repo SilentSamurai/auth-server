@@ -4,7 +4,7 @@ import {AppTableComponent} from '../../component/table/app-table.component';
 import {Filter} from '../../component/model/Filters';
 import {AuthDefaultService} from '../../_services/auth.default.service';
 import {ConfirmationService} from '../../component/dialogs/confirmation.service';
-import {MessageService} from 'primeng/api';
+import {MessageService} from '../../component/toast/message.service';
 import {ModalService} from '../../component/dialogs/modal.service';
 import {CreateClientAdminComponent} from './dialogs/create-client-admin.component';
 import {SecretDisplayAdminComponent} from './dialogs/secret-display-admin.component';
@@ -146,7 +146,7 @@ export class CL01AComponent implements OnInit {
         const rotated = await this.confirmationService.confirm({
             message: `Are you sure you want to rotate the secret of the client "${client.name}"?`,
             header: 'Confirmation',
-            icon: 'pi pi-info-circle',
+            icon: 'fa fa-info-circle',
             accept: async () => {
                 try {
                     const response = await this.clientService.rotateSecret(client.clientId);
@@ -179,7 +179,7 @@ export class CL01AComponent implements OnInit {
         const deletedClient = await this.confirmationService.confirm({
             message: `Are you sure you want to delete the client "${client.name}"?`,
             header: 'Confirmation',
-            icon: 'pi pi-info-circle',
+            icon: 'fa fa-info-circle',
             accept: async () => {
                 try {
                     await this.clientService.deleteClient(client.clientId);

@@ -22,8 +22,8 @@ import './commands';
 // assertNoCredentialLeak helpers consumed by ui/cypress/e2e/unified-authorize/*.
 import './unified-authorize';
 
-// Hide PrimeNG toast notifications in tests — they overlap modals and block element clicks.
-const HIDE_TOAST_CSS = 'p-toast { display: none !important; }';
+// Hide toast notifications in tests — they overlap modals and block element clicks.
+const HIDE_TOAST_CSS = 'app-toast { display: none !important; }';
 Cypress.on('window:before:load', (win) => {
     const style = win.document.createElement('style');
     style.id = 'cypress-toast-hide';

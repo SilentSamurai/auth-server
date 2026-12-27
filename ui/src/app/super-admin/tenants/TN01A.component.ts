@@ -6,7 +6,7 @@ import {SessionService} from '../../_services/session.service';
 import {AppTableComponent} from '../../component/table/app-table.component';
 import {AuthDefaultService} from '../../_services/auth.default.service';
 import {ConfirmationService} from '../../component/dialogs/confirmation.service';
-import {MessageService} from 'primeng/api';
+import {MessageService} from '../../component/toast/message.service';
 import {Actions, PermissionService, Subjects,} from '../../_services/permission.service';
 import {Filter} from '../../component/model/Filters';
 import {DataSource} from "../../component/model/DataSource";
@@ -171,7 +171,7 @@ export class TN01AComponent implements OnInit {
         const deleted = await this.confirmationService.confirm({
             message: `Are you sure you want to delete the tenant ${tenant.domain}?`,
             header: 'Confirmation',
-            icon: 'pi pi-info-circle',
+            icon: 'fa fa-info-circle',
             accept: async () => {
                 try {
                     await this.adminTenantService.deleteTenant(tenant.id);

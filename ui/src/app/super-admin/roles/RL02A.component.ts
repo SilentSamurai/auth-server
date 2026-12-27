@@ -1,6 +1,6 @@
 import {Component, OnInit} from '@angular/core';
 import {ActivatedRoute, Router} from '@angular/router';
-import {MessageService} from 'primeng/api';
+import {MessageService} from '../../component/toast/message.service';
 import {AdminTenantService} from '../../_services/admin-tenant.service';
 import {RoleService} from '../../_services/role.service';
 import {AuthDefaultService} from '../../_services/auth.default.service';

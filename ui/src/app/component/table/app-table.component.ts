@@ -36,12 +36,12 @@ const EXPORT_PAGE_SIZE = 500;
                 </div>
                 <div class="d-flex gap-2">
                     <ng-content select="app-table-actions"></ng-content>
-                    <button type="button" class="btn btn-sm" (click)="refresh()" pRipple aria-label="Refresh">
-                        <i class="pi pi-refresh"></i>
+                    <button type="button" class="btn btn-sm" (click)="refresh()" aria-label="Refresh">
+                        <i class="fa fa-refresh"></i>
                     </button>
                     <button type="button" class="btn btn-sm" (click)="onExportCsv()" [disabled]="exporting"
-                            pRipple aria-label="Export CSV">
-                        <i class="pi pi-download"></i>
+                            aria-label="Export CSV">
+                        <i class="fa fa-download"></i>
                     </button>
                 </div>
             </div>
@@ -146,11 +146,11 @@ const EXPORT_PAGE_SIZE = 500;
                     *ngIf="state.kind === 'loading' || (state.kind === 'data' && state.loadingMore)">
                     <td *ngIf="selectable">
                         <div class="loading-text"></div>
-                        <p-skeleton [ngStyle]="{width: '100%'}"></p-skeleton>
+                        <div class="placeholder-glow"><span class="placeholder w-100"></span></div>
                     </td>
                     <td *ngFor="let col of columns">
                         <div class="loading-text"></div>
-                        <p-skeleton [ngStyle]="{width: '100%'}"></p-skeleton>
+                        <div class="placeholder-glow"><span class="placeholder w-100"></span></div>
                     </td>
                 </tr>
                 </tbody>

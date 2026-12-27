@@ -7,7 +7,7 @@ import {ActivatedRoute, Router} from '@angular/router';
 import {GroupService} from '../../_services/group.service';
 import {CreateGroupComponent} from './dialogs/create-group.component';
 import {ConfirmationService} from '../../component/dialogs/confirmation.service';
-import {MessageService} from 'primeng/api';
+import {MessageService} from '../../component/toast/message.service';
 import {UpdateGroupComponent} from './dialogs/update-group.component';
 import {DataSource} from '../../component/model/DataSource';
 import {Filter} from '../../component/model/Filters';

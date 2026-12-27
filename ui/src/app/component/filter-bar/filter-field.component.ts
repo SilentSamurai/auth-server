@@ -52,13 +52,17 @@ export class InternalFilter {
                         style="cursor: pointer; height: calc(1.5em + 0.5rem + 2px); padding: 0.15rem 0.35rem; overflow-x: auto; overflow-y: hidden; flex-wrap: nowrap;"
                         (click)="openValueHelp()"
                     >
-                        <p-chip
-                            *ngFor="let c of internalFilter.conditions; index as i"
-                            [removable]="true"
-                            (onRemove)="removeCondition(i)"
-                            label="{{ c.operator.symbol }} {{ c.value }}"
-                            styleClass="filter-chip"
-                        ></p-chip>
+                        <span *ngFor="let c of internalFilter.conditions; index as i" class="filter-chip">
+                            {{ c.operator.symbol }} {{ c.value }}
+                            <button
+                                type="button"
+                                class="filter-chip-remove"
+                                [attr.aria-label]="'Remove ' + c.operator.symbol + ' ' + c.value"
+                                (click)="$event.stopPropagation(); removeCondition(i)"
+                            >
+                                <i class="fa fa-times-circle" aria-hidden="true"></i>
+                            </button>
+                        </span>
                     </div>
                     <button
                         (click)="openValueHelp()"
@@ -84,21 +88,24 @@ export class InternalFilter {
                 }
             }
 
-            :host ::ng-deep .filter-chip {
+            .filter-chip {
+                display: inline-flex;
+                align-items: center;
                 font-size: 0.75rem;
+                line-height: 1.2;
+                white-space: nowrap;
                 background-color: var(--bs-primary);
                 color: #fff;
                 padding: 0.1rem 0.4rem;
                 border-radius: 4px;
             }
 
-            :host ::ng-deep .filter-chip .p-chip-text {
-                line-height: 1.2;
-            }
-
-            :host ::ng-deep .filter-chip .p-chip-remove-icon {
-                color: #fff;
-                font-size: 0.65rem;
+            .filter-chip-remove {
+                margin-left: 0.5rem;
+                padding: 0;
+                border: 0;
+                background: none;
+                color: inherit;
             }
 
             .form-control {

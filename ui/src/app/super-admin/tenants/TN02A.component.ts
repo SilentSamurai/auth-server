@@ -1,6 +1,6 @@
 import {Component, OnInit} from '@angular/core';
 import {ActivatedRoute, Router} from '@angular/router';
-import {MessageService} from 'primeng/api';
+import {MessageService} from '../../component/toast/message.service';
 import {AdminTenantService} from '../../_services/admin-tenant.service';
 import {UpdateTenantAdminComponent} from './dialogs/update-tenant-admin.component';
 import {RotateKeyAdminComponent, SIGNING_ALGORITHM_OPTIONS} from './dialogs/rotate-key-admin.component';
@@ -580,7 +580,7 @@ export class TN02AComponent implements OnInit {
         const deleted = await this.confirmationService.confirm({
             message: `Are you sure you want to delete the role "${role.name}"?`,
             header: 'Confirmation',
-            icon: 'pi pi-info-circle',
+            icon: 'fa fa-info-circle',
             accept: async () => {
                 try {
                     await this.adminTenantService.deleteRole(this.tenant_id, role.name);
@@ -613,7 +613,7 @@ export class TN02AComponent implements OnInit {
         const removed = await this.confirmationService.confirm({
             message: `Are you sure you want to remove ${user.email} from ${this.tenant.name}?`,
             header: 'Confirmation',
-            icon: 'pi pi-info-circle',
+            icon: 'fa fa-info-circle',
             accept: async () => {
                 try {
                     // Admin member removal — use the admin endpoint
@@ -635,7 +635,7 @@ export class TN02AComponent implements OnInit {
         const deleted = await this.confirmationService.confirm({
             message: `Are you sure you want to delete the tenant ${this.tenant.domain}?`,
             header: 'Confirmation',
-            icon: 'pi pi-info-circle',
+            icon: 'fa fa-info-circle',
             accept: async () => {
                 try {
                     await this.adminTenantService.deleteTenant(this.tenant_id);
@@ -679,7 +679,7 @@ export class TN02AComponent implements OnInit {
         const deleted = await this.confirmationService.confirm({
             message: deleteAppQuestion(`"${app.name}"`, subscribers),
             header: 'Confirmation',
-            icon: 'pi pi-info-circle',
+            icon: 'fa fa-info-circle',
             accept: async () => {
                 try {
                     await this.adminTenantService.deleteApp(this.tenant_id, app.id);
@@ -704,7 +704,7 @@ export class TN02AComponent implements OnInit {
         const unsubscribed = await this.confirmationService.confirm({
             message: `Are you sure you want to unsubscribe ${this.tenant.domain} from the app "${subscription.app.name}"?`,
             header: 'Confirmation',
-            icon: 'pi pi-info-circle',
+            icon: 'fa fa-info-circle',
             accept: async () => {
                 try {
                     await this.adminTenantService.unsubscribeFromApp(this.tenant_id, subscription.app.id);
@@ -758,7 +758,7 @@ export class TN02AComponent implements OnInit {
         const deleted = await this.confirmationService.confirm({
             message: `Are you sure you want to delete the client "${client.name}"?`,
             header: 'Confirmation',
-            icon: 'pi pi-info-circle',
+            icon: 'fa fa-info-circle',
             accept: async () => {
                 try {
                     await this.clientService.deleteClient(client.clientId);
@@ -788,7 +788,7 @@ export class TN02AComponent implements OnInit {
         const deleted = await this.confirmationService.confirm({
             message: `Are you sure you want to delete the group "${group.name}"?`,
             header: 'Confirmation',
-            icon: 'pi pi-info-circle',
+            icon: 'fa fa-info-circle',
             accept: async () => {
                 try {
                     await this.groupService.deleteGroup(group.id);

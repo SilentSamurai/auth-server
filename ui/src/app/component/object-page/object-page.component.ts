@@ -12,7 +12,6 @@ import {
     SimpleChanges,
     ViewChild,
 } from '@angular/core';
-import {ConfirmationService, MessageService} from 'primeng/api';
 import {ActivatedRoute, Router} from '@angular/router';
 import {firstValueFrom, skip, Subscription} from 'rxjs';
 import {ObjectPageTabComponent} from './object-page-tab.component';
@@ -202,8 +201,6 @@ export class ObjectPageComponent implements OnInit, OnChanges, AfterViewInit, On
 
     constructor(
         private router: Router,
-        private messageService: MessageService,
-        private confirmationService: ConfirmationService,
         private actRoute: ActivatedRoute,
     ) {
     }

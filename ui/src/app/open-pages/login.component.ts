@@ -1,7 +1,7 @@
 import {Component, HostListener, OnInit} from '@angular/core';
 import {ActivatedRoute} from '@angular/router';
 import {FormBuilder, FormGroup, Validators} from '@angular/forms';
-import {MessageService} from 'primeng/api';
+import {MessageService} from '../component/toast/message.service';
 import {NonceService} from '../_services/nonce.service';
 import {StateService} from '../_services/state.service';
 import {PKCEService} from '../_services/pkce.service';

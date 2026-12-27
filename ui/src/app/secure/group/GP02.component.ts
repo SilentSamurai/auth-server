@@ -1,6 +1,6 @@
 import {Component, OnInit} from '@angular/core';
 import {ActivatedRoute, Router} from '@angular/router';
-import {MessageService} from 'primeng/api';
+import {MessageService} from '../../component/toast/message.service';
 import {GroupService} from '../../_services/group.service';
 import {TenantService} from '../../_services/tenant.service';
 import {SessionService} from '../../_services/session.service';
@@ -226,7 +226,7 @@ export class GP02Component implements OnInit {
         const deleted = await this.confirmationService.confirm({
             message: `Are you sure you want to delete the group ${this.group.name}?`,
             header: 'Confirmation',
-            icon: 'pi pi-info-circle',
+            icon: 'fa fa-info-circle',
             accept: async () => {
                 try {
                     await this.groupService.deleteGroup(this.groupId);
@@ -270,7 +270,7 @@ export class GP02Component implements OnInit {
         await this.confirmationService.confirm({
             message: `Remove ${user.email} from the group ${this.group.name}?`,
             header: 'Confirmation',
-            icon: 'pi pi-info-circle',
+            icon: 'fa fa-info-circle',
             accept: async () => {
                 await this.change(
                     () => this.groupService.removeUser(this.groupId, [user.email]),
@@ -292,7 +292,7 @@ export class GP02Component implements OnInit {
         await this.confirmationService.confirm({
             message: `Remove the role ${role.name} from the group ${this.group.name}?`,
             header: 'Confirmation',
-            icon: 'pi pi-info-circle',
+            icon: 'fa fa-info-circle',
             accept: async () => {
                 await this.change(
                     () => this.groupService.removeRoles(this.groupId, [role.name]),

@@ -2,12 +2,10 @@ import {NgModule} from '@angular/core';
 import {RouterModule} from '@angular/router';
 import {CommonModule} from '@angular/common';
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
-import {ChipModule} from 'primeng/chip';
 import {NgbDropdownModule} from '@ng-bootstrap/ng-bootstrap';
 import {TileComponent} from './tile/tile.component';
 import {ValueHelpComponent} from './value-help/value-help.component';
 import {ValueHelpInputComponent} from './value-help-input/value-help-input.component';
-import {SkeletonModule} from 'primeng/skeleton';
 import {ValueHelpColumnComponent} from './value-help-input/value-help-column.component';
 import {FilterBarColumnComponent, FilterBarComponent,} from './filter-bar/filter-bar.component';
 import {TileGroupsComponent} from './tile/tile-groups.component';
@@ -19,7 +17,6 @@ import {TableColumnComponent} from './table/app-table-column.component';
 import {FilterFieldComponent} from './filter-bar/filter-field.component';
 import {FilterSelectFieldComponent} from './filter-bar/filter-select-field.component';
 import {FilterValueHelpComponent} from './filter-bar/filter-value-help.component';
-import {RippleModule} from 'primeng/ripple';
 import {AttributeComponent} from './fields/attribute.component';
 import {StandardDialogComponent} from './dialogs/standard-dialog.component';
 import {DialogActionsComponent} from './dialogs/dialog-actions.component';
@@ -39,6 +36,7 @@ import {InfiniteScrollDirective} from './table/infinite-scroll.directive';
 import {ThemeToggleComponent} from './theme/theme-toggle.component';
 import {LoaderComponent} from "./loader/loader.component";
 import {PasswordInputComponent} from './inputs/password-input.component';
+import {ToastComponent} from './toast/toast.component';
 
 @NgModule({
     declarations: [
@@ -75,16 +73,14 @@ import {PasswordInputComponent} from './inputs/password-input.component';
         InfiniteScrollDirective,
         ThemeToggleComponent,
         LoaderComponent,
-        PasswordInputComponent
+        PasswordInputComponent,
+        ToastComponent,
     ],
     imports: [
         RouterModule,
         CommonModule,
         FormsModule,
-        ChipModule,
         NgbDropdownModule,
-        SkeletonModule,
-        RippleModule,
         ReactiveFormsModule,
     ],
     providers: [ConfirmationService, ModalService],
@@ -116,7 +112,8 @@ import {PasswordInputComponent} from './inputs/password-input.component';
         InfiniteScrollDirective,
         ThemeToggleComponent,
         LoaderComponent,
-        PasswordInputComponent
+        PasswordInputComponent,
+        ToastComponent,
     ],
 })
 export class ComponentModule {

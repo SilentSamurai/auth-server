@@ -5,7 +5,7 @@ import {SessionService} from '../../_services/session.service';
 import {GroupService} from '../../_services/group.service';
 import {AuthDefaultService} from '../../_services/auth.default.service';
 import {UpdateGroupComponent} from './dialogs/update-group.component';
-import {MessageService} from 'primeng/api';
+import {MessageService} from '../../component/toast/message.service';
 import {ConfirmationService} from '../../component/dialogs/confirmation.service';
 import {ModalService} from '../../component/dialogs/modal.service';
 import {StaticSource} from '../../component/model/StaticSource';
@@ -224,7 +224,7 @@ export class GP02AComponent implements OnInit {
         const deleted = await this.confirmationService.confirm({
             message: `Are you sure you want to delete the group "${this.group.name}"?`,
             header: 'Confirmation',
-            icon: 'pi pi-info-circle',
+            icon: 'fa fa-info-circle',
             accept: async () => {
                 try {
                     await this.groupService.deleteGroup(this.group_id);
@@ -245,7 +245,7 @@ export class GP02AComponent implements OnInit {
         await this.confirmationService.confirm({
             message: `Remove ${user.email} from the group "${this.group.name}"?`,
             header: 'Confirmation',
-            icon: 'pi pi-info-circle',
+            icon: 'fa fa-info-circle',
             accept: () => this.change(
                 () => this.groupService.removeUser(this.group_id, [user.email]),
                 'User removed',
@@ -275,7 +275,7 @@ export class GP02AComponent implements OnInit {
         await this.confirmationService.confirm({
             message: `Remove the role "${role.name}" from the group "${this.group.name}"?`,
             header: 'Confirmation',
-            icon: 'pi pi-info-circle',
+            icon: 'fa fa-info-circle',
             accept: () => this.change(
                 () => this.groupService.removeRoles(this.group_id, [role.name]),
                 'Role removed',

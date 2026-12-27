@@ -1,7 +1,7 @@
 import {Component, OnInit} from '@angular/core';
 import {AdminTenantService} from '../../_services/admin-tenant.service';
 import {AuthDefaultService} from '../../_services/auth.default.service';
-import {MessageService} from 'primeng/api';
+import {MessageService} from '../../component/toast/message.service';
 import {StaticSource} from '../../component/model/StaticSource';
 import {Filter} from '../../component/model/Filters';
 import {Operators} from '../../component/model/Operator';

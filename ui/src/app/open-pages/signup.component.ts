@@ -1,7 +1,7 @@
 import {Component, OnInit} from '@angular/core';
 import {FormBuilder, FormGroup, Validators} from '@angular/forms';
 import {ActivatedRoute, Params} from '@angular/router';
-import {MessageService} from 'primeng/api';
+import {MessageService} from '../component/toast/message.service';
 import {AuthService} from '../_services/auth.service';
 import {extractErrorMessage} from '../_helpers/extract-error-message';
 import {carriedParams, loginUrl} from './app-request';

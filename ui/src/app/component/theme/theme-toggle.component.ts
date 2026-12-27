@@ -6,9 +6,9 @@ import {ThemeService} from './theme.service';
     template: `
         <button class="btn btn-link" (click)="toggleTheme()" aria-label="Toggle theme">
             <i
-                class="pi"
-                [class.pi-moon]="!(themeService.darkMode$ | async)"
-                [class.pi-sun]="themeService.darkMode$ | async"
+                class="fa"
+                [class.fa-moon-o]="!(themeService.darkMode$ | async)"
+                [class.fa-sun-o]="themeService.darkMode$ | async"
             ></i>
         </button>
     `,

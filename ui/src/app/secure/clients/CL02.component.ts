@@ -1,6 +1,6 @@
 import {Component, OnInit} from '@angular/core';
 import {ActivatedRoute, Router} from '@angular/router';
-import {MessageService} from 'primeng/api';
+import {MessageService} from '../../component/toast/message.service';
 import {Client, ClientService} from '../../_services/client.service';
 import {AuthDefaultService} from '../../_services/auth.default.service';
 import {SessionService} from '../../_services/session.service';
@@ -188,7 +188,7 @@ export class CL02Component implements OnInit {
         const rotated = await this.confirmationService.confirm({
             message: `Are you sure you want to rotate the secret for ${this.client.name}?`,
             header: 'Confirmation',
-            icon: 'pi pi-info-circle',
+            icon: 'fa fa-info-circle',
             accept: async () => {
                 try {
                     const response = await this.clientService.rotateSecret(this.client!.clientId);
@@ -220,7 +220,7 @@ export class CL02Component implements OnInit {
         const deleted = await this.confirmationService.confirm({
             message: `Are you sure you want to delete the client ${this.client.name}?`,
             header: 'Confirmation',
-            icon: 'pi pi-info-circle',
+            icon: 'fa fa-info-circle',
             accept: async () => {
                 try {
                     await this.clientService.deleteClient(this.client!.clientId);

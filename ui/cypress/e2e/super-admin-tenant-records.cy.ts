@@ -53,7 +53,7 @@ describe('Super admin: records of a tenant', () => {
     }
 
     // cypress/support/e2e.ts hides toasts, because they cover buttons
-    const expectToast = (text: string) => cy.contains('.p-toast-message', text).should('exist');
+    const expectToast = (text: string) => cy.contains('.app-toast-message', text).should('exist');
 
     it('lets people sign up to the tenant, and says so when nothing was changed', () => {
         cy.adminGoToTenantObjectPage(DOMAIN);

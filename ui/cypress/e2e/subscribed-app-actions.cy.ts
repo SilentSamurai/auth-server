@@ -62,7 +62,7 @@ describe('Subscribed App', () => {
         // cypress/support/e2e.ts hides every toast on each page load
         cy.get('#cypress-toast-hide').invoke('remove');
         tryToDelete();
-        cy.contains('.p-toast-message', 'Cannot delete app with subscriptions').should('be.visible');
+        cy.contains('.app-toast-message', 'Cannot delete app with subscriptions').should('be.visible');
         cy.contains('td', APP_NAME).should('exist');
         cy.logout();
 
