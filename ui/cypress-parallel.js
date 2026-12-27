@@ -58,6 +58,7 @@ const SPEC_SECONDS = {
     'admin-pages-separation.cy.ts': 85,
     'super-admin-client-flow.cy.ts': 85,
     'super-admin-user-lock-unlock.cy.ts': 80,
+    'super-admin-tenant-records.cy.ts': 70,
     'consent-screen-flow.cy.ts': 65,
     'apps-subscription-flow.cy.ts': 65,
     'group-flow.cy.ts': 65,
@@ -65,6 +66,9 @@ const SPEC_SECONDS = {
     'token-refresh-flow.cy.ts': 60,
     'tenant-signing-algorithm.cy.ts': 60,
     'app-client-lifecycle.cy.ts': 50,
+    'super-admin-selection-pages.cy.ts': 50,
+    'super-admin-list-actions.cy.ts': 50,
+    'tenant-own-settings.cy.ts': 50,
 };
 
 /**

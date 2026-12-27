@@ -12,7 +12,7 @@ describe('Test Webhook and redirects', () => {
     const suffix = Date.now().toString(36);
     const SECRET = `internal-secret-${suffix}`;
 
-    let webhooks: { honest: string; redirecting: string };
+    let webhooks: { honest: string; failing: string; redirecting: string };
 
     before(() => {
         cy.task<typeof webhooks>('startWebhookServers', SECRET).then((addresses) => {
@@ -46,6 +46,19 @@ describe('Test Webhook and redirects', () => {
                 .and('contain', 'responded successfully')
                 .and('contain', 'hello from the app');
         });
+    });
+
+    it('says that a webhook fails', () => {
+        createAppAndTestItsWebhook('Failing', webhooks.failing);
+
+        ['Onboard', 'Offboard'].forEach((call) => {
+            cy.contains('app-test-webhook .card', call)
+                .should('have.class', 'border-danger')
+                .and('contain', '500')
+                .and('not.contain', 'responded successfully');
+        });
+        cy.get('app-test-webhook').contains('button', 'Run Again').click();
+        cy.get('app-test-webhook').contains('button', 'Run Test').should('be.visible');
     });
 
     it('does not fetch what a webhook redirects to', () => {
