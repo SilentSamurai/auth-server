@@ -11,45 +11,45 @@ import {Condition, InternalFilter} from './filter-field.component';
             subtitle="Define additional filters for {{ internalFilter.label }}"
         >
             <app-dialog-tab name="Define Conditions">
-                <div
-                    class="row my-2"
-                    *ngFor="
-                        let condition of editConditions;
-                        index as i
-                    "
-                >
-                    <div class="col-12 col-md-3">
-                        <select
-                            class="form-select"
-                            [attr.aria-label]="'Operator of condition ' + (i + 1)"
-                            [(ngModel)]="condition.operator"
-                        >
-                            <option *ngFor="let opr of Operators.ALL_OPERATORS" [ngValue]="opr">
-                                {{ opr.label }}
-                            </option>
-                        </select>
+                @for (
+                    condition of editConditions; track
+                    condition; let i = $index) {
+                    <div
+                        class="row my-2"
+                    >
+                        <div class="col-12 col-md-3">
+                            <select
+                                class="form-select"
+                                [attr.aria-label]="'Operator of condition ' + (i + 1)"
+                                [(ngModel)]="condition.operator"
+                            >
+                                @for (opr of Operators.ALL_OPERATORS; track opr) {
+                                    <option [ngValue]="opr">
+                                        {{ opr.label }}
+                                    </option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-10 col-md-8 mt-2 mt-md-0">
+                            <input
+                                type="text"
+                                [attr.aria-label]="'Value of condition ' + (i + 1)"
+                                [(ngModel)]="condition.value"
+                                class="form-control"
+                            />
+                        </div>
+                        <div class="col-2 col-md-1 px-0 py-1 mt-2 mt-md-0">
+                            <button
+                                class="btn btn-sm py-0"
+                                (click)="removeFilter(i)"
+                                type="button"
+                                [attr.aria-label]="'Remove condition ' + (i + 1)"
+                            >
+                                <i class="fa fa-close"></i>
+                            </button>
+                        </div>
                     </div>
-
-                    <div class="col-10 col-md-8 mt-2 mt-md-0">
-                        <input
-                            type="text"
-                            [attr.aria-label]="'Value of condition ' + (i + 1)"
-                            [(ngModel)]="condition.value"
-                            class="form-control"
-                        />
-                    </div>
-
-                    <div class="col-2 col-md-1 px-0 py-1 mt-2 mt-md-0">
-                        <button
-                            class="btn btn-sm py-0"
-                            (click)="removeFilter(i)"
-                            type="button"
-                            [attr.aria-label]="'Remove condition ' + (i + 1)"
-                        >
-                            <i class="fa fa-close"></i>
-                        </button>
-                    </div>
-                </div>
+                }
 
                 <div class="row my-2">
                     <div class="col d-flex justify-content-end mt-3">

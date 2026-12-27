@@ -30,9 +30,11 @@ import {TenantInfo} from '../authorize.types';
     selector: 'app-tenant-selection-view',
     template: `
         <div [attr.data-view]="'tenant-selection'">
-            <div *ngIf="errorMessage" class="alert alert-danger mt-3" role="alert">
-                {{ errorMessage }}
-            </div>
+            @if (errorMessage) {
+                <div class="alert alert-danger mt-3" role="alert">
+                    {{ errorMessage }}
+                </div>
+            }
 
             <div class="card-header">
                 <h1 class="h4 mb-0">Select Tenant</h1>
@@ -43,25 +45,31 @@ import {TenantInfo} from '../authorize.types';
                     which tenant you want to use:
                 </p>
                 <div class="list-group">
-                    <button *ngFor="let tenant of tenants; trackBy: trackByTenantId"
+                    @for (tenant of tenants; track trackByTenantId($index, tenant)) {
+                        <button
                             type="button"
                             class="list-group-item list-group-item-action"
                             [attr.data-tenant-id]="tenant.id"
                             [disabled]="inflight"
                             (click)="onSelect(tenant)">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <div class="h5 mb-1">{{ tenant.name }}</div>
-                                <small class="text-muted">{{ tenant.domain }}</small>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="h5 mb-1">{{ tenant.name }}</div>
+                                    <small class="text-muted">{{ tenant.domain }}</small>
+                                </div>
+                                @if (inflight) {
+                                    <span
+                                        class="spinner-border spinner-border-sm"
+                                        role="status"
+                                        aria-hidden="true"
+                                    [attr.data-spinner]="''"></span>
+                                }
+                                @if (!inflight) {
+                                    <i class="fa fa-chevron-right" aria-hidden="true"></i>
+                                }
                             </div>
-                            <span *ngIf="inflight"
-                                  class="spinner-border spinner-border-sm"
-                                  role="status"
-                                  aria-hidden="true"
-                                  [attr.data-spinner]="''"></span>
-                            <i *ngIf="!inflight" class="fa fa-chevron-right" aria-hidden="true"></i>
-                        </div>
-                    </button>
+                        </button>
+                    }
                 </div>
             </div>
         </div>

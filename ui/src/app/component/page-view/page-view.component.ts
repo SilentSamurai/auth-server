@@ -6,33 +6,36 @@ import {firstValueFrom} from 'rxjs';
 @Component({
     selector: 'app-page-view',
     template: `
-        <div class="container-fluid mb-5 px-0" *ngIf="!loading">
-            <div class="card shadow-sm" style="border-radius: 0">
-                <div class="{{ containerClass }} my-3 my-md-4 px-3 px-md-4">
-                    <div class="row">
-                        <div class="col">
-                            <ng-content
-                                select="app-page-view-header"
-                            ></ng-content>
+        @if (!loading) {
+            <div class="container-fluid mb-5 px-0">
+                <div class="card shadow-sm" style="border-radius: 0">
+                    <div class="{{ containerClass }} my-3 my-md-4 px-3 px-md-4">
+                        <div class="row">
+                            <div class="col">
+                                <ng-content
+                                    select="app-page-view-header"
+                                ></ng-content>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="{{ containerClass }} ">
+                    <div class="row my-2">
+                        <div class="col-md-12 ">
+                            <ng-content select="app-page-view-body"></ng-content>
                         </div>
                     </div>
                 </div>
             </div>
+        }
 
-            <div class="{{ containerClass }} ">
-                <div class="row my-2">
-                    <div class="col-md-12 ">
-                        <ng-content select="app-page-view-body"></ng-content>
-                    </div>
+        @if (loading) {
+            <div class="text-center">
+                <div class="spinner-border" role="status">
+                    <span class="visually-hidden">Loading...</span>
                 </div>
             </div>
-        </div>
-
-        <div class="text-center" *ngIf="loading">
-            <div class="spinner-border" role="status">
-                <span class="visually-hidden">Loading...</span>
-            </div>
-        </div>
+        }
     `,
     styles: [
         `

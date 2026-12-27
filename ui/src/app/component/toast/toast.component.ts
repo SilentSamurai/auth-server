@@ -21,23 +21,25 @@ interface Toast {
 @Component({
     selector: 'app-toast',
     template: `
-        <div *ngFor="let toast of toasts" class="app-toast-item">
-            <div
-                class="app-toast-message app-toast-{{ toast.message.severity }}"
-                role="alert"
-                aria-live="assertive"
-                aria-atomic="true"
-                (mouseenter)="hold(toast)"
-                (mouseleave)="expire(toast)"
-            >
-                <i class="app-toast-icon fa {{ toast.icon }}" aria-hidden="true"></i>
-                <div class="app-toast-text">
-                    <div class="app-toast-summary">{{ toast.message.summary }}</div>
-                    <div class="app-toast-detail">{{ toast.message.detail }}</div>
+        @for (toast of toasts; track toast) {
+            <div class="app-toast-item">
+                <div
+                    class="app-toast-message app-toast-{{ toast.message.severity }}"
+                    role="alert"
+                    aria-live="assertive"
+                    aria-atomic="true"
+                    (mouseenter)="hold(toast)"
+                    (mouseleave)="expire(toast)"
+                >
+                    <i class="app-toast-icon fa {{ toast.icon }}" aria-hidden="true"></i>
+                    <div class="app-toast-text">
+                        <div class="app-toast-summary">{{ toast.message.summary }}</div>
+                        <div class="app-toast-detail">{{ toast.message.detail }}</div>
+                    </div>
+                    <button type="button" class="app-toast-close btn-close" aria-label="Close" (click)="close(toast)"></button>
                 </div>
-                <button type="button" class="app-toast-close btn-close" aria-label="Close" (click)="close(toast)"></button>
             </div>
-        </div>
+        }
     `,
     standalone: false
 })

@@ -33,7 +33,9 @@ import {ClientInfo} from '../../client-info.service';
         <div [attr.data-view]="'login'" class="login-view">
 
             <h1 class="h4 text-center mt-3">Log in</h1>
-            <app-client-name *ngIf="client" [client]="client"></app-client-name>
+            @if (client) {
+                <app-client-name [client]="client"></app-client-name>
+            }
 
             <form
                 (ngSubmit)="onFormSubmit()"
@@ -60,17 +62,22 @@ import {ClientInfo} from '../../client-info.service';
                             aria-describedby="username-error"
                         />
                     </div>
-                    <div
-                        *ngIf="form.get('email')?.errors && form.get('email')?.touched && form.get('email')?.dirty"
-                        class="alert alert-danger mt-2"
-                        role="alert"
-                        id="username-error"
-                    >
-                        <div *ngIf="form.get('email')?.errors?.['required']">Email is required</div>
-                        <div *ngIf="form.get('email')?.errors?.['email']">
-                            Enter a complete email address, for example name&#64;example.com
+                    @if (form.get('email')?.errors && form.get('email')?.touched && form.get('email')?.dirty) {
+                        <div
+                            class="alert alert-danger mt-2"
+                            role="alert"
+                            id="username-error"
+                        >
+                            @if (form.get('email')?.errors?.['required']) {
+                                <div>Email is required</div>
+                            }
+                            @if (form.get('email')?.errors?.['email']) {
+                                <div>
+                                    Enter a complete email address, for example name&#64;example.com
+                                </div>
+                            }
                         </div>
-                    </div>
+                    }
                 </div>
 
                 <div class="form-group mt-3">
@@ -97,19 +104,22 @@ import {ClientInfo} from '../../client-info.service';
                             <i class="fa {{ !passwordVisible ? 'fa-eye' : 'fa-eye-slash' }}"></i>
                         </button>
                     </div>
-                    <div
-                        *ngIf="form.get('password')?.errors && form.get('password')?.touched && form.get('password')?.dirty"
-                        class="alert alert-danger mt-2"
-                        role="alert"
-                        id="password-error"
-                    >
-                        Password is required
-                    </div>
+                    @if (form.get('password')?.errors && form.get('password')?.touched && form.get('password')?.dirty) {
+                        <div
+                            class="alert alert-danger mt-2"
+                            role="alert"
+                            id="password-error"
+                        >
+                            Password is required
+                        </div>
+                    }
                 </div>
 
-                <div *ngIf="errorMessage" class="alert alert-danger mt-3" role="alert" data-error>
-                    {{ errorMessage }}
-                </div>
+                @if (errorMessage) {
+                    <div class="alert alert-danger mt-3" role="alert" data-error>
+                        {{ errorMessage }}
+                    </div>
+                }
 
                 <div class="form-group d-grid gap-2 py-3">
                     <button
@@ -119,13 +129,14 @@ import {ClientInfo} from '../../client-info.service';
                         id="login-btn"
                         data-login-submit
                     >
-                        <span
-                            *ngIf="inflight"
-                            class="spinner-border spinner-border-sm me-2"
-                            role="status"
-                            aria-hidden="true"
-                            data-spinner
-                        ></span>
+                        @if (inflight) {
+                            <span
+                                class="spinner-border spinner-border-sm me-2"
+                                role="status"
+                                aria-hidden="true"
+                                data-spinner
+                            ></span>
+                        }
                         Login
                     </button>
                 </div>

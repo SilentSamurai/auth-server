@@ -14,120 +14,121 @@ import {errorMessage, loadErrorMessage} from '../error-message';
 @Component({
     selector: 'app-UR02A',
     template: `
-        <admin-load-error
-            *ngIf="loadError"
-            [message]="loadError"
-            listLink="/admin/UR01"
-            listLabel="All users"
-        ></admin-load-error>
-        <app-object-page *ngIf="!loadError" [loading]="loading">
-            <app-op-title>
-                {{ user.email }}
-            </app-op-title>
-            <app-op-subtitle>
-                {{ user.name }}
-            </app-op-subtitle>
-            <app-op-header>
-                <div class="row">
-                    <div class="col-md">
-                        <app-attribute label="Email">
-                            {{ user.email }}
-                        </app-attribute>
-                        <app-attribute label="Name">
-                            {{ user.name }}
-                        </app-attribute>
-                        <app-attribute label="is Verified">
-                            {{ user.verified ? 'Yes' : 'No' }}
-                        </app-attribute>
+        @if (loadError) {
+            <admin-load-error
+                [message]="loadError"
+                listLink="/admin/UR01"
+                listLabel="All users"
+            ></admin-load-error>
+        }
+        @if (!loadError) {
+            <app-object-page [loading]="loading">
+                <app-op-title>
+                    {{ user.email }}
+                </app-op-title>
+                <app-op-subtitle>
+                    {{ user.name }}
+                </app-op-subtitle>
+                <app-op-header>
+                    <div class="row">
+                        <div class="col-md">
+                            <app-attribute label="Email">
+                                {{ user.email }}
+                            </app-attribute>
+                            <app-attribute label="Name">
+                                {{ user.name }}
+                            </app-attribute>
+                            <app-attribute label="is Verified">
+                                {{ user.verified ? 'Yes' : 'No' }}
+                            </app-attribute>
+                        </div>
+                        <div class="col-md">
+                            <app-attribute label="Created At">
+                                {{ user.createdAt | date }}
+                            </app-attribute>
+                            <app-attribute label="Lock Status">
+                                {{ user.locked ? 'Locked' : 'Unlocked' }}
+                            </app-attribute>
+                        </div>
                     </div>
-                    <div class="col-md">
-                        <app-attribute label="Created At">
-                            {{ user.createdAt | date }}
-                        </app-attribute>
-                        <app-attribute label="Lock Status">
-                            {{ user.locked ? 'Locked' : 'Unlocked' }}
-                        </app-attribute>
-                    </div>
-                </div>
-            </app-op-header>
-            <app-op-actions>
-                <button
-                    (click)="openUpdateModal()"
-                    class="btn btn-sm btn-primary mx-2"
-                >
-                    Update
-                </button>
-                <button
-                    (click)="openChangePasswordModal()"
-                    class="btn btn-sm  btn-primary mx-2"
-                >
-                    Change Password
-                </button>
-                <button
-                    (click)="onToggleLock()"
-                    class="btn btn-sm  btn-primary mx-2"
-                >
-                    {{ user.locked ? 'Unlock' : 'Lock' }}
-                </button>
-                <button
-                    (click)="onDelete()"
-                    class="btn btn-sm  btn-danger mx-2"
-                >
-                    Delete
-                </button>
-                <button
-                    *ngIf="!user.verified"
-                    (click)="onVerifyUser()"
-                    class="btn btn-sm btn-success mx-2"
-                >
-                    Verify User
-                </button>
-            </app-op-actions>
-            <app-op-tab name="Tenants">
-                <app-op-section name="Tenants">
-                    <app-section-content>
-                        <app-table title="Tenant List" [dataSource]="tenantsDM">
-                            <app-table-col
-                                label="Name"
-                                name="name"
-                            ></app-table-col>
-                            <app-table-col
-                                label="Domain"
-                                name="domain"
-                            ></app-table-col>
-                            <app-table-col
-                                label="Roles"
-                                name="roles"
-                                sortable="false"
-                                exportable="false"
-                            ></app-table-col>
-
-                            <ng-template let-tenant #table_body>
-                                <td>{{ tenant.name }}</td>
-                                <td>
-                                    <a
-                                        [routerLink]="['/admin/TN02/', tenant.id]"
-                                        
-                                    >{{ tenant.domain }}</a
-                                    >
-                                </td>
-                                <td>
-                                    <a
-                                        [routerLink]="[
-                                            '/admin/TNRL01/',
-                                            tenant.id,
-                                            user.id,
-                                        ]"
-                                        
-                                    >View Role Assignments
-                                    </a>
-                                </td>
-                            </ng-template>
-                        </app-table>
-                    </app-section-content>
-                </app-op-section>
-            </app-op-tab>
-        </app-object-page>
+                </app-op-header>
+                <app-op-actions>
+                    <button
+                        (click)="openUpdateModal()"
+                        class="btn btn-sm btn-primary mx-2"
+                    >
+                        Update
+                    </button>
+                    <button
+                        (click)="openChangePasswordModal()"
+                        class="btn btn-sm  btn-primary mx-2"
+                    >
+                        Change Password
+                    </button>
+                    <button
+                        (click)="onToggleLock()"
+                        class="btn btn-sm  btn-primary mx-2"
+                    >
+                        {{ user.locked ? 'Unlock' : 'Lock' }}
+                    </button>
+                    <button
+                        (click)="onDelete()"
+                        class="btn btn-sm  btn-danger mx-2"
+                    >
+                        Delete
+                    </button>
+                    @if (!user.verified) {
+                        <button
+                            (click)="onVerifyUser()"
+                            class="btn btn-sm btn-success mx-2"
+                        >
+                            Verify User
+                        </button>
+                    }
+                </app-op-actions>
+                <app-op-tab name="Tenants">
+                    <app-op-section name="Tenants">
+                        <app-section-content>
+                            <app-table title="Tenant List" [dataSource]="tenantsDM">
+                                <app-table-col
+                                    label="Name"
+                                    name="name"
+                                ></app-table-col>
+                                <app-table-col
+                                    label="Domain"
+                                    name="domain"
+                                ></app-table-col>
+                                <app-table-col
+                                    label="Roles"
+                                    name="roles"
+                                    sortable="false"
+                                    exportable="false"
+                                ></app-table-col>
+                                <ng-template let-tenant #table_body>
+                                    <td>{{ tenant.name }}</td>
+                                    <td>
+                                        <a
+                                            [routerLink]="['/admin/TN02/', tenant.id]"
+                                            >{{ tenant.domain }}</a
+                                        >
+                                        </td>
+                                        <td>
+                                            <a
+                                                                        [routerLink]="[
+                                                                                '/admin/TNRL01/',
+                                                                                tenant.id,
+                                                                                user.id,
+                                                                        ]"
+                                                >View Role Assignments
+                                            </a>
+                                        </td>
+                                    </ng-template>
+                                </app-table>
+                            </app-section-content>
+                        </app-op-section>
+                    </app-op-tab>
+                </app-object-page>
+            }
     `,
     styles: [],
     standalone: false

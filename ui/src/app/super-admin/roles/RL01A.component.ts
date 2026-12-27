@@ -54,45 +54,46 @@ import {errorMessage} from '../error-message';
                     <ng-template #table_body let-role>
                         <td>
                             <a
-                                [routerLink]="[
-                                    '/admin/RL02/',
-                                    role.tenant.id,
-                                    role.id,
-                                ]"
-                                
-                            >{{ role.name }}</a
+                                                        [routerLink]="[
+                                                                '/admin/RL02/',
+                                                                role.tenant.id,
+                                                                role.id,
+                                                        ]"
+
+                                >{{ role.name }}</a
                             >
-                        </td>
-                        <td>
-                            <a
-                                [routerLink]="['/admin/TN02/', role.tenant.id]"
-                                
-                            >{{ role.tenant.domain }}</a
-                            >
-                        </td>
-                        <td>{{ role.tenant.name }}</td>
-                        <td class="d-flex ">
-                            <a
-                                class="btn"
-                                [routerLink]="['/admin/RL02/', role.tenant.id, role.id]"
-                                [attr.aria-label]="'View role ' + role.name"
-                            >
-                                <i class="fa fa-solid fa-eye"></i>
-                            </a>
-                            <button
-                                (click)="openDeleteModal(role)"
-                                class="btn "
-                                type="button"
-                                *ngIf="role.removable"
-                                aria-label="Delete role"
-                            >
-                                <i class="fa fa-solid fa-trash"></i>
-                            </button>
-                        </td>
-                    </ng-template>
-                </app-table>
-            </app-page-view-body>
-        </app-page-view>
+                            </td>
+                            <td>
+                                <a
+                                    [routerLink]="['/admin/TN02/', role.tenant.id]"
+
+                                    >{{ role.tenant.domain }}</a
+                                >
+                                </td>
+                                <td>{{ role.tenant.name }}</td>
+                                <td class="d-flex ">
+                                    <a
+                                        class="btn"
+                                        [routerLink]="['/admin/RL02/', role.tenant.id, role.id]"
+                                        [attr.aria-label]="'View role ' + role.name"
+                                    >
+                                        <i class="fa fa-solid fa-eye"></i>
+                                    </a>
+                                    @if (role.removable) {
+                                        <button
+                                            (click)="openDeleteModal(role)"
+                                            class="btn "
+                                            type="button"
+                                            aria-label="Delete role"
+                                        >
+                                            <i class="fa fa-solid fa-trash"></i>
+                                        </button>
+                                    }
+                                </td>
+                            </ng-template>
+                        </app-table>
+                    </app-page-view-body>
+                </app-page-view>
     `,
     styles: [''],
     standalone: false

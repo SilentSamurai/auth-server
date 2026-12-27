@@ -38,17 +38,21 @@ import {Component, EventEmitter, HostBinding, Input, Output} from '@angular/core
 
             <p class="text-muted mb-4" data-error-message>{{ message }}</p>
 
-            <div *ngIf="recoverable" class="d-grid gap-2">
-                <button type="button"
+            @if (recoverable) {
+                <div class="d-grid gap-2">
+                    <button type="button"
                         class="btn btn-primary btn-lg"
                         data-start-over
                         (click)="onStartOver()">
-                    Start Over
-                </button>
-            </div>
-            <div *ngIf="!recoverable" class="d-grid gap-2">
-                <a class="btn btn-primary btn-lg" data-to-login routerLink="/login">Go to the login page</a>
-            </div>
+                        Start Over
+                    </button>
+                </div>
+            }
+            @if (!recoverable) {
+                <div class="d-grid gap-2">
+                    <a class="btn btn-primary btn-lg" data-to-login routerLink="/login">Go to the login page</a>
+                </div>
+            }
         </div>
     `,
     styles: [`

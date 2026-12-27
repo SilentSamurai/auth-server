@@ -32,9 +32,11 @@ import {errorMessage} from '../../error-message';
                 </form>
             </app-dialog-tab>
             <app-dialog-footer>
-                <div *ngIf="errorMessage" class="alert alert-danger w-100 mb-0" role="alert">
-                    {{ errorMessage }}
-                </div>
+                @if (errorMessage) {
+                    <div class="alert alert-danger w-100 mb-0" role="alert">
+                        {{ errorMessage }}
+                    </div>
+                }
                 <button
                     class="btn btn-primary"
                     type="submit"

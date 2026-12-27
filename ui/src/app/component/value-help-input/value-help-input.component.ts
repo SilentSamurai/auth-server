@@ -25,24 +25,25 @@ function parseBoolean(value: string): boolean {
     selector: 'app-value-help-input',
     template: `
         <div class="input-group">
-            <div *ngIf="multi" class="form-control text-truncate">
-                <ng-container
-                    *ngFor="let row of selection; index as i; first as isFirst"
-                >
-                    <span class="value-chip">{{ getLabel(i) }}</span>
-                </ng-container>
-            </div>
-            <input
-                *ngIf="!multi"
-                class="form-control text-truncate"
-                id="{{ name }}"
-                name="{{ name }}"
-                readonly
-                placeholder="{{ placeholder }}"
-                required
-                type="text"
-                value="{{ getLabel(0) }}"
-            />
+            @if (multi) {
+                <div class="form-control text-truncate">
+                    @for (row of selection; track row; let i = $index; let isFirst = $first) {
+                        <span class="value-chip">{{ getLabel(i) }}</span>
+                    }
+                </div>
+            }
+            @if (!multi) {
+                <input
+                    class="form-control text-truncate"
+                    id="{{ name }}"
+                    name="{{ name }}"
+                    readonly
+                    placeholder="{{ placeholder }}"
+                    required
+                    type="text"
+                    value="{{ getLabel(0) }}"
+                />
+            }
             <button
                 (click)="openValueHelp()"
                 class="input-group-text btn btn-outline-secondary"

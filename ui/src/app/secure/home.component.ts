@@ -10,7 +10,9 @@ import {PermissionService} from '../_services/permission.service';
 @Component({
     selector: 'app-home',
     template: `
-        <secure-nav-bar *ngIf="!loading"></secure-nav-bar>
+        @if (!loading) {
+            <secure-nav-bar></secure-nav-bar>
+        }
         <app-launchpad [groups]="groups"></app-launchpad>
     `,
     styles: [``],

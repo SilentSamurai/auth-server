@@ -28,39 +28,41 @@ import {errorMessage} from '../error-message';
                 </div>
                 <div class="mb-3">
                     <label for="roleDescription" class="form-label"
-                    >Description</label
+                        >Description</label
                     >
-                    <textarea
-                        id="roleDescription"
-                        class="form-control"
-                        rows="3"
-                        [(ngModel)]="role.description"
-                        name="roleDescription"
-                    ></textarea>
-                </div>
-            </app-dialog-tab>
+                        <textarea
+                            id="roleDescription"
+                            class="form-control"
+                            rows="3"
+                            [(ngModel)]="role.description"
+                            name="roleDescription"
+                        ></textarea>
+                    </div>
+                </app-dialog-tab>
 
-            <app-dialog-footer>
-                <div *ngIf="errorMessage" class="alert alert-danger w-100 mb-0" role="alert">
-                    {{ errorMessage }}
-                </div>
-                <button
-                    type="button"
-                    class="btn btn-light me-2"
-                    (click)="onDismiss()"
-                >
-                    Cancel
-                </button>
-                <button
-                    type="button"
-                    class="btn btn-primary"
-                    [disabled]="submitting"
-                    (click)="onSave()"
-                >
-                    Save
-                </button>
-            </app-dialog-footer>
-        </app-standard-dialog>
+                <app-dialog-footer>
+                    @if (errorMessage) {
+                        <div class="alert alert-danger w-100 mb-0" role="alert">
+                            {{ errorMessage }}
+                        </div>
+                    }
+                    <button
+                        type="button"
+                        class="btn btn-light me-2"
+                        (click)="onDismiss()"
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        type="button"
+                        class="btn btn-primary"
+                        [disabled]="submitting"
+                        (click)="onSave()"
+                    >
+                        Save
+                    </button>
+                </app-dialog-footer>
+            </app-standard-dialog>
     `,
     standalone: false
 })

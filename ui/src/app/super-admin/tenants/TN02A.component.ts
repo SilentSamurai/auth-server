@@ -24,401 +24,422 @@ import {deleteAppQuestion} from '../apps/delete-app-question';
 @Component({
     selector: 'app-TN02A',
     template: `
-        <admin-load-error
-            *ngIf="loadError"
-            [message]="loadError"
-            listLink="/admin/TN01"
-            listLabel="All tenants"
-        ></admin-load-error>
-        <app-object-page *ngIf="!loadError" [loading]="loading">
-            <app-op-title>
-                {{ tenant.name }}
-            </app-op-title>
-            <app-op-subtitle>
-                {{ tenant.domain }}
-            </app-op-subtitle>
-            <app-op-actions>
-                <button
-                    (click)="onUpdateTenant()"
-                    id="UPDATE_TENANT_BTN"
-                    class="btn btn-primary btn-sm"
-                >
-                    Update
-                </button>
-                <button
-                    (click)="onDeleteTenant()"
-                    id="DELETE_TENANT_BTN"
-                    class="btn btn-danger btn-sm ms-2"
-                >
-                    Delete Tenant
-                </button>
-            </app-op-actions>
-            <app-op-header>
-                <div class="row">
-                    <div class="col-lg-5">
-                        <app-attribute label="Tenant Domain">
-                            {{ tenant.domain }}
-                        </app-attribute>
-                        <app-attribute label="Tenant Id">
-                            {{ tenant_id }}
-                        </app-attribute>
-                        <app-attribute label="Tenant Name">
-                            {{ tenant.name }}
-                        </app-attribute>
-                        <app-attribute label="Allow Sign Up">
-                            {{ tenant.allowSignUp ? 'Yes' : 'No' }}
-                        </app-attribute>
-                        <app-attribute label="Signing Algorithm">
-                            <span id="TENANT_SIGNING_ALGORITHM">{{ tenant.signingAlgorithm }}</span>
-                        </app-attribute>
-                    </div>
-                    <div class="col-lg-7">
-                        <app-attribute label="Client Id">
-                            <code>
-                                <pre class="text-wrap text-break">{{ credentials.clientId }}</pre>
-                            </code>
-                        </app-attribute>
-                        <app-attribute label="Client Secret">
-                            <span class="text-muted">Secret is only shown at client creation time. Use the Clients tab to rotate secrets.</span>
-                        </app-attribute>
-                        <app-attribute label="Public Key">
-                            <code>
-                                <pre class="public-key text-wrap text-break">{{ credentials.publicKey }}</pre>
-                            </code>
-                        </app-attribute>
-                    </div>
-                </div>
-            </app-op-header>
-            <app-op-tab name="Members">
-                <app-op-section name="Members" id="MEMBERS_SECTION_NAV">
-                    <app-section-content>
-                        <app-table title="Member List" [dataSource]="memberDataModel">
-                            <app-table-col label="Name" name="name"></app-table-col>
-                            <app-table-col label="Email" name="email"></app-table-col>
-                            <app-table-col label="Assigned Roles" name="roles" sortable="false" exportable="false"></app-table-col>
-                            <app-table-col label="Actions" name="actions"></app-table-col>
-                            <app-table-actions>
-                                <button
-                                    (click)="onAddMember()"
-                                    id="OPEN_ADD_MEMBER_DIALOG_BTN"
-                                    class="btn btn-primary btn-sm"
-                                >
-                                    Add
-                                </button>
-                            </app-table-actions>
-                            <ng-template let-user #table_body>
-                                <td>{{ user.name }}</td>
-                                <td>{{ user.email }}</td>
-                                <td>
-                                    <a
-                                        [routerLink]="['/admin/TNRL01', tenant_id, user.id]"
-                                    >View Role Assignments</a>
-                                </td>
-                                <td class="text-nowrap">
-                                    <button
-                                        (click)="sendInvitationAgain(user)"
-                                        [disabled]="sendingTo === user.id"
-                                        class="btn"
-                                        [attr.data-cy-invite]="user.email"
-                                        type="button"
-                                        title="Send the email again that tells them how to get in"
-                                        aria-label="Send email again"
-                                    >
-                                        <i class="fa fa-solid fa-envelope"></i>
-                                    </button>
-                                    <button
-                                        (click)="removeMember(user)"
-                                        class="btn"
-                                        [attr.data-cy-id]="user.email"
-                                        type="button"
-                                        aria-label="Remove member"
-                                    >
-                                        <i class="fa fa-solid fa-trash"></i>
-                                    </button>
-                                </td>
-                            </ng-template>
-                        </app-table>
-                    </app-section-content>
-                </app-op-section>
-            </app-op-tab>
-            <app-op-tab name="Roles">
-                <app-op-section name="Roles" id="ROLES_SECTION_NAV">
-                    <app-section-content>
-                        <app-table title="Role List" [dataSource]="rolesDataModel">
-                            <app-table-col label="Name" name="name"></app-table-col>
-                            <app-table-col label="Description" name="description"></app-table-col>
-                            <app-table-col label="Actions" name="actions"></app-table-col>
-                            <app-table-actions>
-                                <button
-                                    (click)="onAddRole()"
-                                    id="ADD_ROLE_DIALOG_BTN"
-                                    class="btn btn-primary btn-sm"
-                                >
-                                    Create
-                                </button>
-                            </app-table-actions>
-                            <ng-template let-role #table_body>
-                                <td>{{ role.name }}</td>
-                                <td>{{ role.description }}</td>
-                                <td>
-                                    <button
-                                        (click)="onRemoveRole(role)"
-                                        *ngIf="role.removable"
-                                        class="btn btn-sm"
-                                        [attr.data-cy-id]="role.name"
-                                        type="button"
-                                        aria-label="Remove role"
-                                    >
-                                        <i class="fa fa-solid fa-trash"></i>
-                                    </button>
-                                </td>
-                            </ng-template>
-                        </app-table>
-                    </app-section-content>
-                </app-op-section>
-            </app-op-tab>
-            <app-op-tab name="Apps">
-                <app-op-section name="Apps">
-                    <app-section-content>
-                        <app-table title="Created Apps" [dataSource]="createdAppsDataModel">
-                            <app-table-col label="Name" name="name"></app-table-col>
-                            <app-table-col label="Description" name="description"></app-table-col>
-                            <app-table-col label="Visibility" name="isPublic"></app-table-col>
-                            <app-table-col label="Actions" name="actions"></app-table-col>
-                            <app-table-actions>
-                                <button
-                                    (click)="onAddApp()"
-                                    id="ADD_APP_DIALOG_BTN"
-                                    class="btn btn-primary btn-sm"
-                                >
-                                    Create
-                                </button>
-                            </app-table-actions>
-                            <ng-template let-app #table_body>
-                                <td>{{ app.name }}</td>
-                                <td>{{ app.description }}</td>
-                                <td>
-                                    <span *ngIf="app.isPublic" class="badge bg-success me-2">Public</span>
-                                    <span *ngIf="!app.isPublic" class="badge bg-secondary me-2">Private</span>
-                                </td>
-                                <td>
-                                    <button
-                                        (click)="onDeleteApp(app)"
-                                        class="btn btn-sm"
-                                        data-test-id="delete"
-                                        type="button"
-                                        aria-label="Delete app"
-                                    >
-                                        <i class="fa fa-solid fa-trash"></i>
-                                    </button>
-                                    <button
-                                        *ngIf="app.onboardingEnabled"
-                                        (click)="onTestWebhook(app)"
-                                        class="btn btn-sm btn-outline-info ms-1"
-                                        type="button"
-                                        title="Test onboarding webhook"
-                                        aria-label="Test webhook"
-                                    >
-                                        <i class="fa fa-solid fa-plug"></i>
-                                    </button>
-                                </td>
-                            </ng-template>
-                        </app-table>
-                    </app-section-content>
-                </app-op-section>
-            </app-op-tab>
-            <app-op-tab name="Subscriptions">
-                <app-op-section name="Subscriptions">
-                    <app-section-content>
-                        <app-table title="Subscribed Apps" [dataSource]="subscribedAppsDataModel">
-                            <app-table-col label="Name" name="app.name"></app-table-col>
-                            <app-table-col label="Description" name="app.description"></app-table-col>
-                            <app-table-col label="Status" name="status"></app-table-col>
-                            <app-table-col label="Message" name="message"></app-table-col>
-                            <app-table-col label="Subscribed At" name="subscribedAt"></app-table-col>
-                            <app-table-col label="Actions" name="actions"></app-table-col>
-                            <ng-template let-subscription #table_body>
-                                <td>{{ subscription.app.name }}</td>
-                                <td>{{ subscription.app.description }}</td>
-                                <td>{{ subscription.status }}</td>
-                                <td>{{ subscription.message }}</td>
-                                <td>{{ subscription.subscribedAt | date }}</td>
-                                <td>
-                                    <button
-                                        (click)="onViewApp(subscription)"
-                                        class="btn btn-sm btn-primary me-2"
-                                        type="button"
-                                    >
-                                        View App
-                                    </button>
-                                    <button
-                                        (click)="onUnsubscribe(subscription)"
-                                        class="btn btn-sm btn-danger"
-                                        type="button"
-                                        aria-label="Unsubscribe"
-                                    >
-                                        <i class="fa fa-solid fa-trash"></i>
-                                    </button>
-                                </td>
-                            </ng-template>
-                        </app-table>
-                    </app-section-content>
-                </app-op-section>
-            </app-op-tab>
-            <app-op-tab name="Clients">
-                <app-op-section name="Clients" id="CLIENTS_SECTION_NAV">
-                    <app-section-content>
-                        <app-table title="Clients" [dataSource]="clientsDataModel">
-                            <app-table-col label="Name" name="name"></app-table-col>
-                            <app-table-col label="Client ID" name="clientId"></app-table-col>
-                            <app-table-col label="Client Type" name="isPublic"></app-table-col>
-                            <app-table-col label="Grant Types" name="grantTypes"></app-table-col>
-                            <app-table-col label="Actions" name="actions"></app-table-col>
-                            <app-table-actions>
-                                <button
-                                    (click)="onCreateClient()"
-                                    id="CREATE_CLIENT_BTN"
-                                    class="btn btn-primary btn-sm"
-                                >
-                                    Create
-                                </button>
-                            </app-table-actions>
-                            <ng-template let-client #table_body>
-                                <td>
-                                    <a
-                                        [routerLink]="['/admin/CL02/', client.clientId]"
-                                    >{{ client.name }}</a>
-                                </td>
-                                <td>{{ client.clientId }}</td>
-                                <td>
-                                    <span *ngIf="client.isPublic" class="badge bg-info">Public</span>
-                                    <span *ngIf="!client.isPublic" class="badge bg-secondary">Confidential</span>
-                                </td>
-                                <td>{{ client.grantTypes }}</td>
-                                <td>
-                                    <button
-                                        (click)="onDeleteClient(client)"
-                                        class="btn btn-sm"
-                                        type="button"
-                                        aria-label="Delete client"
-                                    >
-                                        <i class="fa fa-solid fa-trash"></i>
-                                    </button>
-                                </td>
-                            </ng-template>
-                        </app-table>
-                    </app-section-content>
-                </app-op-section>
-            </app-op-tab>
-            <app-op-tab name="Groups">
-                <app-op-section name="Groups" id="GROUPS_SECTION_NAV">
-                    <app-section-content>
-                        <app-table title="Group List" [dataSource]="groupsDataModel">
-                            <app-table-col label="Name" name="name"></app-table-col>
-                            <app-table-col label="Actions" name="actions"></app-table-col>
-                            <app-table-actions>
-                                <button
-                                    (click)="onCreateGroup()"
-                                    id="CREATE_GROUP_BTN"
-                                    class="btn btn-primary btn-sm"
-                                >
-                                    Create
-                                </button>
-                            </app-table-actions>
-                            <ng-template let-group #table_body>
-                                <td>
-                                    <a
-                                        [routerLink]="['/admin/GP02/', group.id]"
-                                    >{{ group.name }}</a>
-                                </td>
-                                <td>
-                                    <button
-                                        (click)="onDeleteGroup(group)"
-                                        class="btn btn-sm"
-                                        type="button"
-                                        aria-label="Delete group"
-                                    >
-                                        <i class="fa fa-solid fa-trash"></i>
-                                    </button>
-                                </td>
-                            </ng-template>
-                        </app-table>
-                    </app-section-content>
-                </app-op-section>
-            </app-op-tab>
-            <app-op-tab name="Keys">
-                <app-op-section name="Keys" id="KEYS_SECTION_NAV">
-                    <app-section-content>
-                        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3">
-                            <div>
-                                <!-- JWKS_MAX_ACTIVE_KEYS_PER_TENANT applies per algorithm -->
-                                <div id="ACTIVE_KEY_COUNTS" class="d-flex flex-wrap gap-3">
-                                    <span
-                                        *ngFor="let count of activeKeyCounts"
-                                        [id]="'ACTIVE_KEY_COUNT_' + count.algorithm"
-                                        [attr.data-algorithm]="count.algorithm"
-                                        [class]="count.active >= keyMetadata.maxActiveKeys ? 'text-warning fw-bold' : ''"
-                                    >
-                                        {{ count.algorithm }}: {{ count.active }} of {{ keyMetadata.maxActiveKeys }} active
-                                    </span>
-                                </div>
-                                <small class="text-muted">The active key limit applies per algorithm.</small>
-                            </div>
-                            <div class="d-flex align-items-center gap-2">
-                                <code id="JWKS_URL" class="text-break">{{ jwksUri }}</code>
-                                <button
-                                    *ngIf="jwksUri"
-                                    (click)="copyJwksUrl()"
-                                    class="btn btn-outline-secondary btn-sm"
-                                    id="COPY_JWKS_URL_BTN"
-                                    type="button"
-                                    title="Copy JWKS URL"
-                                    aria-label="Copy JWKS URL"
-                                >
-                                    <i class="fa fa-copy"></i>
-                                </button>
-                            </div>
+        @if (loadError) {
+            <admin-load-error
+                [message]="loadError"
+                listLink="/admin/TN01"
+                listLabel="All tenants"
+            ></admin-load-error>
+        }
+        @if (!loadError) {
+            <app-object-page [loading]="loading">
+                <app-op-title>
+                    {{ tenant.name }}
+                </app-op-title>
+                <app-op-subtitle>
+                    {{ tenant.domain }}
+                </app-op-subtitle>
+                <app-op-actions>
+                    <button
+                        (click)="onUpdateTenant()"
+                        id="UPDATE_TENANT_BTN"
+                        class="btn btn-primary btn-sm"
+                    >
+                        Update
+                    </button>
+                    <button
+                        (click)="onDeleteTenant()"
+                        id="DELETE_TENANT_BTN"
+                        class="btn btn-danger btn-sm ms-2"
+                    >
+                        Delete Tenant
+                    </button>
+                </app-op-actions>
+                <app-op-header>
+                    <div class="row">
+                        <div class="col-lg-5">
+                            <app-attribute label="Tenant Domain">
+                                {{ tenant.domain }}
+                            </app-attribute>
+                            <app-attribute label="Tenant Id">
+                                {{ tenant_id }}
+                            </app-attribute>
+                            <app-attribute label="Tenant Name">
+                                {{ tenant.name }}
+                            </app-attribute>
+                            <app-attribute label="Allow Sign Up">
+                                {{ tenant.allowSignUp ? 'Yes' : 'No' }}
+                            </app-attribute>
+                            <app-attribute label="Signing Algorithm">
+                                <span id="TENANT_SIGNING_ALGORITHM">{{ tenant.signingAlgorithm }}</span>
+                            </app-attribute>
                         </div>
-                        <app-table title="Signing Keys" [dataSource]="keysDataModel">
-                            <app-table-col label="Version" name="keyVersion"></app-table-col>
-                            <app-table-col label="Key ID" name="kid"></app-table-col>
-                            <app-table-col label="Algorithm" name="algorithm"></app-table-col>
-                            <app-table-col label="Status" name="status" sortable="false"></app-table-col>
-                            <app-table-col label="Created" name="createdAt"></app-table-col>
-                            <app-table-col label="Superseded" name="supersededAt"></app-table-col>
-                            <app-table-col label="Deactivated" name="deactivatedAt"></app-table-col>
-                            <app-table-actions>
-                                <button
-                                    (click)="onRotateKey()"
-                                    id="ROTATE_KEY_BTN"
-                                    class="btn btn-primary btn-sm"
-                                >
-                                    Rotate Key
-                                </button>
-                            </app-table-actions>
-                            <ng-template let-key #table_body>
-                                <td class="with-label">{{ key.keyVersion }}</td>
-                                <td>{{ key.kid ? key.kid.substring(0, 8) + '\u2026' : '' }}</td>
-                                <td>{{ key.algorithm }}</td>
-                                <td>
-                                    <span *ngIf="key.deactivatedAt" class="badge bg-secondary">Deactivated</span>
-                                    <span *ngIf="!key.deactivatedAt && key.isCurrent"
-                                          class="badge bg-success">Current</span>
-                                    <span *ngIf="!key.deactivatedAt && !key.isCurrent"
-                                          class="badge bg-warning text-dark">
-                                        Active
-                                        <small class="ms-1">{{ getOverlapCountdown(key) }}</small>
-                                    </span>
-                                </td>
-                                <td>{{ key.createdAt | date:'medium' }}</td>
-                                <td>{{ key.supersededAt ? (key.supersededAt | date:'medium') : '' }}</td>
-                                <td>{{ key.deactivatedAt ? (key.deactivatedAt | date:'medium') : '' }}</td>
-                            </ng-template>
-                        </app-table>
-                    </app-section-content>
-                </app-op-section>
-            </app-op-tab>
-        </app-object-page>
+                        <div class="col-lg-7">
+                            <app-attribute label="Client Id">
+                                <code>
+                                    <pre class="text-wrap text-break">{{ credentials.clientId }}</pre>
+                                </code>
+                            </app-attribute>
+                            <app-attribute label="Client Secret">
+                                <span class="text-muted">Secret is only shown at client creation time. Use the Clients tab to rotate secrets.</span>
+                            </app-attribute>
+                            <app-attribute label="Public Key">
+                                <code>
+                                    <pre class="public-key text-wrap text-break">{{ credentials.publicKey }}</pre>
+                                </code>
+                            </app-attribute>
+                        </div>
+                    </div>
+                </app-op-header>
+                <app-op-tab name="Members">
+                    <app-op-section name="Members" id="MEMBERS_SECTION_NAV">
+                        <app-section-content>
+                            <app-table title="Member List" [dataSource]="memberDataModel">
+                                <app-table-col label="Name" name="name"></app-table-col>
+                                <app-table-col label="Email" name="email"></app-table-col>
+                                <app-table-col label="Assigned Roles" name="roles" sortable="false" exportable="false"></app-table-col>
+                                <app-table-col label="Actions" name="actions"></app-table-col>
+                                <app-table-actions>
+                                    <button
+                                        (click)="onAddMember()"
+                                        id="OPEN_ADD_MEMBER_DIALOG_BTN"
+                                        class="btn btn-primary btn-sm"
+                                    >
+                                        Add
+                                    </button>
+                                </app-table-actions>
+                                <ng-template let-user #table_body>
+                                    <td>{{ user.name }}</td>
+                                    <td>{{ user.email }}</td>
+                                    <td>
+                                        <a
+                                            [routerLink]="['/admin/TNRL01', tenant_id, user.id]"
+                                        >View Role Assignments</a>
+                                    </td>
+                                    <td class="text-nowrap">
+                                        <button
+                                            (click)="sendInvitationAgain(user)"
+                                            [disabled]="sendingTo === user.id"
+                                            class="btn"
+                                            [attr.data-cy-invite]="user.email"
+                                            type="button"
+                                            title="Send the email again that tells them how to get in"
+                                            aria-label="Send email again"
+                                        >
+                                            <i class="fa fa-solid fa-envelope"></i>
+                                        </button>
+                                        <button
+                                            (click)="removeMember(user)"
+                                            class="btn"
+                                            [attr.data-cy-id]="user.email"
+                                            type="button"
+                                            aria-label="Remove member"
+                                        >
+                                            <i class="fa fa-solid fa-trash"></i>
+                                        </button>
+                                    </td>
+                                </ng-template>
+                            </app-table>
+                        </app-section-content>
+                    </app-op-section>
+                </app-op-tab>
+                <app-op-tab name="Roles">
+                    <app-op-section name="Roles" id="ROLES_SECTION_NAV">
+                        <app-section-content>
+                            <app-table title="Role List" [dataSource]="rolesDataModel">
+                                <app-table-col label="Name" name="name"></app-table-col>
+                                <app-table-col label="Description" name="description"></app-table-col>
+                                <app-table-col label="Actions" name="actions"></app-table-col>
+                                <app-table-actions>
+                                    <button
+                                        (click)="onAddRole()"
+                                        id="ADD_ROLE_DIALOG_BTN"
+                                        class="btn btn-primary btn-sm"
+                                    >
+                                        Create
+                                    </button>
+                                </app-table-actions>
+                                <ng-template let-role #table_body>
+                                    <td>{{ role.name }}</td>
+                                    <td>{{ role.description }}</td>
+                                    <td>
+                                        @if (role.removable) {
+                                            <button
+                                                (click)="onRemoveRole(role)"
+                                                class="btn btn-sm"
+                                                [attr.data-cy-id]="role.name"
+                                                type="button"
+                                                aria-label="Remove role"
+                                            >
+                                                <i class="fa fa-solid fa-trash"></i>
+                                            </button>
+                                        }
+                                    </td>
+                                </ng-template>
+                            </app-table>
+                        </app-section-content>
+                    </app-op-section>
+                </app-op-tab>
+                <app-op-tab name="Apps">
+                    <app-op-section name="Apps">
+                        <app-section-content>
+                            <app-table title="Created Apps" [dataSource]="createdAppsDataModel">
+                                <app-table-col label="Name" name="name"></app-table-col>
+                                <app-table-col label="Description" name="description"></app-table-col>
+                                <app-table-col label="Visibility" name="isPublic"></app-table-col>
+                                <app-table-col label="Actions" name="actions"></app-table-col>
+                                <app-table-actions>
+                                    <button
+                                        (click)="onAddApp()"
+                                        id="ADD_APP_DIALOG_BTN"
+                                        class="btn btn-primary btn-sm"
+                                    >
+                                        Create
+                                    </button>
+                                </app-table-actions>
+                                <ng-template let-app #table_body>
+                                    <td>{{ app.name }}</td>
+                                    <td>{{ app.description }}</td>
+                                    <td>
+                                        @if (app.isPublic) {
+                                            <span class="badge bg-success me-2">Public</span>
+                                        }
+                                        @if (!app.isPublic) {
+                                            <span class="badge bg-secondary me-2">Private</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <button
+                                            (click)="onDeleteApp(app)"
+                                            class="btn btn-sm"
+                                            data-test-id="delete"
+                                            type="button"
+                                            aria-label="Delete app"
+                                        >
+                                            <i class="fa fa-solid fa-trash"></i>
+                                        </button>
+                                        @if (app.onboardingEnabled) {
+                                            <button
+                                                (click)="onTestWebhook(app)"
+                                                class="btn btn-sm btn-outline-info ms-1"
+                                                type="button"
+                                                title="Test onboarding webhook"
+                                                aria-label="Test webhook"
+                                            >
+                                                <i class="fa fa-solid fa-plug"></i>
+                                            </button>
+                                        }
+                                    </td>
+                                </ng-template>
+                            </app-table>
+                        </app-section-content>
+                    </app-op-section>
+                </app-op-tab>
+                <app-op-tab name="Subscriptions">
+                    <app-op-section name="Subscriptions">
+                        <app-section-content>
+                            <app-table title="Subscribed Apps" [dataSource]="subscribedAppsDataModel">
+                                <app-table-col label="Name" name="app.name"></app-table-col>
+                                <app-table-col label="Description" name="app.description"></app-table-col>
+                                <app-table-col label="Status" name="status"></app-table-col>
+                                <app-table-col label="Message" name="message"></app-table-col>
+                                <app-table-col label="Subscribed At" name="subscribedAt"></app-table-col>
+                                <app-table-col label="Actions" name="actions"></app-table-col>
+                                <ng-template let-subscription #table_body>
+                                    <td>{{ subscription.app.name }}</td>
+                                    <td>{{ subscription.app.description }}</td>
+                                    <td>{{ subscription.status }}</td>
+                                    <td>{{ subscription.message }}</td>
+                                    <td>{{ subscription.subscribedAt | date }}</td>
+                                    <td>
+                                        <button
+                                            (click)="onViewApp(subscription)"
+                                            class="btn btn-sm btn-primary me-2"
+                                            type="button"
+                                        >
+                                            View App
+                                        </button>
+                                        <button
+                                            (click)="onUnsubscribe(subscription)"
+                                            class="btn btn-sm btn-danger"
+                                            type="button"
+                                            aria-label="Unsubscribe"
+                                        >
+                                            <i class="fa fa-solid fa-trash"></i>
+                                        </button>
+                                    </td>
+                                </ng-template>
+                            </app-table>
+                        </app-section-content>
+                    </app-op-section>
+                </app-op-tab>
+                <app-op-tab name="Clients">
+                    <app-op-section name="Clients" id="CLIENTS_SECTION_NAV">
+                        <app-section-content>
+                            <app-table title="Clients" [dataSource]="clientsDataModel">
+                                <app-table-col label="Name" name="name"></app-table-col>
+                                <app-table-col label="Client ID" name="clientId"></app-table-col>
+                                <app-table-col label="Client Type" name="isPublic"></app-table-col>
+                                <app-table-col label="Grant Types" name="grantTypes"></app-table-col>
+                                <app-table-col label="Actions" name="actions"></app-table-col>
+                                <app-table-actions>
+                                    <button
+                                        (click)="onCreateClient()"
+                                        id="CREATE_CLIENT_BTN"
+                                        class="btn btn-primary btn-sm"
+                                    >
+                                        Create
+                                    </button>
+                                </app-table-actions>
+                                <ng-template let-client #table_body>
+                                    <td>
+                                        <a
+                                            [routerLink]="['/admin/CL02/', client.clientId]"
+                                        >{{ client.name }}</a>
+                                    </td>
+                                    <td>{{ client.clientId }}</td>
+                                    <td>
+                                        @if (client.isPublic) {
+                                            <span class="badge bg-info">Public</span>
+                                        }
+                                        @if (!client.isPublic) {
+                                            <span class="badge bg-secondary">Confidential</span>
+                                        }
+                                    </td>
+                                    <td>{{ client.grantTypes }}</td>
+                                    <td>
+                                        <button
+                                            (click)="onDeleteClient(client)"
+                                            class="btn btn-sm"
+                                            type="button"
+                                            aria-label="Delete client"
+                                        >
+                                            <i class="fa fa-solid fa-trash"></i>
+                                        </button>
+                                    </td>
+                                </ng-template>
+                            </app-table>
+                        </app-section-content>
+                    </app-op-section>
+                </app-op-tab>
+                <app-op-tab name="Groups">
+                    <app-op-section name="Groups" id="GROUPS_SECTION_NAV">
+                        <app-section-content>
+                            <app-table title="Group List" [dataSource]="groupsDataModel">
+                                <app-table-col label="Name" name="name"></app-table-col>
+                                <app-table-col label="Actions" name="actions"></app-table-col>
+                                <app-table-actions>
+                                    <button
+                                        (click)="onCreateGroup()"
+                                        id="CREATE_GROUP_BTN"
+                                        class="btn btn-primary btn-sm"
+                                    >
+                                        Create
+                                    </button>
+                                </app-table-actions>
+                                <ng-template let-group #table_body>
+                                    <td>
+                                        <a
+                                            [routerLink]="['/admin/GP02/', group.id]"
+                                        >{{ group.name }}</a>
+                                    </td>
+                                    <td>
+                                        <button
+                                            (click)="onDeleteGroup(group)"
+                                            class="btn btn-sm"
+                                            type="button"
+                                            aria-label="Delete group"
+                                        >
+                                            <i class="fa fa-solid fa-trash"></i>
+                                        </button>
+                                    </td>
+                                </ng-template>
+                            </app-table>
+                        </app-section-content>
+                    </app-op-section>
+                </app-op-tab>
+                <app-op-tab name="Keys">
+                    <app-op-section name="Keys" id="KEYS_SECTION_NAV">
+                        <app-section-content>
+                            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3">
+                                <div>
+                                    <!-- JWKS_MAX_ACTIVE_KEYS_PER_TENANT applies per algorithm -->
+                                    <div id="ACTIVE_KEY_COUNTS" class="d-flex flex-wrap gap-3">
+                                        @for (count of activeKeyCounts; track count) {
+                                            <span
+                                                [id]="'ACTIVE_KEY_COUNT_' + count.algorithm"
+                                                [attr.data-algorithm]="count.algorithm"
+                                                [class]="count.active >= keyMetadata.maxActiveKeys ? 'text-warning fw-bold' : ''"
+                                            >
+                                                {{ count.algorithm }}: {{ count.active }} of {{ keyMetadata.maxActiveKeys }} active
+                                            </span>
+                                        }
+                                    </div>
+                                    <small class="text-muted">The active key limit applies per algorithm.</small>
+                                </div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <code id="JWKS_URL" class="text-break">{{ jwksUri }}</code>
+                                    @if (jwksUri) {
+                                        <button
+                                            (click)="copyJwksUrl()"
+                                            class="btn btn-outline-secondary btn-sm"
+                                            id="COPY_JWKS_URL_BTN"
+                                            type="button"
+                                            title="Copy JWKS URL"
+                                            aria-label="Copy JWKS URL"
+                                        >
+                                            <i class="fa fa-copy"></i>
+                                        </button>
+                                    }
+                                </div>
+                            </div>
+                            <app-table title="Signing Keys" [dataSource]="keysDataModel">
+                                <app-table-col label="Version" name="keyVersion"></app-table-col>
+                                <app-table-col label="Key ID" name="kid"></app-table-col>
+                                <app-table-col label="Algorithm" name="algorithm"></app-table-col>
+                                <app-table-col label="Status" name="status" sortable="false"></app-table-col>
+                                <app-table-col label="Created" name="createdAt"></app-table-col>
+                                <app-table-col label="Superseded" name="supersededAt"></app-table-col>
+                                <app-table-col label="Deactivated" name="deactivatedAt"></app-table-col>
+                                <app-table-actions>
+                                    <button
+                                        (click)="onRotateKey()"
+                                        id="ROTATE_KEY_BTN"
+                                        class="btn btn-primary btn-sm"
+                                    >
+                                        Rotate Key
+                                    </button>
+                                </app-table-actions>
+                                <ng-template let-key #table_body>
+                                    <td class="with-label">{{ key.keyVersion }}</td>
+                                    <td>{{ key.kid ? key.kid.substring(0, 8) + '\u2026' : '' }}</td>
+                                    <td>{{ key.algorithm }}</td>
+                                    <td>
+                                        @if (key.deactivatedAt) {
+                                            <span class="badge bg-secondary">Deactivated</span>
+                                        }
+                                        @if (!key.deactivatedAt && key.isCurrent) {
+                                            <span
+                                            class="badge bg-success">Current</span>
+                                        }
+                                        @if (!key.deactivatedAt && !key.isCurrent) {
+                                            <span
+                                                class="badge bg-warning text-dark">
+                                                Active
+                                                <small class="ms-1">{{ getOverlapCountdown(key) }}</small>
+                                            </span>
+                                        }
+                                    </td>
+                                    <td>{{ key.createdAt | date:'medium' }}</td>
+                                    <td>{{ key.supersededAt ? (key.supersededAt | date:'medium') : '' }}</td>
+                                    <td>{{ key.deactivatedAt ? (key.deactivatedAt | date:'medium') : '' }}</td>
+                                </ng-template>
+                            </app-table>
+                        </app-section-content>
+                    </app-op-section>
+                </app-op-tab>
+            </app-object-page>
+        }
     `,
     styles: [
         `

@@ -54,7 +54,9 @@ import {serverMessage} from '../server-message';
                 </button>
             </app-op-actions>
             <app-op-header>
-                <div *ngIf="loadError" class="alert alert-danger" role="alert">{{ loadError }}</div>
+                @if (loadError) {
+                    <div class="alert alert-danger" role="alert">{{ loadError }}</div>
+                }
                 <div class="row">
                     <div class="col-lg-5">
                         <app-attribute label="Tenant Domain">
@@ -74,8 +76,8 @@ import {serverMessage} from '../server-message';
                         <app-attribute label="Client Id">
                             <code>
                                 <pre class="text-wrap text-break">{{
-                                        credentials.clientId
-                                    }}</pre>
+                                    credentials.clientId
+                                }}</pre>
                             </code>
                         </app-attribute>
                         <app-attribute label="Client Secret">
@@ -87,8 +89,8 @@ import {serverMessage} from '../server-message';
                                 <summary>Show</summary>
                                 <code>
                                     <pre class="text-wrap text-break">{{
-                                            credentials.publicKey
-                                        }}</pre>
+                                        credentials.publicKey
+                                    }}</pre>
                                 </code>
                             </details>
                         </app-attribute>
@@ -136,13 +138,13 @@ import {serverMessage} from '../server-message';
                                 <td>{{ user.email }}</td>
                                 <td>
                                     <a
-                                        [routerLink]="[
-                                            '/TNRL01/',
-                                            tenant_id,
-                                            user.id,
-                                        ]"
-                                        
-                                    >View Role Assignments
+                                                                        [routerLink]="[
+                                                                                '/TNRL01/',
+                                                                                tenant_id,
+                                                                                user.id,
+                                                                        ]"
+
+                                        >View Role Assignments
                                     </a>
                                 </td>
                                 <td class="text-nowrap">
@@ -208,28 +210,29 @@ import {serverMessage} from '../server-message';
                             <ng-template let-role #table_body>
                                 <td>
                                     <a
-                                        [routerLink]="[
-                                            '/RL02',
-                                            tenant.id,
-                                            role.id,
-                                        ]"
-                                        
-                                    >{{ role.name }}
+                                                                        [routerLink]="[
+                                                                                '/RL02',
+                                                                                tenant.id,
+                                                                                role.id,
+                                                                        ]"
+
+                                        >{{ role.name }}
                                     </a>
                                 </td>
                                 <td>{{ role.description }}</td>
                                 <td>
-                                    <button
-                                        (click)="onRemoveRole(role)"
-                                        *ngIf="role.removable"
-                                        [disabled]="!isTenantAdmin"
-                                        class="btn btn-sm"
-                                        [attr.data-cy-id]="role.name"
-                                        type="button"
-                                        aria-label="Remove role"
-                                    >
-                                        <i class="fa fa-solid fa-trash"></i>
-                                    </button>
+                                    @if (role.removable) {
+                                        <button
+                                            (click)="onRemoveRole(role)"
+                                            [disabled]="!isTenantAdmin"
+                                            class="btn btn-sm"
+                                            [attr.data-cy-id]="role.name"
+                                            type="button"
+                                            aria-label="Remove role"
+                                        >
+                                            <i class="fa fa-solid fa-trash"></i>
+                                        </button>
+                                    }
                                 </td>
                             </ng-template>
                         </app-table>
@@ -276,18 +279,23 @@ import {serverMessage} from '../server-message';
                                 <td>{{ app.name }}</td>
                                 <td>{{ app.description }}</td>
                                 <td>
-                                    <span *ngIf="app.isPublic" class="badge bg-success me-2">Public</span>
-                                    <span *ngIf="!app.isPublic" class="badge bg-secondary me-2">Private</span>
+                                    @if (app.isPublic) {
+                                        <span class="badge bg-success me-2">Public</span>
+                                    }
+                                    @if (!app.isPublic) {
+                                        <span class="badge bg-secondary me-2">Private</span>
+                                    }
                                 </td>
                                 <td>
-                                    <button
-                                        *ngIf="!app.isPublic && isTenantAdmin"
-                                        (click)="onPublishApp(app)"
-                                        class="btn btn-sm btn-warning me-2"
-                                        type="button"
-                                    >
-                                        <i class="fa fa-bullhorn"></i> Publish
-                                    </button>
+                                    @if (!app.isPublic && isTenantAdmin) {
+                                        <button
+                                            (click)="onPublishApp(app)"
+                                            class="btn btn-sm btn-warning me-2"
+                                            type="button"
+                                        >
+                                            <i class="fa fa-bullhorn"></i> Publish
+                                        </button>
+                                    }
                                     <button
                                         (click)="onUpdateApp(app)"
                                         [disabled]="!isTenantAdmin"
@@ -298,17 +306,18 @@ import {serverMessage} from '../server-message';
                                     >
                                         <i class="fa fa-solid fa-pencil"></i>
                                     </button>
-                                    <button
-                                        *ngIf="app.onboardingEnabled"
-                                        (click)="onTestWebhook(app)"
-                                        [disabled]="!isTenantAdmin"
-                                        class="btn btn-sm btn-outline-info"
-                                        type="button"
-                                        title="Test onboarding webhook"
-                                        aria-label="Test webhook"
-                                    >
-                                        <i class="fa fa-solid fa-plug"></i>
-                                    </button>
+                                    @if (app.onboardingEnabled) {
+                                        <button
+                                            (click)="onTestWebhook(app)"
+                                            [disabled]="!isTenantAdmin"
+                                            class="btn btn-sm btn-outline-info"
+                                            type="button"
+                                            title="Test onboarding webhook"
+                                            aria-label="Test webhook"
+                                        >
+                                            <i class="fa fa-solid fa-plug"></i>
+                                        </button>
+                                    }
                                     <button
                                         (click)="onDeleteApp(app)"
                                         [disabled]="!isTenantAdmin"
@@ -437,13 +446,17 @@ import {serverMessage} from '../server-message';
                                 <td>
                                     <a
                                         [routerLink]="['/CL02', tenant_id, client.clientId]"
-                                        
+
                                     >{{ client.name }}</a>
                                 </td>
                                 <td>{{ client.clientId }}</td>
                                 <td>
-                                    <span *ngIf="client.isPublic" class="badge bg-info">Public</span>
-                                    <span *ngIf="!client.isPublic" class="badge bg-secondary">Confidential</span>
+                                    @if (client.isPublic) {
+                                        <span class="badge bg-info">Public</span>
+                                    }
+                                    @if (!client.isPublic) {
+                                        <span class="badge bg-secondary">Confidential</span>
+                                    }
                                 </td>
                                 <td>{{ client.grantTypes }}</td>
                                 <td>
@@ -488,7 +501,7 @@ import {serverMessage} from '../server-message';
                                 <td>
                                     <a
                                         [routerLink]="['/GP02', tenant_id, group.id]"
-                                        
+
                                     >{{ group.name }}</a>
                                 </td>
                                 <td>

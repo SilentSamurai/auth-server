@@ -10,9 +10,11 @@ import {ClientInfo} from './client-info.service';
     template: `
         <div class="h5 text-center mb-0" data-client-name>
             {{ client.name }}
-            <small *ngIf="client.name !== client.client_id" class="client-id text-body-secondary" data-client-id>
-                {{ client.client_id }}
-            </small>
+            @if (client.name !== client.client_id) {
+                <small class="client-id text-body-secondary" data-client-id>
+                    {{ client.client_id }}
+                </small>
+            }
         </div>
     `,
     styles: [`

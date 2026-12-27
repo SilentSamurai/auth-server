@@ -7,15 +7,18 @@ import {Component, Input} from '@angular/core';
             <div class="row align-items-center">
                 <div class="col-md-12 vh-80">
                     <div class="card card-container">
-                        <img
-                            *ngIf="imageUrl"
-                            [src]="imageUrl"
-                            alt=""
-                            class="profile-img-card"
-                            id="profile-img"
-                        />
+                        @if (imageUrl) {
+                            <img
+                                [src]="imageUrl"
+                                alt=""
+                                class="profile-img-card"
+                                id="profile-img"
+                            />
+                        }
 
-                        <div *ngIf="title" class="text-center strong">{{ title }}</div>
+                        @if (title) {
+                            <div class="text-center strong">{{ title }}</div>
+                        }
 
                         <div class="card-content">
                             <ng-content></ng-content>

@@ -67,7 +67,9 @@ export class ConfirmationService {
                     type="button"
                     id="CONFIRMATION_NO_BTN"
                 >
-                    <i class="{{ rejectIcon }} pe-2" *ngIf="rejectIcon"></i>
+                    @if (rejectIcon) {
+                        <i class="{{ rejectIcon }} pe-2"></i>
+                    }
                     No
                 </button>
                 <button
@@ -76,7 +78,9 @@ export class ConfirmationService {
                     type="button"
                     id="CONFIRMATION_YES_BTN"
                 >
-                    <i class="{{ acceptIcon }} pe-2" *ngIf="acceptIcon"></i>
+                    @if (acceptIcon) {
+                        <i class="{{ acceptIcon }} pe-2"></i>
+                    }
                     Yes
                 </button>
             </app-dialog-footer>

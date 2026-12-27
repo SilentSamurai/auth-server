@@ -15,11 +15,13 @@ const DOMAIN_TAKEN = 'This domain is registered already. Choose another one, '
     template: `
         <app-open-navbar></app-open-navbar>
         <app-centered-card imageUrl="/assets/logo.svg">
-            <div *ngIf="loading" class="align-middle text-center" style="padding-top:25%">
-                <div class="spinner-border m-5" role="status">
-                    <span class="visually-hidden">Loading...</span>
+            @if (loading) {
+                <div class="align-middle text-center" style="padding-top:25%">
+                    <div class="spinner-border m-5" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
                 </div>
-            </div>
+            }
 
             <h1 class="h4 text-center mt-3">Register your organization</h1>
 
@@ -30,106 +32,133 @@ const DOMAIN_TAKEN = 'This domain is registered already. Choose another one, '
                         <label for="orgName">Organization</label>
                         <div class="input-group">
                             <input class="form-control" formControlName="orgName" id="orgName"
-                                   [readonly]="currentStep != 1"
-                                   type="text" autocomplete="organization" placeholder="Organization"
-                                   aria-describedby="orgName-error"/>
+                                [readonly]="currentStep != 1"
+                                type="text" autocomplete="organization" placeholder="Organization"
+                                aria-describedby="orgName-error"/>
                         </div>
-                        <div
-                            *ngIf="registerForm.get('orgName')?.errors && (registerForm.get('orgName')?.touched || registerForm.get('orgName')?.dirty)"
-                            class="alert alert-danger mt-2" role="alert" id="orgName-error">
-                            Organization is required
-                        </div>
+                        @if (registerForm.get('orgName')?.errors && (registerForm.get('orgName')?.touched || registerForm.get('orgName')?.dirty)) {
+                            <div
+                                class="alert alert-danger mt-2" role="alert" id="orgName-error">
+                                Organization is required
+                            </div>
+                        }
                     </div>
                     <div class="form-group mt-3">
                         <label for="domain">Domain</label>
                         <div class="input-group">
                             <input #domainInput class="form-control" formControlName="domain" id="domain"
-                                   [readonly]="currentStep != 1"
-                                   type="text" autocomplete="off" placeholder="Domain"
-                                   autocapitalize="none" autocorrect="off" spellcheck="false"
-                                   aria-describedby="domain-error"/>
+                                [readonly]="currentStep != 1"
+                                type="text" autocomplete="off" placeholder="Domain"
+                                autocapitalize="none" autocorrect="off" spellcheck="false"
+                                aria-describedby="domain-error"/>
                         </div>
-                        <div
-                            *ngIf="registerForm.get('domain')?.errors && (registerForm.get('domain')?.touched || registerForm.get('domain')?.dirty)"
-                            class="alert alert-danger mt-2" role="alert" id="domain-error">
-                            <div *ngIf="registerForm.get('domain')?.errors?.['required']">Domain is required</div>
-                            {{ registerForm.get('domain')?.errors?.['refused'] }}
+                        @if (registerForm.get('domain')?.errors && (registerForm.get('domain')?.touched || registerForm.get('domain')?.dirty)) {
+                            <div
+                                class="alert alert-danger mt-2" role="alert" id="domain-error">
+                                @if (registerForm.get('domain')?.errors?.['required']) {
+                                    <div>Domain is required</div>
+                                }
+                                {{ registerForm.get('domain')?.errors?.['refused'] }}
+                            </div>
+                        }
+                    </div>
+                    @if (currentStep==1) {
+                        <div class="d-grid gap-2 py-3">
+                            <button class="btn btn-primary btn-block btn-lg" type="submit">
+                                Next
+                            </button>
                         </div>
-                    </div>
-                    <div *ngIf="currentStep==1" class="d-grid gap-2 py-3">
-                        <button class="btn btn-primary btn-block btn-lg" type="submit">
-                            Next
-                        </button>
-                    </div>
+                    }
                 </div>
                 <!-- STEP 2: Username, Email, Password (currentStep=2) -->
-                <div *ngIf="currentStep === 2">
-                    <!-- Above the fields: a message that comes up below one of them must not move it away -->
-                    <button (click)="currentStep = 1" [disabled]="loading" class="btn btn-link px-0" type="button">
-                        Back
-                    </button>
-                    <div class="form-group">
-                        <label for="username">Username</label>
-                        <div class="input-group">
-                            <input #nameInput class="form-control" formControlName="username" id="username" type="text"
-                                   autocomplete="name" placeholder="Username" aria-describedby="username-error"/>
-                        </div>
-                        <div
-                            *ngIf="registerForm.get('username')?.errors && (registerForm.get('username')?.touched || registerForm.get('username')?.dirty)"
-                            class="alert alert-danger mt-2" role="alert" id="username-error">
-                            <div *ngIf="registerForm.get('username')?.errors?.['required']">Username is required</div>
-                            <div *ngIf="registerForm.get('username')?.errors?.['minlength']">Username must be at least 3
-                                characters
-                            </div>
-                            <div *ngIf="registerForm.get('username')?.errors?.['maxlength']">Username must be at most 20
-                                characters
-                            </div>
-                        </div>
-                    </div>
-                    <div class="form-group mt-3">
-                        <label for="email">Email</label>
-                        <div class="input-group">
-                            <input class="form-control" formControlName="email" id="email" type="email"
-                                   autocomplete="username" placeholder="Email" aria-describedby="email-error"/>
-                        </div>
-                        <div
-                            *ngIf="registerForm.get('email')?.errors && (registerForm.get('email')?.touched || registerForm.get('email')?.dirty)"
-                            class="alert alert-danger mt-2" role="alert" id="email-error">
-                            <div *ngIf="registerForm.get('email')?.errors?.['required']">Email is required</div>
-                            <div *ngIf="registerForm.get('email')?.errors?.['email']">Must be a valid email
-                                address
-                            </div>
-                        </div>
-                    </div>
-                    <div class="form-group mt-3">
-                        <label for="password">Password</label>
-                        <div class="input-group">
-                            <input [type]="'password'" class="form-control" formControlName="password" id="password"
-                                   autocomplete="new-password" placeholder="Password"
-                                   aria-describedby="password-rule password-error"/>
-                        </div>
-                        <div class="form-text" id="password-rule">{{ passwordRule }}</div>
-                        <div
-                            *ngIf="registerForm.get('password')?.errors && (registerForm.get('password')?.touched || registerForm.get('password')?.dirty)"
-                            class="alert alert-danger mt-2" role="alert" id="password-error">
-                            <div *ngIf="registerForm.get('password')?.errors?.['required']">Password is required
-                            </div>
-                            <div *ngIf="registerForm.get('password')?.errors?.['pattern']">
-                                The password must have {{ passwordRule }}
-                            </div>
-                        </div>
-                    </div>
-                    <div class="d-grid gap-2 py-3">
-                        <button [disabled]="registerForm.invalid || loading" class="btn btn-primary btn-block btn-lg">
-                            Create Tenant
+                @if (currentStep === 2) {
+                    <div>
+                        <!-- Above the fields: a message that comes up below one of them must not move it away -->
+                        <button (click)="currentStep = 1" [disabled]="loading" class="btn btn-link px-0" type="button">
+                            Back
                         </button>
+                        <div class="form-group">
+                            <label for="username">Username</label>
+                            <div class="input-group">
+                                <input #nameInput class="form-control" formControlName="username" id="username" type="text"
+                                    autocomplete="name" placeholder="Username" aria-describedby="username-error"/>
+                            </div>
+                            @if (registerForm.get('username')?.errors && (registerForm.get('username')?.touched || registerForm.get('username')?.dirty)) {
+                                <div
+                                    class="alert alert-danger mt-2" role="alert" id="username-error">
+                                    @if (registerForm.get('username')?.errors?.['required']) {
+                                        <div>Username is required</div>
+                                    }
+                                    @if (registerForm.get('username')?.errors?.['minlength']) {
+                                        <div>Username must be at least 3
+                                            characters
+                                        </div>
+                                    }
+                                    @if (registerForm.get('username')?.errors?.['maxlength']) {
+                                        <div>Username must be at most 20
+                                            characters
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        </div>
+                        <div class="form-group mt-3">
+                            <label for="email">Email</label>
+                            <div class="input-group">
+                                <input class="form-control" formControlName="email" id="email" type="email"
+                                    autocomplete="username" placeholder="Email" aria-describedby="email-error"/>
+                            </div>
+                            @if (registerForm.get('email')?.errors && (registerForm.get('email')?.touched || registerForm.get('email')?.dirty)) {
+                                <div
+                                    class="alert alert-danger mt-2" role="alert" id="email-error">
+                                    @if (registerForm.get('email')?.errors?.['required']) {
+                                        <div>Email is required</div>
+                                    }
+                                    @if (registerForm.get('email')?.errors?.['email']) {
+                                        <div>Must be a valid email
+                                            address
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        </div>
+                        <div class="form-group mt-3">
+                            <label for="password">Password</label>
+                            <div class="input-group">
+                                <input [type]="'password'" class="form-control" formControlName="password" id="password"
+                                    autocomplete="new-password" placeholder="Password"
+                                    aria-describedby="password-rule password-error"/>
+                            </div>
+                            <div class="form-text" id="password-rule">{{ passwordRule }}</div>
+                            @if (registerForm.get('password')?.errors && (registerForm.get('password')?.touched || registerForm.get('password')?.dirty)) {
+                                <div
+                                    class="alert alert-danger mt-2" role="alert" id="password-error">
+                                    @if (registerForm.get('password')?.errors?.['required']) {
+                                        <div>Password is required
+                                        </div>
+                                    }
+                                    @if (registerForm.get('password')?.errors?.['pattern']) {
+                                        <div>
+                                            The password must have {{ passwordRule }}
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        </div>
+                        <div class="d-grid gap-2 py-3">
+                            <button [disabled]="registerForm.invalid || loading" class="btn btn-primary btn-block btn-lg">
+                                Create Tenant
+                            </button>
+                        </div>
                     </div>
-                </div>
+                }
                 <!-- Show error if sign up failed -->
-                <div *ngIf="isSignUpFailed" class="alert alert-warning" role="alert">
-                    Registration failed!<br/>
-                    {{ errorMessage }}
-                </div>
+                @if (isSignUpFailed) {
+                    <div class="alert alert-warning" role="alert">
+                        Registration failed!<br/>
+                        {{ errorMessage }}
+                    </div>
+                }
             </form>
 
             <div class="d-flex justify-content-evenly">

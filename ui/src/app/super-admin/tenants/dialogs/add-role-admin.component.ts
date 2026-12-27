@@ -26,20 +26,23 @@ import {errorMessage} from '../../error-message';
                             required
                             type="text"
                         />
-                        <div
-                            *ngIf="name.errors && addRoleForm.submitted"
-                            class="alert alert-danger"
-                            role="alert"
-                        >
-                            Role Name is required!
-                        </div>
+                        @if (name.errors && addRoleForm.submitted) {
+                            <div
+                                class="alert alert-danger"
+                                role="alert"
+                            >
+                                Role Name is required!
+                            </div>
+                        }
                     </div>
                 </form>
             </app-dialog-tab>
             <app-dialog-footer>
-                <div *ngIf="errorMessage" class="alert alert-danger w-100 mb-0" role="alert">
-                    {{ errorMessage }}
-                </div>
+                @if (errorMessage) {
+                    <div class="alert alert-danger w-100 mb-0" role="alert">
+                        {{ errorMessage }}
+                    </div>
+                }
                 <button
                     class="btn btn-primary"
                     type="submit"

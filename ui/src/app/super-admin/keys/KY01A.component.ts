@@ -42,16 +42,22 @@ import {FilterSelectOption} from '../../component/filter-bar/filter-select-field
                     <ng-template #table_body let-key>
                         <td>
                             <a [routerLink]="['/admin/TN02', key.tenant?.id]"
-                               >{{ key.tenant?.domain }}</a>
+                            >{{ key.tenant?.domain }}</a>
                         </td>
                         <td>{{ key.keyVersion }}</td>
                         <td>{{ key.kid ? key.kid.substring(0, 8) + '\u2026' : '' }}</td>
                         <td>{{ key.algorithm }}</td>
                         <td>
-                            <span *ngIf="key.deactivatedAt" class="badge bg-secondary">Deactivated</span>
-                            <span *ngIf="!key.deactivatedAt && key.isCurrent" class="badge bg-success">Current</span>
-                            <span *ngIf="!key.deactivatedAt && !key.isCurrent"
-                                  class="badge bg-warning text-dark">Active</span>
+                            @if (key.deactivatedAt) {
+                                <span class="badge bg-secondary">Deactivated</span>
+                            }
+                            @if (!key.deactivatedAt && key.isCurrent) {
+                                <span class="badge bg-success">Current</span>
+                            }
+                            @if (!key.deactivatedAt && !key.isCurrent) {
+                                <span
+                                class="badge bg-warning text-dark">Active</span>
+                            }
                         </td>
                         <td>{{ key.createdAt | date:'medium' }}</td>
                         <td>{{ key.supersededAt ? (key.supersededAt | date:'medium') : '' }}</td>

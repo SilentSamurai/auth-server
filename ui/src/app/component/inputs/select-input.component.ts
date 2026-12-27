@@ -28,7 +28,7 @@ import {randomId} from "../util/utils";
     selector: 'app-select-option',
     template: `
         <ng-template #ASO>
-            <ng-content></ng-content>
+                <ng-content></ng-content>
         </ng-template>
     `,
     styles: [''],
@@ -56,52 +56,61 @@ export class SelectOptionComponent implements OnInit {
     template: `
         <div class="form-group row mb-2">
             <label
-                class="col-12 col-md-4 col-form-label form-label fw-semibold text-md-end {{
-                    disabled ? 'p-disabled' : ''
-                }}"
+                        class="col-12 col-md-4 col-form-label form-label fw-semibold text-md-end {{
+                                disabled ? 'p-disabled' : ''
+                        }}"
                 for="{{ test_id }}_{{ formControlName }}_INPUT"
             >
-                {{ label }}:<span *ngIf="required" class="text-danger">*</span>
-            </label>
-            <div class="col-12 col-md-8">
-                <select
-                    class="form-select"
-                    [disabled]="disabled"
-                    (blur)="onTouched()"
-                    (change)="onSelectChange($event.target)"
-                >
-                    <option disabled value="" selected></option>
+                {{ label }}:@if (required) {
+                <span class="text-danger">*</span>
+            }
+        </label>
+        <div class="col-12 col-md-8">
+            <select
+                class="form-select"
+                [disabled]="disabled"
+                (blur)="onTouched()"
+                (change)="onSelectChange($event.target)"
+            >
+                <option disabled value="" selected></option>
+                @for (option of options; track option) {
                     <option
-                        *ngFor="let option of options"
                         class="text-truncate"
                         [value]="option.value"
-                        selected="{{
-                            value === option.value ? 'selected' : ''
-                        }}"
+                                        selected="{{
+                                                value === option.value ? 'selected' : ''
+                                        }}"
                     >
-                        <ng-container
-                            *ngIf="option.template"
-                            [ngTemplateOutlet]="option.template"
-                        ></ng-container>
+                        @if (option.template) {
+                            <ng-container
+                                [ngTemplateOutlet]="option.template"
+                            ></ng-container>
+                        }
                     </option>
-                </select>
-            </div>
+                }
+            </select>
+        </div>
+        @if (control.invalid && (control.dirty || control.touched)) {
             <div
-                *ngIf="control.invalid && (control.dirty || control.touched)"
                 class="text-danger text-end"
                 role="alert"
             >
-                <div *ngIf="control.hasError('required')">
-                    {{ label }} is required.
-                </div>
-                <ng-container *ngFor="let eh of inputErrors">
-                    <div *ngIf="control.hasError(eh.field)">
-                        <ng-container
-                            [ngTemplateOutlet]="eh.template"
-                        ></ng-container>
+                @if (control.hasError('required')) {
+                    <div>
+                        {{ label }} is required.
                     </div>
-                </ng-container>
+                }
+                @for (eh of inputErrors; track eh) {
+                    @if (control.hasError(eh.field)) {
+                        <div>
+                            <ng-container
+                                [ngTemplateOutlet]="eh.template"
+                            ></ng-container>
+                        </div>
+                    }
+                }
             </div>
+        }
         </div>
     `,
     styles: [``],

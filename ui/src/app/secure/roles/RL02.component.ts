@@ -19,238 +19,241 @@ import {serverMessage} from '../server-message';
     selector: 'app-RL02',
     template: `
         <secure-nav-bar></secure-nav-bar>
-        <div *ngIf="loadError" class="container mt-4">
-            <div class="alert alert-danger" role="alert">{{ loadError }}</div>
-            <a [routerLink]="['/TN02', tenantId]" fragment="ROLES">Back to the roles</a>
-        </div>
-        <app-object-page *ngIf="!loading && !loadError">
-            <app-op-title>
-                {{ role.name }}
-            </app-op-title>
-            <app-op-subtitle>
-                {{ role.tenant.name }}
-            </app-op-subtitle>
-            <app-op-actions>
-                <button
-                    (click)="onUpdateRole()"
-                    [disabled]="!isTenantAdmin"
-                    class="btn btn-primary btn-sm me-2"
-                >
-                    Update
-                </button>
-
-                <button
-                    (click)="onDeleteRole()"
-                    [disabled]="!isTenantAdmin || !role.removable"
-                    class="btn btn-danger btn-sm"
-                >
-                    Delete
-                </button>
-            </app-op-actions>
-            <app-op-header>
-                <div class="row">
-                    <div class="col-md">
-                        <app-attribute label="Name">
-                            {{ role.name }}
-                        </app-attribute>
-                        <app-attribute label="Description">
-                            {{ role.description }}
-                        </app-attribute>
+        @if (loadError) {
+            <div class="container mt-4">
+                <div class="alert alert-danger" role="alert">{{ loadError }}</div>
+                <a [routerLink]="['/TN02', tenantId]" fragment="ROLES">Back to the roles</a>
+            </div>
+        }
+        @if (!loading && !loadError) {
+            <app-object-page>
+                <app-op-title>
+                    {{ role.name }}
+                </app-op-title>
+                <app-op-subtitle>
+                    {{ role.tenant.name }}
+                </app-op-subtitle>
+                <app-op-actions>
+                    <button
+                        (click)="onUpdateRole()"
+                        [disabled]="!isTenantAdmin"
+                        class="btn btn-primary btn-sm me-2"
+                    >
+                        Update
+                    </button>
+                    <button
+                        (click)="onDeleteRole()"
+                        [disabled]="!isTenantAdmin || !role.removable"
+                        class="btn btn-danger btn-sm"
+                    >
+                        Delete
+                    </button>
+                </app-op-actions>
+                <app-op-header>
+                    <div class="row">
+                        <div class="col-md">
+                            <app-attribute label="Name">
+                                {{ role.name }}
+                            </app-attribute>
+                            <app-attribute label="Description">
+                                {{ role.description }}
+                            </app-attribute>
+                        </div>
+                        <div class="col-md">
+                            <app-attribute label="Tenant Id">
+                                {{ role.tenant.id }}
+                            </app-attribute>
+                            <app-attribute label="Tenant Name">
+                                {{ role.tenant.name }}
+                            </app-attribute>
+                        </div>
                     </div>
-                    <div class="col-md">
-                        <app-attribute label="Tenant Id">
-                            {{ role.tenant.id }}
-                        </app-attribute>
-                        <app-attribute label="Tenant Name">
-                            {{ role.tenant.name }}
-                        </app-attribute>
-                    </div>
-                </div>
-                <div class="row mt-2">
-                    <div class="col-md">
-                        <app-attribute label="Assigned App">
-                            <span *ngIf="role.app">{{ role.app.name }}</span>
-                            <span *ngIf="!role.app">No app assigned</span>
-                            <app-value-help-button
-                                classStyle="btn-sm btn-primary ms-2"
-                                [dataSource]="appsDM"
-                                [disabled]="!isTenantAdmin"
-                                [multi]="false"
-                                [selection]="role.app ? [role.app] : []"
-                                name="Select App"
-                                (onOpen)="onAppVhOpen()"
-                                (onClose)="onAppVhClose($event)"
-                            >
-                                <app-btn-content>
-                                    Assign App
-                                </app-btn-content>
-                                <app-vh-col label="Name" name="name"></app-vh-col>
-                                <app-vh-col label="Description" name="description"></app-vh-col>
-                                <ng-template #vh_body let-row>
-                                    <td>{{ row.name }}</td>
-                                    <td>{{ row.description }}</td>
-                                </ng-template>
-                            </app-value-help-button>
-                        </app-attribute>
-                    </div>
-                </div>
-            </app-op-header>
-            <app-op-tab name="Users">
-                <app-op-section name="Users">
-                    <app-section-action></app-section-action>
-                    <app-section-content>
-                        <app-table
-                            [dataSource]="usersDM"
-                            title="Users"
-                            scrollHeight="75vh"
-                        >
-                            <app-table-actions>
+                    <div class="row mt-2">
+                        <div class="col-md">
+                            <app-attribute label="Assigned App">
+                                @if (role.app) {
+                                    <span>{{ role.app.name }}</span>
+                                }
+                                @if (!role.app) {
+                                    <span>No app assigned</span>
+                                }
                                 <app-value-help-button
-                                    classStyle="btn-sm btn-primary"
-                                    [dataSource]="membersDM"
+                                    classStyle="btn-sm btn-primary ms-2"
+                                    [dataSource]="appsDM"
                                     [disabled]="!isTenantAdmin"
-                                    [multi]="true"
-                                    [selection]="users"
-                                    name="Select Users"
-                                    (onOpen)="onUserVhOpen()"
-                                    (onClose)="onUserVhClose($event)"
+                                    [multi]="false"
+                                    [selection]="role.app ? [role.app] : []"
+                                    name="Select App"
+                                    (onOpen)="onAppVhOpen()"
+                                    (onClose)="onAppVhClose($event)"
                                 >
                                     <app-btn-content>
-                                        Assign Users
+                                        Assign App
                                     </app-btn-content>
-                                    <app-vh-col
-                                        label="Email"
-                                        name="email"
-                                    ></app-vh-col>
-
+                                    <app-vh-col label="Name" name="name"></app-vh-col>
+                                    <app-vh-col label="Description" name="description"></app-vh-col>
                                     <ng-template #vh_body let-row>
-                                        <td>{{ row.email }}</td>
+                                        <td>{{ row.name }}</td>
+                                        <td>{{ row.description }}</td>
                                     </ng-template>
                                 </app-value-help-button>
-                            </app-table-actions>
-
-                            <app-table-col
-                                label="Name"
-                                name="name"
-                            ></app-table-col>
-                            <app-table-col
-                                label="Email"
-                                name="email"
-                            ></app-table-col>
-                            <app-table-col
-                                label="Actions"
-                                name="actions"
-                            ></app-table-col>
-
-                            <ng-template #table_body let-user>
-                                <td>{{ user.name }}</td>
-                                <td>{{ user.email }}</td>
-                                <td>
-                                    <button
-                                        (click)="onUserRemove(user)"
+                            </app-attribute>
+                        </div>
+                    </div>
+                </app-op-header>
+                <app-op-tab name="Users">
+                    <app-op-section name="Users">
+                        <app-section-action></app-section-action>
+                        <app-section-content>
+                            <app-table
+                                [dataSource]="usersDM"
+                                title="Users"
+                                scrollHeight="75vh"
+                            >
+                                <app-table-actions>
+                                    <app-value-help-button
+                                        classStyle="btn-sm btn-primary"
+                                        [dataSource]="membersDM"
                                         [disabled]="!isTenantAdmin"
-                                        class="btn btn-sm"
-                                        type="button"
-                                        aria-label="Remove user"
+                                        [multi]="true"
+                                        [selection]="users"
+                                        name="Select Users"
+                                        (onOpen)="onUserVhOpen()"
+                                        (onClose)="onUserVhClose($event)"
                                     >
-                                        <i class="fa fa-solid fa-trash"></i>
+                                        <app-btn-content>
+                                            Assign Users
+                                        </app-btn-content>
+                                        <app-vh-col
+                                            label="Email"
+                                            name="email"
+                                        ></app-vh-col>
+                                        <ng-template #vh_body let-row>
+                                            <td>{{ row.email }}</td>
+                                        </ng-template>
+                                    </app-value-help-button>
+                                </app-table-actions>
+                                <app-table-col
+                                    label="Name"
+                                    name="name"
+                                ></app-table-col>
+                                <app-table-col
+                                    label="Email"
+                                    name="email"
+                                ></app-table-col>
+                                <app-table-col
+                                    label="Actions"
+                                    name="actions"
+                                ></app-table-col>
+                                <ng-template #table_body let-user>
+                                    <td>{{ user.name }}</td>
+                                    <td>{{ user.email }}</td>
+                                    <td>
+                                        <button
+                                            (click)="onUserRemove(user)"
+                                            [disabled]="!isTenantAdmin"
+                                            class="btn btn-sm"
+                                            type="button"
+                                            aria-label="Remove user"
+                                        >
+                                            <i class="fa fa-solid fa-trash"></i>
+                                        </button>
+                                    </td>
+                                </ng-template>
+                            </app-table>
+                        </app-section-content>
+                    </app-op-section>
+                </app-op-tab>
+                <app-op-tab name="Policies">
+                    <app-op-section name="Policies">
+                        <app-section-content>
+                            <app-table
+                                [dataSource]="policiesDM"
+                                title="Policies"
+                                scrollHeight="75vh"
+                            >
+                                <app-table-actions>
+                                    <button
+                                        class="btn btn-sm btn-primary"
+                                        [disabled]="!isTenantAdmin"
+                                        (click)="openCreatePolicyModal()"
+                                    >
+                                        New Policy
                                     </button>
-                                </td>
-                            </ng-template>
-                        </app-table>
-                    </app-section-content>
-                </app-op-section>
-            </app-op-tab>
-
-            <app-op-tab name="Policies">
-                <app-op-section name="Policies">
-                    <app-section-content>
-                        <app-table
-                            [dataSource]="policiesDM"
-                            title="Policies"
-                            scrollHeight="75vh"
-                        >
-                            <app-table-actions>
-                                <button
-                                    class="btn btn-sm btn-primary"
-                                    [disabled]="!isTenantAdmin"
-                                    (click)="openCreatePolicyModal()"
-                                >
-                                    New Policy
-                                </button>
-                            </app-table-actions>
-
-                            <app-table-col
-                                label="Effect"
-                                name="effect"
-                            ></app-table-col>
-                            <app-table-col
-                                label="Action"
-                                name="action"
-                            ></app-table-col>
-                            <app-table-col
-                                label="Subject"
-                                name="subject"
-                            ></app-table-col>
-                            <app-table-col
-                                label="Conditions"
-                                name="conditions"
-                            ></app-table-col>
-                            <app-table-col
-                                label="Actions"
-                                name="actions"
-                            ></app-table-col>
-
-                            <ng-template #table_body let-policy>
-                                <td class="with-label">{{ policy.effect }}</td>
-                                <td>{{ policy.action }}</td>
-                                <td>{{ policy.subject }}</td>
-                                <td>
-                                    {{
+                                </app-table-actions>
+                                <app-table-col
+                                    label="Effect"
+                                    name="effect"
+                                ></app-table-col>
+                                <app-table-col
+                                    label="Action"
+                                    name="action"
+                                ></app-table-col>
+                                <app-table-col
+                                    label="Subject"
+                                    name="subject"
+                                ></app-table-col>
+                                <app-table-col
+                                    label="Conditions"
+                                    name="conditions"
+                                ></app-table-col>
+                                <app-table-col
+                                    label="Actions"
+                                    name="actions"
+                                ></app-table-col>
+                                <ng-template #table_body let-policy>
+                                    <td class="with-label">{{ policy.effect }}</td>
+                                    <td>{{ policy.action }}</td>
+                                    <td>{{ policy.subject }}</td>
+                                    <td>
+                                        {{
                                         isEmpty(policy.conditions)
-                                            ? ''
-                                            : '{...}'
-                                    }}
-                                </td>
-                                <td>
-                                    <button
-                                        class="btn btn-sm btn-success me-2"
-                                        (click)="openViewPolicyModal(policy.id)"
-                                        aria-label="View policy"
-                                    >
-                                        <i class="fa fa-eye"></i>
-                                    </button>
-                                    <button
-                                        class="btn btn-sm btn-warning me-2"
-                                        [disabled]="!isTenantAdmin"
-                                        (click)="
-                                            openUpdatePolicyModal(policy.id)
-                                        "
-                                        aria-label="Edit policy"
-                                    >
-                                        <i class="fa fa-pencil"></i>
-                                    </button>
-                                    <button
-                                        class="btn btn-sm btn-danger"
-                                        [disabled]="!isTenantAdmin"
-                                        (click)="onPolicyRemove(policy)"
-                                        aria-label="Delete policy"
-                                    >
-                                        <i class="fa fa-trash"></i>
-                                    </button>
-                                </td>
-                            </ng-template>
-                        </app-table>
-                    </app-section-content>
-                </app-op-section>
-            </app-op-tab>
-        </app-object-page>
+                                        ? ''
+                                        : '{...}'
+                                        }}
+                                    </td>
+                                    <td>
+                                        <button
+                                            class="btn btn-sm btn-success me-2"
+                                            (click)="openViewPolicyModal(policy.id)"
+                                            aria-label="View policy"
+                                        >
+                                            <i class="fa fa-eye"></i>
+                                        </button>
+                                        <button
+                                            class="btn btn-sm btn-warning me-2"
+                                            [disabled]="!isTenantAdmin"
+                                                                        (click)="
+                                                                                openUpdatePolicyModal(policy.id)
+                                                                        "
+                                            aria-label="Edit policy"
+                                        >
+                                            <i class="fa fa-pencil"></i>
+                                        </button>
+                                        <button
+                                            class="btn btn-sm btn-danger"
+                                            [disabled]="!isTenantAdmin"
+                                            (click)="onPolicyRemove(policy)"
+                                            aria-label="Delete policy"
+                                        >
+                                            <i class="fa fa-trash"></i>
+                                        </button>
+                                    </td>
+                                </ng-template>
+                            </app-table>
+                        </app-section-content>
+                    </app-op-section>
+                </app-op-tab>
+            </app-object-page>
+        }
 
-        <div class="text-center mt-5" *ngIf="loading">
-            <div class="spinner-border" role="status">
-                <span class="visually-hidden">Loading...</span>
+        @if (loading) {
+            <div class="text-center mt-5">
+                <div class="spinner-border" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
             </div>
-        </div>
+        }
     `,
     styles: [''],
     standalone: false

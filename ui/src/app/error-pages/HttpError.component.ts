@@ -22,7 +22,9 @@ const ERRORS: Record<string, { title: string, text: string }> = {
             <h1 class="h3">{{ error.title }}</h1>
             <p>{{ error.text }}</p>
             <div class="d-flex justify-content-center gap-2">
-                <a *ngIf="isLoggedIn" class="btn btn-primary" routerLink="/home">Go to the home page</a>
+                @if (isLoggedIn) {
+                    <a class="btn btn-primary" routerLink="/home">Go to the home page</a>
+                }
                 <a class="btn" [class]="isLoggedIn ? 'btn-outline-primary' : 'btn-primary'" routerLink="/login">
                     {{ isLoggedIn ? 'Use another account' : 'Log in' }}
                 </a>

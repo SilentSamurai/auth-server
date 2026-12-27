@@ -35,50 +35,60 @@ const REQUEST_PARAMS = ['id_token_hint', 'client_id', 'post_logout_redirect_uri'
             imageUrl="/assets/logo.svg"
         >
             <div [attr.data-view]="view" aria-live="polite">
-                <div *ngIf="view === 'loading'" class="align-middle text-center" style="padding-top:25%">
-                    <div class="spinner-border m-5" role="status">
-                        <span class="visually-hidden">Loading...</span>
+                @if (view === 'loading') {
+                    <div class="align-middle text-center" style="padding-top:25%">
+                        <div class="spinner-border m-5" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
                     </div>
-                </div>
+                }
 
-                <div *ngIf="view === 'confirm'" class="text-center py-4">
-                    <h4>Do you want to sign out?</h4>
-                    <p class="text-muted">To stay signed in, just leave this page.</p>
-                    <div class="d-grid">
-                        <button (click)="signOut()" class="btn btn-primary btn-lg" id="SIGN_OUT_BTN" type="button">
-                            Sign Out
-                        </button>
+                @if (view === 'confirm') {
+                    <div class="text-center py-4">
+                        <h4>Do you want to sign out?</h4>
+                        <p class="text-muted">To stay signed in, just leave this page.</p>
+                        <div class="d-grid">
+                            <button (click)="signOut()" class="btn btn-primary btn-lg" id="SIGN_OUT_BTN" type="button">
+                                Sign Out
+                            </button>
+                        </div>
                     </div>
-                </div>
+                }
 
-                <div *ngIf="view === 'done'" class="text-center py-4">
-                    <i class="fa fa-check-circle text-success" style="font-size: 48px;"></i>
-                    <h4 class="mt-3">You have been logged out</h4>
-                    <p class="text-muted">Your session has been ended successfully.</p>
-                </div>
-
-                <div *ngIf="view === 'failed'" class="text-center py-4" role="alert">
-                    <i class="fa fa-exclamation-triangle text-danger" style="font-size: 48px;"></i>
-                    <h4 class="mt-3">You are still signed in</h4>
-                    <p class="text-muted">Signing out did not work. Please try again.</p>
-                    <div class="d-grid">
-                        <button (click)="tryAgain()" class="btn btn-primary btn-lg" id="TRY_AGAIN_BTN" type="button">
-                            Try Again
-                        </button>
+                @if (view === 'done') {
+                    <div class="text-center py-4">
+                        <i class="fa fa-check-circle text-success" style="font-size: 48px;"></i>
+                        <h4 class="mt-3">You have been logged out</h4>
+                        <p class="text-muted">Your session has been ended successfully.</p>
                     </div>
-                </div>
+                }
 
-                <div *ngIf="view === 'invalid'" class="text-center py-4" role="alert">
-                    <i class="fa fa-exclamation-triangle text-danger" style="font-size: 48px;"></i>
-                    <h4 class="mt-3">You have not been signed out</h4>
-                    <p class="text-muted">The application sent a sign-out request that is not valid.</p>
-                    <div class="d-grid">
-                        <button (click)="signOutWithoutApplication()" class="btn btn-primary btn-lg"
+                @if (view === 'failed') {
+                    <div class="text-center py-4" role="alert">
+                        <i class="fa fa-exclamation-triangle text-danger" style="font-size: 48px;"></i>
+                        <h4 class="mt-3">You are still signed in</h4>
+                        <p class="text-muted">Signing out did not work. Please try again.</p>
+                        <div class="d-grid">
+                            <button (click)="tryAgain()" class="btn btn-primary btn-lg" id="TRY_AGAIN_BTN" type="button">
+                                Try Again
+                            </button>
+                        </div>
+                    </div>
+                }
+
+                @if (view === 'invalid') {
+                    <div class="text-center py-4" role="alert">
+                        <i class="fa fa-exclamation-triangle text-danger" style="font-size: 48px;"></i>
+                        <h4 class="mt-3">You have not been signed out</h4>
+                        <p class="text-muted">The application sent a sign-out request that is not valid.</p>
+                        <div class="d-grid">
+                            <button (click)="signOutWithoutApplication()" class="btn btn-primary btn-lg"
                                 id="SIGN_OUT_ANYWAY_BTN" type="button">
-                            Sign Out Anyway
-                        </button>
+                                Sign Out Anyway
+                            </button>
+                        </div>
                     </div>
-                </div>
+                }
             </div>
         </app-centered-card>
     `,

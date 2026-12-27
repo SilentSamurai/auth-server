@@ -17,41 +17,44 @@ import {errorMessage} from '../../error-message';
                 >
                     <div class="mb-3 form-group">
                         <label class="form-label" for="update.group.name"
-                        >Name</label
+                            >Name</label
                         >
-                        <input
-                            #name="ngModel"
-                            [(ngModel)]="form.name"
-                            class="form-control"
-                            id="update.group.name"
-                            name="name"
-                            required
-                            type="text"
-                        />
-                        <div
-                            *ngIf="name.errors && updateGroupForm.submitted"
-                            class="alert alert-danger"
-                            role="alert"
-                        >
-                            Name is required!
+                            <input
+                                #name="ngModel"
+                                [(ngModel)]="form.name"
+                                class="form-control"
+                                id="update.group.name"
+                                name="name"
+                                required
+                                type="text"
+                            />
+                            @if (name.errors && updateGroupForm.submitted) {
+                                <div
+                                    class="alert alert-danger"
+                                    role="alert"
+                                >
+                                    Name is required!
+                                </div>
+                            }
                         </div>
-                    </div>
-                </form>
-            </app-dialog-tab>
-            <app-dialog-footer>
-                <div *ngIf="errorMessage" class="alert alert-danger w-100 mb-0" role="alert">
-                    {{ errorMessage }}
-                </div>
-                <button
-                    class="btn btn-primary"
-                    type="submit"
-                    [disabled]="submitting"
-                    (click)="updateGroupForm.onSubmit($event)"
-                >
-                    Update
-                </button>
-            </app-dialog-footer>
-        </app-standard-dialog>
+                    </form>
+                </app-dialog-tab>
+                <app-dialog-footer>
+                    @if (errorMessage) {
+                        <div class="alert alert-danger w-100 mb-0" role="alert">
+                            {{ errorMessage }}
+                        </div>
+                    }
+                    <button
+                        class="btn btn-primary"
+                        type="submit"
+                        [disabled]="submitting"
+                        (click)="updateGroupForm.onSubmit($event)"
+                    >
+                        Update
+                    </button>
+                </app-dialog-footer>
+            </app-standard-dialog>
     `,
     styles: [''],
     standalone: false

@@ -61,21 +61,23 @@ import {ObjectPageTabComponent} from './object-page-tab.component';
                                     #tabBar
                                     class="nav flex-wrap flex-md-nowrap overflow-x-auto overflow-y-hidden"
                                 >
-                                    <li class="nav-item" *ngFor="let tab of tabs">
-                                        <button
-                                            class="nav-link text-uppercase"
-                                            [class.nav-tab-btn]="currentTab === tab"
-                                            [attr.aria-current]="
-                                            currentTab === tab ? 'page' : null
-                                        "
-                                            id="{{
-                                            tab.name.toUpperCase()
-                                        }}_SECTION_NAV"
-                                            (click)="onNavButtonClick(tab)"
-                                        >
-                                            <strong>{{ tab.name }}</strong>
-                                        </button>
-                                    </li>
+                                    @for (tab of tabs; track tab) {
+                                        <li class="nav-item">
+                                            <button
+                                                class="nav-link text-uppercase"
+                                                [class.nav-tab-btn]="currentTab === tab"
+                                                                                [attr.aria-current]="
+                                                                                currentTab === tab ? 'page' : null
+                                                                        "
+                                                                                id="{{
+                                                                                tab.name.toUpperCase()
+                                                                        }}_SECTION_NAV"
+                                                (click)="onNavButtonClick(tab)"
+                                            >
+                                                <strong>{{ tab.name }}</strong>
+                                            </button>
+                                        </li>
+                                    }
                                 </ul>
                             </div>
                         </div>
@@ -83,16 +85,18 @@ import {ObjectPageTabComponent} from './object-page-tab.component';
                 </div>
 
                 <div class="container flex-fill content-area" [class.fill-screen]="startsAtTab">
-                    <ng-container *ngIf="singlePage">
-                        <div *ngFor="let tab of tabs" id="{{ tab.name.toUpperCase() }}">
-                            <ng-container [ngTemplateOutlet]="tab.template">
-                            </ng-container>
-                        </div>
-                    </ng-container>
-                    <ng-container *ngIf="!singlePage && currentTab">
+                    @if (singlePage) {
+                        @for (tab of tabs; track tab) {
+                            <div id="{{ tab.name.toUpperCase() }}">
+                                <ng-container [ngTemplateOutlet]="tab.template">
+                                </ng-container>
+                            </div>
+                        }
+                    }
+                    @if (!singlePage && currentTab) {
                         <ng-container [ngTemplateOutlet]="currentTab.template">
                         </ng-container>
-                    </ng-container>
+                    }
                 </div>
             </div>
         </app-loader>

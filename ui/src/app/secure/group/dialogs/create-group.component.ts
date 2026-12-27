@@ -9,7 +9,9 @@ import {serverMessage} from '../../server-message';
     template: `
         <app-standard-dialog title="Create Group">
             <app-dialog-tab>
-                <div *ngIf="errorMessage" class="alert alert-danger" role="alert">{{ errorMessage }}</div>
+                @if (errorMessage) {
+                    <div class="alert alert-danger" role="alert">{{ errorMessage }}</div>
+                }
                 <form
                     #createGroupForm="ngForm"
                     (ngSubmit)="createGroupForm.form.valid && onSubmit()"
@@ -27,13 +29,14 @@ import {serverMessage} from '../../server-message';
                             required
                             type="text"
                         />
-                        <div
-                            *ngIf="name.errors && createGroupForm.submitted"
-                            class="alert alert-danger"
-                            role="alert"
-                        >
-                            Name is required!
-                        </div>
+                        @if (name.errors && createGroupForm.submitted) {
+                            <div
+                                class="alert alert-danger"
+                                role="alert"
+                            >
+                                Name is required!
+                            </div>
+                        }
                     </div>
                 </form>
             </app-dialog-tab>

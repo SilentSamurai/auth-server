@@ -38,32 +38,36 @@ export class InternalFilter {
             </label>
             <div class="">
                 <div class="input-group-sm input-group">
-                    <input
-                        *ngIf="internalFilter.conditions.length <= 1"
-                        class="form-control form-control-sm"
-                        id="FILTER_FIELD_{{ internalFilter.name }}"
-                        [attr.aria-label]="internalFilter.label"
-                        [(ngModel)]="internalFilter.conditions[0].value"
-                        type="text"
-                    />
-                    <div
-                        *ngIf="internalFilter.conditions.length > 1"
-                        class="form-control form-control-sm d-flex align-items-center gap-1"
-                        style="cursor: pointer; height: calc(1.5em + 0.5rem + 2px); padding: 0.15rem 0.35rem; overflow-x: auto; overflow-y: hidden; flex-wrap: nowrap;"
-                        (click)="openValueHelp()"
-                    >
-                        <span *ngFor="let c of internalFilter.conditions; index as i" class="filter-chip">
-                            {{ c.operator.symbol }} {{ c.value }}
-                            <button
-                                type="button"
-                                class="filter-chip-remove"
-                                [attr.aria-label]="'Remove ' + c.operator.symbol + ' ' + c.value"
-                                (click)="$event.stopPropagation(); removeCondition(i)"
-                            >
-                                <i class="fa fa-times-circle" aria-hidden="true"></i>
-                            </button>
-                        </span>
-                    </div>
+                    @if (internalFilter.conditions.length <= 1) {
+                        <input
+                            class="form-control form-control-sm"
+                            id="FILTER_FIELD_{{ internalFilter.name }}"
+                            [attr.aria-label]="internalFilter.label"
+                            [(ngModel)]="internalFilter.conditions[0].value"
+                            type="text"
+                        />
+                    }
+                    @if (internalFilter.conditions.length > 1) {
+                        <div
+                            class="form-control form-control-sm d-flex align-items-center gap-1"
+                            style="cursor: pointer; height: calc(1.5em + 0.5rem + 2px); padding: 0.15rem 0.35rem; overflow-x: auto; overflow-y: hidden; flex-wrap: nowrap;"
+                            (click)="openValueHelp()"
+                        >
+                            @for (c of internalFilter.conditions; track c; let i = $index) {
+                                <span class="filter-chip">
+                                    {{ c.operator.symbol }} {{ c.value }}
+                                    <button
+                                        type="button"
+                                        class="filter-chip-remove"
+                                        [attr.aria-label]="'Remove ' + c.operator.symbol + ' ' + c.value"
+                                        (click)="$event.stopPropagation(); removeCondition(i)"
+                                    >
+                                        <i class="fa fa-times-circle" aria-hidden="true"></i>
+                                    </button>
+                                </span>
+                            }
+                        </div>
+                    }
                     <button
                         (click)="openValueHelp()"
                         class="input-group-text btn btn-outline-secondary"

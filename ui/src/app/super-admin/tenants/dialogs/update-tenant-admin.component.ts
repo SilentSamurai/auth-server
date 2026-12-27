@@ -26,13 +26,14 @@ import {errorMessage} from '../../error-message';
                             required
                             type="text"
                         />
-                        <div
-                            *ngIf="name.errors && updateTenantForm.submitted"
-                            class="text-danger"
-                            role="alert"
-                        >
-                            Name is required!
-                        </div>
+                        @if (name.errors && updateTenantForm.submitted) {
+                            <div
+                                class="text-danger"
+                                role="alert"
+                            >
+                                Name is required!
+                            </div>
+                        }
                     </div>
                     <div class="mb-3">
                         <label class="form-label" for="update.tenant.domain">Domain</label>
@@ -61,9 +62,11 @@ import {errorMessage} from '../../error-message';
                 </form>
             </app-dialog-tab>
             <app-dialog-footer>
-                <div *ngIf="errorMessage" class="alert alert-danger w-100 mb-0" role="alert">
-                    {{ errorMessage }}
-                </div>
+                @if (errorMessage) {
+                    <div class="alert alert-danger w-100 mb-0" role="alert">
+                        {{ errorMessage }}
+                    </div>
+                }
                 <button
                     id="UPDATE_TENANT_SAVE_BTN"
                     [disabled]="submitting"

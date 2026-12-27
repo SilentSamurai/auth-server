@@ -36,25 +36,33 @@ export const DEPRECATED_EDDSA_OPTION = {value: 'EdDSA', label: 'EdDSA — old na
                         id="rotate.key.algorithm"
                         name="algorithm"
                     >
-                        <option *ngFor="let option of options" [value]="option.value">{{ option.label }}</option>
+                        @for (option of options; track option) {
+                            <option [value]="option.value">{{ option.label }}</option>
+                        }
                     </select>
                     <div class="form-text">
                         The tenant keeps an RS256 key next to the chosen one: ID tokens are RS256 unless a client
                         registers the tenant's algorithm for them. Keys being replaced stay published until the
                         tokens they signed expire.
                     </div>
-                    <div *ngIf="algorithm !== currentAlgorithm" class="form-text fw-bold" id="ROTATE_KEY_ALGORITHM_CHANGE">
-                        This changes the tenant's signing algorithm from {{ currentAlgorithm }} to {{ algorithm }}.
-                        Later rotations keep {{ algorithm }} until another algorithm is picked.
-                    </div>
-                    <div *ngIf="algorithm === 'ML-DSA-87'" class="form-text text-warning" id="ROTATE_KEY_SIZE_WARNING">
-                        ML-DSA-87 access tokens are about 7 KB, close to the common 8 KB request header limit
-                        of proxies such as nginx.
-                    </div>
+                    @if (algorithm !== currentAlgorithm) {
+                        <div class="form-text fw-bold" id="ROTATE_KEY_ALGORITHM_CHANGE">
+                            This changes the tenant's signing algorithm from {{ currentAlgorithm }} to {{ algorithm }}.
+                            Later rotations keep {{ algorithm }} until another algorithm is picked.
+                        </div>
+                    }
+                    @if (algorithm === 'ML-DSA-87') {
+                        <div class="form-text text-warning" id="ROTATE_KEY_SIZE_WARNING">
+                            ML-DSA-87 access tokens are about 7 KB, close to the common 8 KB request header limit
+                            of proxies such as nginx.
+                        </div>
+                    }
                 </div>
-                <div *ngIf="errorMessage" class="alert alert-danger mb-0" id="ROTATE_KEY_ERROR" role="alert">
-                    {{ errorMessage }}
-                </div>
+                @if (errorMessage) {
+                    <div class="alert alert-danger mb-0" id="ROTATE_KEY_ERROR" role="alert">
+                        {{ errorMessage }}
+                    </div>
+                }
             </app-dialog-tab>
             <app-dialog-footer>
                 <button

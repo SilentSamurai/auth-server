@@ -14,90 +14,117 @@ import {PASSWORD_PATTERN, PASSWORD_RULE} from './password-rule';
         <app-open-navbar></app-open-navbar>
         <app-centered-card imageUrl="/assets/logo.svg">
             <h1 class="h4 text-center mt-3">Sign up</h1>
-            <app-client-name *ngIf="client" [client]="client"></app-client-name>
+            @if (client) {
+                <app-client-name [client]="client"></app-client-name>
+            }
 
-            <div *ngIf="loading" class="align-middle text-center" style="padding-top:25%">
-                <div class="spinner-border m-5" role="status">
-                    <span class="visually-hidden">Loading...</span>
-                </div>
-            </div>
-
-            <div *ngIf="!loading && !client" class="mt-3" data-no-client>
-                <p>Open the app you want to use and choose “Sign Up” on its login page.</p>
-                <p>To use this service for your own organization, register its domain.</p>
-                <div class="d-grid py-2">
-                    <a class="btn btn-primary btn-lg" routerLink="/register">Register Domain</a>
-                </div>
-            </div>
-
-            <form *ngIf="!isSuccessful && !loading && client" (ngSubmit)="onSubmit()" [formGroup]="signupForm"
-                  class="mt-3" novalidate>
-                <!-- Details -->
-                <div class="form-group mt-3">
-                    <label for="name">Name</label>
-                    <div class="input-group">
-                        <input class="form-control" formControlName="name" id="name" placeholder="Name" type="text"
-                               autocomplete="name"
-                               aria-describedby="name-error"/>
+            @if (loading) {
+                <div class="align-middle text-center" style="padding-top:25%">
+                    <div class="spinner-border m-5" role="status">
+                        <span class="visually-hidden">Loading...</span>
                     </div>
-                    <div
-                        *ngIf="signupForm.get('name')?.errors && signupForm.get('name')?.touched && signupForm.get('name')?.dirty"
-                        class="alert alert-danger mt-2" role="alert" id="name-error">
-                        <div *ngIf="signupForm.get('name')?.errors?.['required']">Name is required</div>
-                        <div *ngIf="signupForm.get('name')?.errors?.['minlength']">Name must be at least 3
-                            characters
+                </div>
+            }
+
+            @if (!loading && !client) {
+                <div class="mt-3" data-no-client>
+                    <p>Open the app you want to use and choose “Sign Up” on its login page.</p>
+                    <p>To use this service for your own organization, register its domain.</p>
+                    <div class="d-grid py-2">
+                        <a class="btn btn-primary btn-lg" routerLink="/register">Register Domain</a>
+                    </div>
+                </div>
+            }
+
+            @if (!isSuccessful && !loading && client) {
+                <form (ngSubmit)="onSubmit()" [formGroup]="signupForm"
+                    class="mt-3" novalidate>
+                    <!-- Details -->
+                    <div class="form-group mt-3">
+                        <label for="name">Name</label>
+                        <div class="input-group">
+                            <input class="form-control" formControlName="name" id="name" placeholder="Name" type="text"
+                                autocomplete="name"
+                                aria-describedby="name-error"/>
                         </div>
-                        <div *ngIf="signupForm.get('name')?.errors?.['maxlength']">Name must be at most 20
-                            characters
+                        @if (signupForm.get('name')?.errors && signupForm.get('name')?.touched && signupForm.get('name')?.dirty) {
+                            <div
+                                class="alert alert-danger mt-2" role="alert" id="name-error">
+                                @if (signupForm.get('name')?.errors?.['required']) {
+                                    <div>Name is required</div>
+                                }
+                                @if (signupForm.get('name')?.errors?.['minlength']) {
+                                    <div>Name must be at least 3
+                                        characters
+                                    </div>
+                                }
+                                @if (signupForm.get('name')?.errors?.['maxlength']) {
+                                    <div>Name must be at most 20
+                                        characters
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                    <div class="form-group mt-3">
+                        <label for="email">Email</label>
+                        <div class="input-group">
+                            <input class="form-control" formControlName="email" id="email" placeholder="Email"
+                                type="email" autocomplete="username" aria-describedby="email-error"/>
                         </div>
+                        @if (signupForm.get('email')?.errors && signupForm.get('email')?.touched && signupForm.get('email')?.dirty) {
+                            <div
+                                class="alert alert-danger mt-2" role="alert" id="email-error">
+                                @if (signupForm.get('email')?.errors?.['required']) {
+                                    <div>Email is required</div>
+                                }
+                                @if (signupForm.get('email')?.errors?.['email']) {
+                                    <div>Must be a valid email address</div>
+                                }
+                            </div>
+                        }
                     </div>
-                </div>
-                <div class="form-group mt-3">
-                    <label for="email">Email</label>
-                    <div class="input-group">
-                        <input class="form-control" formControlName="email" id="email" placeholder="Email"
-                               type="email" autocomplete="username" aria-describedby="email-error"/>
-                    </div>
-                    <div
-                        *ngIf="signupForm.get('email')?.errors && signupForm.get('email')?.touched && signupForm.get('email')?.dirty"
-                        class="alert alert-danger mt-2" role="alert" id="email-error">
-                        <div *ngIf="signupForm.get('email')?.errors?.['required']">Email is required</div>
-                        <div *ngIf="signupForm.get('email')?.errors?.['email']">Must be a valid email address</div>
-                    </div>
-                </div>
-                <div class="form-group mt-3">
-                    <label for="password">Password</label>
-                    <div class="input-group">
-                        <input [type]="'password'" class="form-control" formControlName="password" id="password"
-                               autocomplete="new-password"
-                               placeholder="Password" aria-describedby="password-rule password-error"/>
-                    </div>
-                    <div class="form-text" id="password-rule">{{ passwordRule }}</div>
-                    <div
-                        *ngIf="signupForm.get('password')?.errors && signupForm.get('password')?.touched && signupForm.get('password')?.dirty"
-                        class="alert alert-danger mt-2" role="alert" id="password-error">
-                        <div *ngIf="signupForm.get('password')?.errors?.['required']">Password is required</div>
-                        <div *ngIf="signupForm.get('password')?.errors?.['pattern']">
-                            The password must have {{ passwordRule }}
+                    <div class="form-group mt-3">
+                        <label for="password">Password</label>
+                        <div class="input-group">
+                            <input [type]="'password'" class="form-control" formControlName="password" id="password"
+                                autocomplete="new-password"
+                                placeholder="Password" aria-describedby="password-rule password-error"/>
                         </div>
+                        <div class="form-text" id="password-rule">{{ passwordRule }}</div>
+                        @if (signupForm.get('password')?.errors && signupForm.get('password')?.touched && signupForm.get('password')?.dirty) {
+                            <div
+                                class="alert alert-danger mt-2" role="alert" id="password-error">
+                                @if (signupForm.get('password')?.errors?.['required']) {
+                                    <div>Password is required</div>
+                                }
+                                @if (signupForm.get('password')?.errors?.['pattern']) {
+                                    <div>
+                                        The password must have {{ passwordRule }}
+                                    </div>
+                                }
+                            </div>
+                        }
                     </div>
-                </div>
+                    <!-- Actions: Submit -->
+                    <div class="d-grid gap-2 py-3">
+                        <button [disabled]="signupForm.invalid" class="btn btn-primary btn-block btn-lg">Sign Up
+                        </button>
+                    </div>
+                    @if (isSignUpFailed) {
+                        <div class="alert alert-warning" role="alert">
+                            Signup failed!<br/>
+                            {{ errorMessage }}
+                        </div>
+                    }
+                </form>
+            }
 
-                <!-- Actions: Submit -->
-                <div class="d-grid gap-2 py-3">
-                    <button [disabled]="signupForm.invalid" class="btn btn-primary btn-block btn-lg">Sign Up
-                    </button>
+            @if (isSuccessful) {
+                <div class="alert alert-success mt-3" role="status">
+                    Sign up successful! Please verify your email, then try logging in again.
                 </div>
-
-                <div *ngIf="isSignUpFailed" class="alert alert-warning" role="alert">
-                    Signup failed!<br/>
-                    {{ errorMessage }}
-                </div>
-            </form>
-
-            <div *ngIf="isSuccessful" class="alert alert-success mt-3" role="status">
-                Sign up successful! Please verify your email, then try logging in again.
-            </div>
+            }
             <div class="d-flex justify-content-evenly">
                 <a class="mt-1" [href]="loginUrl">Login</a>
                 <a class="mt-1" routerLink="/forgot-password" [queryParams]="linkParams">Forgot Password</a>

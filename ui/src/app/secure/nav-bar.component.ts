@@ -58,32 +58,33 @@ import {ProfileComponent} from '../open-pages/profile.component';
                                 <button
                                     class="dropdown-item"
                                     (click)="openProfileModal()"
-                                >Profile</button
+                                    >Profile</button
                                 >
-                                <div class="dropdown-divider"></div>
-                                <a
-                                    class="dropdown-item"
-                                    href="https://silentsamurai.github.io/auth-server"
-                                >API Docs</a
-                                >
-                                <a
-                                    *ngIf="isSuperAdmin"
-                                    class="dropdown-item"
-                                    routerLink="/admin"
-                                >Admin Panel</a
-                                >
-                                <div class="dropdown-divider"></div>
-                                <button
-                                    class="dropdown-item"
-                                    (click)="logout()"
-                                >Sign Out</button
-                                >
+                                    <div class="dropdown-divider"></div>
+                                    <a
+                                        class="dropdown-item"
+                                        href="https://silentsamurai.github.io/auth-server"
+                                        >API Docs</a
+                                    >
+                                        @if (isSuperAdmin) {
+                                            <a
+                                                class="dropdown-item"
+                                                routerLink="/admin"
+                                                >Admin Panel</a
+                                            >
+                                            }
+                                            <div class="dropdown-divider"></div>
+                                            <button
+                                                class="dropdown-item"
+                                                (click)="logout()"
+                                                >Sign Out</button
+                                            >
+                                            </div>
+                                        </li>
+                                    </ul>
+                                </div>
                             </div>
-                        </li>
-                    </ul>
-                </div>
-            </div>
-        </nav>
+                        </nav>
     `,
     styles: [
         `

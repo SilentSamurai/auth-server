@@ -16,137 +16,134 @@ import {serverMessage} from '../server-message';
     selector: 'app-GP02',
     template: `
         <secure-nav-bar></secure-nav-bar>
-        <div *ngIf="loadError" class="container mt-4">
-            <div class="alert alert-danger" role="alert">{{ loadError }}</div>
-            <a [routerLink]="['/TN02', tenantId]" fragment="GROUPS">Back to the groups</a>
-        </div>
-        <app-object-page *ngIf="!loadError" [loading]="loading">
-            <app-op-title>{{ group.name }}</app-op-title>
-            <app-op-subtitle>Group</app-op-subtitle>
-            <app-op-actions>
-                <button
-                    (click)="onUpdateGroup()"
-                    [disabled]="!isTenantAdmin"
-                    class="btn btn-primary btn-sm me-2"
-                >
-                    Update
-                </button>
-                <button
-                    (click)="onDeleteGroup()"
-                    [disabled]="!isTenantAdmin"
-                    class="btn btn-danger btn-sm"
-                >
-                    Delete
-                </button>
-            </app-op-actions>
-            <app-op-header>
-                <div class="row">
-                    <div class="col-md">
-                        <app-attribute label="Group Name">{{ group.name }}</app-attribute>
+        @if (loadError) {
+            <div class="container mt-4">
+                <div class="alert alert-danger" role="alert">{{ loadError }}</div>
+                <a [routerLink]="['/TN02', tenantId]" fragment="GROUPS">Back to the groups</a>
+            </div>
+        }
+        @if (!loadError) {
+            <app-object-page [loading]="loading">
+                <app-op-title>{{ group.name }}</app-op-title>
+                <app-op-subtitle>Group</app-op-subtitle>
+                <app-op-actions>
+                    <button
+                        (click)="onUpdateGroup()"
+                        [disabled]="!isTenantAdmin"
+                        class="btn btn-primary btn-sm me-2"
+                    >
+                        Update
+                    </button>
+                    <button
+                        (click)="onDeleteGroup()"
+                        [disabled]="!isTenantAdmin"
+                        class="btn btn-danger btn-sm"
+                    >
+                        Delete
+                    </button>
+                </app-op-actions>
+                <app-op-header>
+                    <div class="row">
+                        <div class="col-md">
+                            <app-attribute label="Group Name">{{ group.name }}</app-attribute>
+                        </div>
+                        <div class="col-md">
+                            <app-attribute label="Tenant">{{ group.tenant?.name }}</app-attribute>
+                        </div>
                     </div>
-                    <div class="col-md">
-                        <app-attribute label="Tenant">{{ group.tenant?.name }}</app-attribute>
-                    </div>
-                </div>
-            </app-op-header>
-
-            <app-op-tab name="Users">
-                <app-op-section name="Users">
-                    <app-section-content>
-                        <app-table title="Users" [dataSource]="usersDM">
-                            <app-table-col label="Name" name="name"></app-table-col>
-                            <app-table-col label="Email" name="email"></app-table-col>
-                            <app-table-col label="Actions" name="actions"></app-table-col>
-
-                            <app-table-actions>
-                                <app-value-help-button
-                                    name="Users"
-                                    classStyle="btn-primary btn-sm"
-                                    [multi]="true"
-                                    [dataSource]="membersDM"
-                                    [disabled]="!isTenantAdmin"
-                                    [selection]="selectedUsers"
-                                    (onClose)="onAddUsers($event)"
-                                >
-                                    <app-btn-content>Assign Users</app-btn-content>
-                                    <app-vh-col label="Email" name="email"></app-vh-col>
-                                    <ng-template #vh_body let-row>
-                                        <td>{{ row.email }}</td>
-                                    </ng-template>
-                                </app-value-help-button>
-                            </app-table-actions>
-
-                            <ng-template let-user #table_body>
-                                <td>{{ user.name }}</td>
-                                <td>{{ user.email }}</td>
-                                <td>
-                                    <button
-                                        (click)="onRemoveUser(user)"
+                </app-op-header>
+                <app-op-tab name="Users">
+                    <app-op-section name="Users">
+                        <app-section-content>
+                            <app-table title="Users" [dataSource]="usersDM">
+                                <app-table-col label="Name" name="name"></app-table-col>
+                                <app-table-col label="Email" name="email"></app-table-col>
+                                <app-table-col label="Actions" name="actions"></app-table-col>
+                                <app-table-actions>
+                                    <app-value-help-button
+                                        name="Users"
+                                        classStyle="btn-primary btn-sm"
+                                        [multi]="true"
+                                        [dataSource]="membersDM"
                                         [disabled]="!isTenantAdmin"
-                                        class="btn btn-sm"
-                                        type="button"
-                                        aria-label="Remove user"
+                                        [selection]="selectedUsers"
+                                        (onClose)="onAddUsers($event)"
                                     >
-                                        <i class="fa fa-trash"></i>
-                                    </button>
-                                </td>
-                            </ng-template>
-                        </app-table>
-                    </app-section-content>
-                </app-op-section>
-            </app-op-tab>
-
-            <app-op-tab name="Roles">
-                <app-op-section name="Roles">
-                    <app-section-content>
-                        <app-table title="Roles" [dataSource]="rolesDM">
-                            <app-table-col label="Name" name="name"></app-table-col>
-                            <app-table-col label="Description" name="description"></app-table-col>
-                            <app-table-col label="Actions" name="actions"></app-table-col>
-
-                            <app-table-actions>
-                                <app-value-help-button
-                                    name="Roles"
-                                    classStyle="btn-primary btn-sm"
-                                    [multi]="true"
-                                    [dataSource]="tenantRolesDM"
-                                    [disabled]="!isTenantAdmin"
-                                    [selection]="selectedRoles"
-                                    (onClose)="onAddRoles($event)"
-                                >
-                                    <app-btn-content>Assign Roles</app-btn-content>
-                                    <app-vh-col label="Name" name="name"></app-vh-col>
-                                    <ng-template #vh_body let-row>
-                                        <td>{{ row.name }}</td>
-                                    </ng-template>
-                                </app-value-help-button>
-                            </app-table-actions>
-
-                            <ng-template let-role #table_body>
-                                <td>
-                                    <a
-                                        [routerLink]="['/RL02', tenantId, role.id]"
-
-                                    >{{ role.name }}</a>
-                                </td>
-                                <td>{{ role.description }}</td>
-                                <td>
-                                    <button
-                                        (click)="onRemoveRole(role)"
+                                        <app-btn-content>Assign Users</app-btn-content>
+                                        <app-vh-col label="Email" name="email"></app-vh-col>
+                                        <ng-template #vh_body let-row>
+                                            <td>{{ row.email }}</td>
+                                        </ng-template>
+                                    </app-value-help-button>
+                                </app-table-actions>
+                                <ng-template let-user #table_body>
+                                    <td>{{ user.name }}</td>
+                                    <td>{{ user.email }}</td>
+                                    <td>
+                                        <button
+                                            (click)="onRemoveUser(user)"
+                                            [disabled]="!isTenantAdmin"
+                                            class="btn btn-sm"
+                                            type="button"
+                                            aria-label="Remove user"
+                                        >
+                                            <i class="fa fa-trash"></i>
+                                        </button>
+                                    </td>
+                                </ng-template>
+                            </app-table>
+                        </app-section-content>
+                    </app-op-section>
+                </app-op-tab>
+                <app-op-tab name="Roles">
+                    <app-op-section name="Roles">
+                        <app-section-content>
+                            <app-table title="Roles" [dataSource]="rolesDM">
+                                <app-table-col label="Name" name="name"></app-table-col>
+                                <app-table-col label="Description" name="description"></app-table-col>
+                                <app-table-col label="Actions" name="actions"></app-table-col>
+                                <app-table-actions>
+                                    <app-value-help-button
+                                        name="Roles"
+                                        classStyle="btn-primary btn-sm"
+                                        [multi]="true"
+                                        [dataSource]="tenantRolesDM"
                                         [disabled]="!isTenantAdmin"
-                                        class="btn btn-sm"
-                                        type="button"
-                                        aria-label="Remove role"
+                                        [selection]="selectedRoles"
+                                        (onClose)="onAddRoles($event)"
                                     >
-                                        <i class="fa fa-trash"></i>
-                                    </button>
-                                </td>
-                            </ng-template>
-                        </app-table>
-                    </app-section-content>
-                </app-op-section>
-            </app-op-tab>
-        </app-object-page>
+                                        <app-btn-content>Assign Roles</app-btn-content>
+                                        <app-vh-col label="Name" name="name"></app-vh-col>
+                                        <ng-template #vh_body let-row>
+                                            <td>{{ row.name }}</td>
+                                        </ng-template>
+                                    </app-value-help-button>
+                                </app-table-actions>
+                                <ng-template let-role #table_body>
+                                    <td>
+                                        <a
+                                            [routerLink]="['/RL02', tenantId, role.id]"
+                                        >{{ role.name }}</a>
+                                    </td>
+                                    <td>{{ role.description }}</td>
+                                    <td>
+                                        <button
+                                            (click)="onRemoveRole(role)"
+                                            [disabled]="!isTenantAdmin"
+                                            class="btn btn-sm"
+                                            type="button"
+                                            aria-label="Remove role"
+                                        >
+                                            <i class="fa fa-trash"></i>
+                                        </button>
+                                    </td>
+                                </ng-template>
+                            </app-table>
+                        </app-section-content>
+                    </app-op-section>
+                </app-op-tab>
+            </app-object-page>
+        }
     `,
     styles: [''],
     standalone: false

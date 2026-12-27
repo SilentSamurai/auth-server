@@ -56,12 +56,16 @@ import {errorMessage} from '../error-message';
                     <ng-template #table_body let-client>
                         <td>
                             <a [routerLink]="['/admin/CL02', client.clientId]"
-                               >{{ client.name }}</a>
+                            >{{ client.name }}</a>
                         </td>
                         <td>{{ client.clientId }}</td>
                         <td>
-                            <span *ngIf="client.isPublic" class="badge bg-info">Public</span>
-                            <span *ngIf="!client.isPublic" class="badge bg-secondary">Confidential</span>
+                            @if (client.isPublic) {
+                                <span class="badge bg-info">Public</span>
+                            }
+                            @if (!client.isPublic) {
+                                <span class="badge bg-secondary">Confidential</span>
+                            }
                         </td>
                         <td>{{ client.tenant?.name }}</td>
                         <td>{{ client.grantTypes }}</td>

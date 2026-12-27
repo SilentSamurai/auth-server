@@ -40,122 +40,149 @@ const EXPORT_PAGE_SIZE = 500;
                         <i class="fa fa-refresh"></i>
                     </button>
                     <button type="button" class="btn btn-sm" (click)="onExportCsv()" [disabled]="exporting"
-                            aria-label="Export CSV">
+                        aria-label="Export CSV">
                         <i class="fa fa-download"></i>
                     </button>
                 </div>
             </div>
-            <div *ngIf="exportError" class="small text-danger text-end" role="alert">{{ exportError }}</div>
+            @if (exportError) {
+                <div class="small text-danger text-end" role="alert">{{ exportError }}</div>
+            }
         </div>
 
         <!-- Error state -->
-        <div *ngIf="state.kind === 'error'" class="p-4 text-center text-danger">
-            <i class="fa fa-exclamation-triangle me-2"></i>
-            {{ state.message }}
-            <button class="btn btn-sm btn-outline-secondary ms-2" (click)="refresh()">Retry</button>
-        </div>
+        @if (state.kind === 'error') {
+            <div class="p-4 text-center text-danger">
+                <i class="fa fa-exclamation-triangle me-2"></i>
+                {{ state.message }}
+                <button class="btn btn-sm btn-outline-secondary ms-2" (click)="refresh()">Retry</button>
+            </div>
+        }
 
         <!-- Table -->
-        <div
-            *ngIf="state.kind !== 'error'"
-            class="table-responsive"
-            [style.max-height]="scrollHeight"
-            appInfiniteScroll
-            (reachedEnd)="onLoadMore()"
-        >
-            <table class="table a-table table-striped table-hover table-sm"
-                   [class.a-table-stacked]="!selectable"
-                   [style]="columnLabels">
-                <thead class="sticky-top top-0 bg-body">
-                <tr style="min-height:35px">
-                    <th *ngIf="selectable" style="width:40px">
-                        <input *ngIf="multi"
-                               class="form-check-input"
-                               type="checkbox"
-                               value=""
-                               aria-label="Select all rows"
-                               [checked]="state.kind === 'data' && selectionModel.areAllSelected(state.rows)"
-                               (click)="onSelectAll()"/>
-                    </th>
-                    <ng-container *ngFor="let col of columns">
-                        <ng-container
-                            *ngIf="col.isTemplateProvided"
-                            [ngTemplateOutlet]="col.templateRef"
-                        ></ng-container>
-                        <ng-container *ngIf="!col.isTemplateProvided">
-                            <th
-                                scope="col"
-                                [class.sortable]="canSort(col)"
-                                [attr.aria-sort]="canSort(col) ? sortModel.getAriaSort(col.name) : null"
-                                [style.min-width.px]="col.width || 150"
-                            >
-                                <button
-                                    *ngIf="canSort(col); else plainHeader"
-                                    type="button"
-                                    class="sort-button"
-                                    (click)="onSort(col.name)"
-                                >
-                                    {{ col.label }}
-                                    <i [class]="sortModel.getIcon(col.name)"
-                                       class="ms-1"
-                                       aria-hidden="true"></i>
-                                </button>
-                                <ng-template #plainHeader>{{ col.label }}</ng-template>
-                            </th>
-                        </ng-container>
-                    </ng-container>
-                </tr>
-                </thead>
-                <tbody>
-                <ng-container *ngIf="state.kind === 'data'">
-                    <tr *ngFor="let row of state.rows"
-                        class="a-table-row"
-                        style="height:35px"
-                        (click)="selectable && onRowSelect(row)">
-                        <td *ngIf="selectable" style="width:40px">
-                            <input *ngIf="multi"
-                                   class="form-check-input"
-                                   type="checkbox" value="" readonly
-                                   [attr.aria-label]="'Select ' + getRowName(row)"
-                                   [checked]="selectionModel.isSelected(row)"/>
-                            <input *ngIf="!multi"
-                                   class="form-check-input"
-                                   name="table-selection"
-                                   type="radio" value="" readonly
-                                   [attr.aria-label]="'Select ' + getRowName(row)"
-                                   [checked]="selectionModel.isSelected(row)"/>
-                        </td>
-                        <ng-container *ngIf="body">
-                            <ng-container
-                                *ngTemplateOutlet="body; context: {$implicit: row}"
-                            ></ng-container>
-                        </ng-container>
-                        <ng-container *ngIf="!body"> No data</ng-container>
-                    </tr>
-                </ng-container>
-
-                <!-- Empty state -->
-                <tr *ngIf="state.kind === 'empty'">
-                    <td [attr.colspan]="(columns.length || 0) + (selectable ? 1 : 0)" class="text-center text-muted p-4">
-                        No data available.
-                    </td>
-                </tr>
-
-                <!-- Loading indicator -->
-                <tr style="height:40px"
-                    *ngIf="state.kind === 'loading' || (state.kind === 'data' && state.loadingMore)">
-                    <td *ngIf="selectable">
-                        <div class="loading-text"></div>
-                        <div class="placeholder-glow"><span class="placeholder w-100"></span></div>
-                    </td>
-                    <td *ngFor="let col of columns">
-                        <div class="loading-text"></div>
-                        <div class="placeholder-glow"><span class="placeholder w-100"></span></div>
-                    </td>
-                </tr>
-                </tbody>
-            </table>
-        </div>
+        @if (state.kind !== 'error') {
+            <div
+                class="table-responsive"
+                [style.max-height]="scrollHeight"
+                appInfiniteScroll
+                (reachedEnd)="onLoadMore()"
+            >
+                <table class="table a-table table-striped table-hover table-sm"
+                    [class.a-table-stacked]="!selectable"
+                    [style]="columnLabels">
+                    <thead class="sticky-top top-0 bg-body">
+                        <tr style="min-height:35px">
+                            @if (selectable) {
+                                <th style="width:40px">
+                                    @if (multi) {
+                                        <input
+                                            class="form-check-input"
+                                            type="checkbox"
+                                            value=""
+                                            aria-label="Select all rows"
+                                            [checked]="state.kind === 'data' && selectionModel.areAllSelected(state.rows)"
+                                            (click)="onSelectAll()"/>
+                                    }
+                                </th>
+                            }
+                            @for (col of columns; track col) {
+                                @if (col.isTemplateProvided) {
+                                    <ng-container
+                                        [ngTemplateOutlet]="col.templateRef"
+                                    ></ng-container>
+                                }
+                                @if (!col.isTemplateProvided) {
+                                    <th
+                                        scope="col"
+                                        [class.sortable]="canSort(col)"
+                                        [attr.aria-sort]="canSort(col) ? sortModel.getAriaSort(col.name) : null"
+                                        [style.min-width.px]="col.width || 150"
+                                    >
+                                        @if (canSort(col)) {
+                                            <button
+                                                type="button"
+                                                class="sort-button"
+                                                (click)="onSort(col.name)"
+                                            >
+                                                {{ col.label }}
+                                                <i [class]="sortModel.getIcon(col.name)"
+                                                    class="ms-1"
+                                                aria-hidden="true"></i>
+                                            </button>
+                                        } @else {
+                                            {{ col.label }}
+                                        }
+                                    </th>
+                                }
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (state.kind === 'data') {
+                            @for (row of state.rows; track row) {
+                                <tr
+                                    class="a-table-row"
+                                    style="height:35px"
+                                    (click)="selectable && onRowSelect(row)">
+                                    @if (selectable) {
+                                        <td style="width:40px">
+                                            @if (multi) {
+                                                <input
+                                                    class="form-check-input"
+                                                    type="checkbox" value="" readonly
+                                                    [attr.aria-label]="'Select ' + getRowName(row)"
+                                                    [checked]="selectionModel.isSelected(row)"/>
+                                            }
+                                            @if (!multi) {
+                                                <input
+                                                    class="form-check-input"
+                                                    name="table-selection"
+                                                    type="radio" value="" readonly
+                                                    [attr.aria-label]="'Select ' + getRowName(row)"
+                                                    [checked]="selectionModel.isSelected(row)"/>
+                                            }
+                                        </td>
+                                    }
+                                    @if (body) {
+                                        <ng-container
+                                            *ngTemplateOutlet="body; context: {$implicit: row}"
+                                        ></ng-container>
+                                    }
+                                    @if (!body) {
+                                        No data
+                                    }
+                                </tr>
+                            }
+                        }
+                        <!-- Empty state -->
+                        @if (state.kind === 'empty') {
+                            <tr>
+                                <td [attr.colspan]="(columns.length || 0) + (selectable ? 1 : 0)" class="text-center text-muted p-4">
+                                    No data available.
+                                </td>
+                            </tr>
+                        }
+                        <!-- Loading indicator -->
+                        @if (state.kind === 'loading' || (state.kind === 'data' && state.loadingMore)) {
+                            <tr style="height:40px">
+                                @if (selectable) {
+                                    <td>
+                                        <div class="loading-text"></div>
+                                        <div class="placeholder-glow"><span class="placeholder w-100"></span></div>
+                                    </td>
+                                }
+                                @for (col of columns; track col) {
+                                    <td>
+                                        <div class="loading-text"></div>
+                                        <div class="placeholder-glow"><span class="placeholder w-100"></span></div>
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
     `,
     styles: [
         `
