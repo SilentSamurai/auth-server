@@ -1,5 +1,7 @@
-import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
+import {Component, OnInit, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
+import {NgForm} from '@angular/forms';
+import {focusFirstInvalid} from '../../../component/dialogs/focus-first-invalid';
 import {AppService} from '../../../_services/app.service';
 import {HttpClient, HttpHeaders} from '@angular/common/http';
 import {lastValueFrom} from 'rxjs';
@@ -11,32 +13,46 @@ import {errorMessage} from '../../error-message';
         <app-standard-dialog title="Create App" subtitle="Add a new application">
             <app-dialog-tab name="App Details">
                 @if (!createdApp) {
-                    <form (ngSubmit)="onSubmit()">
+                    <form #formElement #createAppForm="ngForm"
+                        (ngSubmit)="createAppForm.valid ? onSubmit() : focusFirstInvalid(formElement)">
                         <div class="mb-3">
                             <label for="tenantSelect" class="form-label">Owner Tenant</label>
-                            <select class="form-select" id="tenantSelect" [(ngModel)]="tenantId" name="tenantSelect"
-                                required>
+                            <select #tenantSelect="ngModel" class="form-select" id="tenantSelect" [(ngModel)]="tenantId"
+                                name="tenantSelect" required aria-describedby="tenantSelect-error">
                                 <option [ngValue]="undefined" disabled>Select a tenant</option>
                                 @for (t of tenants; track t) {
                                     <option [ngValue]="t.id">{{ t.name }} ({{ t.domain }})</option>
                                 }
                             </select>
+                            @if (tenantSelect.errors && createAppForm.submitted) {
+                                <div class="text-danger" role="alert" id="tenantSelect-error">Owner Tenant is required!</div>
+                            }
                         </div>
                         <div class="mb-3">
                             <label for="name" class="form-label">Name</label>
-                            <input type="text" class="form-control" id="name" [(ngModel)]="app.name" name="name" required>
+                            <input #name="ngModel" type="text" class="form-control" id="name" [(ngModel)]="app.name"
+                                name="name" required aria-describedby="name-error">
+                            @if (name.errors && createAppForm.submitted) {
+                                <div class="text-danger" role="alert" id="name-error">Name is required!</div>
+                            }
                         </div>
                         <div class="mb-3">
                             <label for="alias" class="form-label">Alias</label>
-                            <input type="text" class="form-control" id="alias" [(ngModel)]="app.alias" name="alias" required
-                                placeholder="e.g. my-app">
+                            <input #alias="ngModel" type="text" class="form-control" id="alias" [(ngModel)]="app.alias"
+                                name="alias" required placeholder="e.g. my-app" aria-describedby="alias-error">
                             <small class="form-text text-muted">Lowercase alphanumeric with hyphens. Combined with tenant domain
                             as the full alias.</small>
+                            @if (alias.errors && createAppForm.submitted) {
+                                <div class="text-danger" role="alert" id="alias-error">Alias is required!</div>
+                            }
                         </div>
                         <div class="mb-3">
                             <label for="appUrl" class="form-label">App URL</label>
-                            <input type="text" class="form-control" id="appUrl" [(ngModel)]="app.appUrl" name="appUrl"
-                                required>
+                            <input #appUrl="ngModel" type="text" class="form-control" id="appUrl" [(ngModel)]="app.appUrl"
+                                name="appUrl" required aria-describedby="appUrl-error">
+                            @if (appUrl.errors && createAppForm.submitted) {
+                                <div class="text-danger" role="alert" id="appUrl-error">App URL is required!</div>
+                            }
                         </div>
                         <div class="mb-3">
                             <label for="description" class="form-label">Description</label>
@@ -93,7 +109,7 @@ import {errorMessage} from '../../error-message';
                         </div>
                     }
                     @if (!createdApp) {
-                        <button type="button" class="btn btn-primary" (click)="onSubmit()" [disabled]="!tenantId || submitting"
+                        <button type="button" class="btn btn-primary" (click)="ngForm.onSubmit($event)" [disabled]="submitting"
                             >Create
                         </button>
                     }
@@ -112,6 +128,9 @@ import {errorMessage} from '../../error-message';
     standalone: false
 })
 export class CreateAppAdminComponent implements OnInit {
+    @ViewChild(NgForm) ngForm!: NgForm;
+    readonly focusFirstInvalid = focusFirstInvalid;
+
     app: any = {
         onboardingEnabled: true
     };

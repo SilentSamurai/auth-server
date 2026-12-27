@@ -60,19 +60,16 @@ import {ObjectPageTabComponent} from './object-page-tab.component';
                             <div class="col">
                                 <ul
                                     #tabBar
-                                    class="nav flex-wrap flex-md-nowrap overflow-x-auto overflow-y-hidden"
+                                    ngbNav
+                                    [activeId]="currentTab"
+                                    class="flex-wrap flex-md-nowrap overflow-x-auto overflow-y-hidden"
                                 >
                                     @for (tab of tabs; track tab) {
-                                        <li class="nav-item">
+                                        <li [ngbNavItem]="tab" [domId]="navId(tab)">
                                             <button
-                                                class="nav-link text-uppercase"
+                                                ngbNavLink
+                                                class="text-uppercase"
                                                 [class.nav-tab-btn]="currentTab === tab"
-                                                                                [attr.aria-current]="
-                                                                                currentTab === tab ? 'page' : null
-                                                                        "
-                                                                                id="{{
-                                                                                tab.name.toUpperCase()
-                                                                        }}_SECTION_NAV"
                                                 (click)="onNavButtonClick(tab)"
                                             >
                                                 <strong>{{ tab.name }}</strong>
@@ -95,8 +92,15 @@ import {ObjectPageTabComponent} from './object-page-tab.component';
                         }
                     }
                     @if (!singlePage && currentTab) {
-                        <ng-container [ngTemplateOutlet]="currentTab.template">
-                        </ng-container>
+                        <div
+                            role="tabpanel"
+                            class="d-flex flex-column"
+                            [id]="navId(currentTab) + '-panel'"
+                            [attr.aria-labelledby]="navId(currentTab)"
+                        >
+                            <ng-container [ngTemplateOutlet]="currentTab.template">
+                            </ng-container>
+                        </div>
                     }
                 </div>
             </div>
@@ -151,14 +155,16 @@ import {ObjectPageTabComponent} from './object-page-tab.component';
                 transition: background-color 0.2s;
             }
 
-            .nav-tab-btn[aria-current='page']:after,
+            .nav-tab-btn[aria-selected='true']:after,
             .nav-tab-btn:hover:after {
                 background: var(--bs-primary);
             }
 
-            .nav-tab-btn:focus-visible {
+            /* Inside the tab: the bar cuts off what is around it */
+            .nav-link:focus-visible {
                 outline: 2px solid var(--bs-primary);
-                outline-offset: 2px;
+                outline-offset: -2px;
+                box-shadow: none;
             }
 
             .card-body {
@@ -246,6 +252,10 @@ export class ObjectPageComponent implements OnInit, OnChanges, AfterViewInit, On
 
     private findTab(fragment: string | null): ObjectPageTabComponent | undefined {
         return this.tabs.find((item) => item.name.toUpperCase() === fragment?.toUpperCase());
+    }
+
+    navId(tab: ObjectPageTabComponent): string {
+        return `${tab.name.toUpperCase().replace(/\s+/g, '_')}_SECTION_NAV`;
     }
 
     onNavButtonClick(tab: ObjectPageTabComponent | undefined) {

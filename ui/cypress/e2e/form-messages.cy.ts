@@ -73,6 +73,26 @@ describe('Messages of the forms', () => {
         dialog().should('not.exist');
     }
 
+    /** Empties these fields of an app dialog, sends it, and expects a message below each until the field is filled */
+    function expectAppMessages(submit: string, fields: Record<string, string>) {
+        for (const field of Object.keys(fields)) {
+            cy.get(`#${field}`).clear();
+        }
+        cy.get('.modal-footer').contains('button', submit).click();
+        for (const [field, label] of Object.entries(fields)) {
+            cy.get(`#${field}-error`).should('have.text', `${label} is required!`);
+        }
+        cy.get(`#${Object.keys(fields)[0]}`).should('have.focus');
+        dialog().find('[role="alert"]').should('have.length', Object.keys(fields).length);
+
+        for (const field of Object.keys(fields)) {
+            cy.get(`#${field}`).type('x');
+            cy.get(`#${field}-error`).should('not.exist');
+        }
+    }
+    const NEW_APP = {name: 'Name', alias: 'Alias', appUrl: 'App URL'};
+    const EXISTING_APP = {name: 'Name', appUrl: 'App URL'};
+
     it('in the dialogs of a tenant admin', () => {
         cy.login(Cypress.env('shireTenantAdminEmail'), Cypress.env('shireTenantAdminPassword'),
             Cypress.env('shireTenantAdminClientId'));
@@ -91,6 +111,17 @@ describe('Messages of the forms', () => {
             closeDialog();
         });
 
+        cy.get('#APPS_SECTION_NAV').click();
+        cy.get('#ADD_APP_DIALOG_BTN').click();
+        expectAppMessages('Create', NEW_APP);
+        closeDialog();
+        cy.contains('tr', 'Shire Portal').find('button[aria-label="Edit app"]').click();
+        cy.get('#name').should('have.value', 'Shire Portal');
+        expectAppMessages('Update', EXISTING_APP);
+        closeDialog();
+        cy.contains('td', 'Shire Portal').should('exist');
+
+        cy.get('#CLIENTS_SECTION_NAV').click();
         cy.contains('td a', 'Shire Mobile').click();
         cy.get('#EDIT_CLIENT_BTN').click();
         cy.get('app-edit-client #name').should('have.value', 'Shire Mobile').clear();
@@ -143,6 +174,23 @@ describe('Messages of the forms', () => {
         closeDialog();
         cy.get('app-op-title').should('contain.text', 'legolas');
 
+        cy.goToAdminPage('AP01');
+        cy.contains('button', 'Create App').click();
+        cy.get('.modal-footer').contains('button', 'Create').click();
+        cy.get('#tenantSelect-error').should('have.text', 'Owner Tenant is required!');
+        cy.contains('#tenantSelect option', 'shire.local').then(($option) => {
+            cy.get('#tenantSelect').select($option.text().trim());
+        });
+        cy.get('#tenantSelect-error').should('not.exist');
+        expectAppMessages('Create', NEW_APP);
+        closeDialog();
+        cy.get('#FILTER_FIELD_name').type('Shire Portal{enter}');
+        cy.contains('tr', 'Shire Portal').find('button[aria-label="Edit app"]').click();
+        cy.get('#name').should('have.value', 'Shire Portal');
+        expectAppMessages('Update', EXISTING_APP);
+        closeDialog();
+        cy.contains('td', 'Shire Portal').should('exist');
+
         cy.adminGoToTenantObjectPage('shire.local');
         cy.get('#UPDATE_TENANT_BTN').click();
         cy.get('#update\\.tenant\\.name').clear();
@@ -160,5 +208,9 @@ describe('Messages of the forms', () => {
             dialog().contains(message).should('be.visible');
             closeDialog();
         });
+        cy.get('#APPS_SECTION_NAV').click();
+        cy.get('#ADD_APP_DIALOG_BTN').click();
+        expectAppMessages('Create', NEW_APP);
+        closeDialog();
     });
 });

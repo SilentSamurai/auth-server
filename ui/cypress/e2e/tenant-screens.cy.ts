@@ -319,7 +319,7 @@ describe('Tenant admin screens', () => {
 
             cy.go('back');
             cy.url().should('include', '#ROLES');
-            cy.get('#ROLES_SECTION_NAV').should('have.attr', 'aria-current', 'page');
+            cy.get('#ROLES_SECTION_NAV').should('have.attr', 'aria-selected', 'true');
             cy.contains('app-table', 'Role List').should('be.visible');
 
             cy.go('forward');

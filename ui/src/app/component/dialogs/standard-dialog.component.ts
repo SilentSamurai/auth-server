@@ -5,6 +5,8 @@ import {DialogActionsComponent} from './dialog-actions.component';
 import {DialogTabComponent} from './dialog-tab.component';
 import {DialogFooterComponent} from './dialog-footer.component';
 
+let dialogCount = 0;
+
 @Component({
     selector: 'app-standard-dialog',
     template: `
@@ -16,6 +18,7 @@ import {DialogFooterComponent} from './dialog-footer.component';
                     <div class="col d-flex justify-content-between ">
                         <div class="mb-0 modal-title">
                             <div
+                                [id]="titleId"
                                 class="fw-semibold fs-4"
                                 style="margin-bottom: -0.25rem"
                             >
@@ -144,6 +147,9 @@ export class StandardDialogComponent {
     @Input() title: string = '';
     @Input() subtitle: string = '';
 
+    /** Of this dialog only: a dialog can open on top of another one */
+    readonly titleId = `DIALOG_TITLE_${dialogCount++}`;
+
     @ContentChild(DialogActionsComponent)
     actions!: DialogActionsComponent;
 
@@ -161,6 +167,8 @@ export class StandardDialogComponent {
     }
 
     async ngOnInit(): Promise<void> {
+        // The title is also what a screen reader calls the dialog
+        this.activeModal.update({ariaLabelledBy: this.titleId});
     }
 
     isTabVisible(tab: DialogTabComponent): boolean {

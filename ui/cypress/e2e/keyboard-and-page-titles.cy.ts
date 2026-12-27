@@ -2,8 +2,9 @@
  * Keyboard use, labels and page titles — E2E
  *
  * The tiles of both home pages can be reached with Tab and open with Enter. The table headers
- * sort with the keyboard and say how the table is sorted. Every admin page has a title of its
- * own.
+ * sort with the keyboard and say how the table is sorted. The tabs of a page can be walked
+ * through with the arrow keys. A screen reader calls a dialog by its title. Every admin page
+ * has a title of its own.
  */
 describe('Keyboard and page titles', () => {
 
@@ -53,6 +54,63 @@ describe('Keyboard and page titles', () => {
         cy.contains('th', 'Email').should('have.attr', 'aria-sort', 'ascending');
         cy.contains('th button', 'Email').should('have.focus').type('{enter}');
         cy.contains('th', 'Email').should('have.attr', 'aria-sort', 'descending');
+    });
+
+    it('walks through the tabs of a page with the arrow keys', () => {
+        cy.login('admin@admin-lists-test.local', 'admin9000', 'admin-lists-test.local');
+        cy.userOpenTenantOverview();
+        const tab = (name: string) => cy.get(`#${name}_SECTION_NAV`);
+        const expectOpen = (name: string, list: string) => {
+            cy.get('[role="tablist"] [role="tab"][aria-selected="true"]').should('have.length', 1)
+                .and('have.id', `${name}_SECTION_NAV`).and('have.attr', 'aria-controls', `${name}_SECTION_NAV-panel`);
+            cy.get(`#${name}_SECTION_NAV-panel`).should('have.attr', 'role', 'tabpanel')
+                .and('have.attr', 'aria-labelledby', `${name}_SECTION_NAV`)
+                .and('contain.text', list);
+        };
+        expectOpen('MEMBERS', 'Member List');
+
+        // The arrows only move the focus, so walking past a tab does not load its list
+        tab('MEMBERS').focus().type('{rightArrow}');
+        tab('ROLES').should('have.focus');
+        expectOpen('MEMBERS', 'Member List');
+        cy.focused().type('{enter}');
+        expectOpen('ROLES', 'Role List');
+        cy.location('hash').should('eq', '#ROLES');
+
+        cy.focused().type('{end}');
+        tab('GROUPS').should('have.focus').type('{rightArrow}');
+        tab('MEMBERS').should('have.focus').type('{leftArrow}');
+        tab('GROUPS').should('have.focus').type('{enter}');
+        expectOpen('GROUPS', 'Group List');
+    });
+
+    it('calls a dialog by its title, also one on top of another', () => {
+        /** The dialog on top is named by the title in it, which is not the title of a dialog below */
+        const expectNamedByTitle = (title = '') => {
+            cy.get('ngb-modal-window').last().should(($dialog) => {
+                const $name = $dialog.find(`#${$dialog.attr('aria-labelledby')}`);
+                expect($name.closest('.modal-title'), 'title that names the dialog').to.have.length(1);
+                expect($name.text(), 'name of the dialog').to.match(/\S/).and.to.contain(title);
+            });
+        };
+        const close = () => cy.get('ngb-modal-window').last().find('button[aria-label="Close"]').click();
+        adminLogin();
+        cy.goToAdminPage('GP01');
+        cy.contains('button', 'Create Group').click();
+        expectNamedByTitle('Create Group');
+        cy.get('ngb-modal-window button[aria-label="Choose tenant"]').click();
+        cy.get('ngb-modal-window').should('have.length', 2);
+        expectNamedByTitle();
+        cy.get('ngb-modal-window button[aria-label="Define conditions for Domain"]').click();
+        cy.get('ngb-modal-window').should('have.length', 3);
+        expectNamedByTitle('Filter Domain');
+        close();
+        cy.get('ngb-modal-window').should('have.length', 2);
+        close();
+        cy.get('ngb-modal-window').should('have.length', 1);
+        expectNamedByTitle('Create Group');
+        close();
+        cy.get('ngb-modal-window').should('not.exist');
     });
 
     it('names the controls of a picker', () => {
