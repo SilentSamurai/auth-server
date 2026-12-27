@@ -194,6 +194,7 @@ Permanently deletes a tenant and all associated data.
 | `401`  | Missing or invalid access token |
 | `403`  | Insufficient permissions        |
 | `404`  | Tenant not found                |
+| `409`  | The tenant owns apps; the message names them, nothing is deleted. [Delete them](app-management-api.md#delete-app) first |
 
 ---
 
