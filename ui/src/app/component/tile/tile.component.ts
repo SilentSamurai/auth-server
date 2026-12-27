@@ -113,14 +113,6 @@ import {PermissionService} from '../../_services/permission.service';
                     overflow-wrap: anywhere;
                 }
             }
-
-            [data-bs-theme='dark'] .tile {
-                box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-            }
-
-            [data-bs-theme='dark'] .tile:hover {
-                box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
-            }
         `,
     ],
     changeDetection: ChangeDetectionStrategy.Eager,

@@ -100,14 +100,6 @@ const REQUEST_PARAMS = ['id_token_hint', 'client_id', 'post_logout_redirect_uri'
         .text-muted {
             color: #6c757d;
         }
-
-        [data-bs-theme="dark"] .text-muted {
-            color: var(--bs-secondary-text-emphasis, #adb5bd);
-        }
-
-        [data-bs-theme="dark"] h4 {
-            color: var(--bs-body-color, #f8f9fa);
-        }
     `],
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false

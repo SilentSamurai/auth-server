@@ -240,45 +240,6 @@ const EXPORT_PAGE_SIZE = 500;
                     rgba(var(--bs-primary-rgb, 13, 110, 253), 0.1)
                 );
             }
-
-            [data-bs-theme='dark'] {
-                .a-table-caption {
-                    background-color: var(--bs-dark);
-                    color: var(--bs-light);
-                }
-
-                .a-table {
-                    color: var(--bs-light);
-                }
-
-                .a-table thead th {
-                    background-color: var(--bs-dark);
-                    color: var(--bs-light);
-                    border-color: var(--bs-border-color);
-                }
-
-                .a-table tbody td {
-                    border-color: var(--bs-border-color);
-                }
-
-                .a-table-row:hover {
-                    background-color: var(
-                        --bs-table-hover-bg,
-                        rgba(255, 255, 255, 0.075)
-                    );
-                }
-
-                .a-table-row.selected {
-                    background-color: var(
-                        --bs-table-active-bg,
-                        rgba(255, 255, 255, 0.1)
-                    );
-                }
-
-                .btn-sm {
-                    color: var(--bs-light);
-                }
-            }
         `,
     ],
     changeDetection: ChangeDetectionStrategy.Eager,

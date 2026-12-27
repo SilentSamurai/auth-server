@@ -178,40 +178,6 @@ import {ClientInfo} from '../../client-info.service';
         .text-muted {
             color: #6c757d;
         }
-
-        [data-bs-theme="dark"] .form-control {
-            background-color: var(--bs-dark, #212529);
-            border-color: var(--bs-border-color, #495057);
-            color: var(--bs-body-color, #f8f9fa);
-        }
-
-        [data-bs-theme="dark"] .form-control:focus {
-            background-color: var(--bs-dark, #212529);
-            border-color: var(--bs-primary, #0d6efd);
-            color: var(--bs-body-color, #f8f9fa);
-            box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
-        }
-
-        [data-bs-theme="dark"] .input-group-text {
-            background-color: var(--bs-dark, #212529);
-            border-color: var(--bs-border-color, #495057);
-            color: var(--bs-body-color, #f8f9fa);
-        }
-
-        [data-bs-theme="dark"] label {
-            color: var(--bs-body-color, #f8f9fa);
-        }
-
-        [data-bs-theme="dark"] .alert-danger {
-            background-color: var(--bs-danger-bg-subtle, rgba(220, 53, 69, 0.15));
-            border-color: var(--bs-danger-border-subtle, rgba(220, 53, 69, 0.3));
-            color: var(--bs-danger-text-emphasis, #ea868f);
-        }
-
-        [data-bs-theme="dark"] .btn-primary {
-            background-color: var(--bs-primary, #0d6efd);
-            border-color: var(--bs-primary, #0d6efd);
-        }
     `],
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false

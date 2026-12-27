@@ -72,10 +72,6 @@ import {Component, EventEmitter, HostBinding, Input, Output, ChangeDetectionStra
         .text-muted {
             color: #6c757d;
         }
-
-        [data-bs-theme="dark"] .text-muted {
-            color: var(--bs-secondary-text-emphasis, #adb5bd);
-        }
     `],
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false

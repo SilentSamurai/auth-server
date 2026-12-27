@@ -155,19 +155,6 @@ import {ClientInfo} from '../../client-info.service';
         small {
             font-size: 12px;
         }
-
-        [data-bs-theme="dark"] .list-group-item {
-            background-color: var(--bs-dark, #212529);
-            border-color: var(--bs-border-color, #495057);
-        }
-
-        [data-bs-theme="dark"] .text-muted {
-            color: var(--bs-secondary-text-emphasis, #adb5bd);
-        }
-
-        [data-bs-theme="dark"] h2 {
-            color: var(--bs-body-color, #f8f9fa);
-        }
     `],
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false

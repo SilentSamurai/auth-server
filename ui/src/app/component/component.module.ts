@@ -24,11 +24,8 @@ import {DialogTabComponent} from './dialogs/dialog-tab.component';
 import {DialogFooterComponent} from './dialogs/dialog-footer.component';
 import {ConfirmationDialogComponent, ConfirmationService,} from './dialogs/confirmation.service';
 import {TextInputComponent} from './inputs/text-input.component';
-import {ButtonLinkComponent} from './button/button-link.component';
 import {InputErrorComponent} from './inputs/input-error.component';
-import {FormValueHelpInputComponent} from './inputs/form-value-help-input.component';
 import {ModalService} from './dialogs/modal.service';
-import {SelectInputComponent, SelectOptionComponent,} from './inputs/select-input.component';
 import {ObjectPageTabComponent} from './object-page/object-page-tab.component';
 import {ValueHelpButtonComponent} from './button/value-help-button.component';
 import {AppTableComponent} from './table/app-table.component';
@@ -64,10 +61,6 @@ import {ToastComponent} from './toast/toast.component';
         ConfirmationDialogComponent,
         TextInputComponent,
         InputErrorComponent,
-        ButtonLinkComponent,
-        FormValueHelpInputComponent,
-        SelectInputComponent,
-        SelectOptionComponent,
         ValueHelpButtonComponent,
         AppTableComponent,
         InfiniteScrollDirective,
@@ -103,10 +96,6 @@ import {ToastComponent} from './toast/toast.component';
         DialogFooterComponent,
         TextInputComponent,
         InputErrorComponent,
-        ButtonLinkComponent,
-        FormValueHelpInputComponent,
-        SelectInputComponent,
-        SelectOptionComponent,
         ObjectPageTabComponent,
         ValueHelpButtonComponent,
         AppTableComponent,

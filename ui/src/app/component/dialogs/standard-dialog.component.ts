@@ -122,22 +122,6 @@ let dialogCount = 0;
             .modal-body {
                 color: var(--bs-body-color);
             }
-
-            [data-bs-theme='dark'] .dialog-tab {
-                color: var(--bs-body-color);
-            }
-
-            [data-bs-theme='dark'] .modal-header {
-                background-color: var(--bs-dark);
-            }
-
-            [data-bs-theme='dark'] .modal-body {
-                background-color: var(--bs-dark);
-            }
-
-            [data-bs-theme='dark'] .modal-footer {
-                background-color: var(--bs-dark);
-            }
         `,
     ],
     changeDetection: ChangeDetectionStrategy.Eager,

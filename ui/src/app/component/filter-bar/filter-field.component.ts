@@ -146,18 +146,6 @@ export class InternalFilter {
             .text-muted {
                 color: var(--bs-secondary-color) !important;
             }
-
-            [data-bs-theme='dark'] .form-control {
-                background-color: var(--bs-dark);
-                color: var(--bs-body-color);
-                border-color: var(--bs-border-color);
-            }
-
-            [data-bs-theme='dark'] .btn-outline-secondary {
-                color: var(--bs-secondary-color);
-                border-color: var(--bs-border-color);
-                background-color: var(--bs-dark);
-            }
         `,
     ],
     changeDetection: ChangeDetectionStrategy.Eager,
