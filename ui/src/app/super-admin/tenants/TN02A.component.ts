@@ -10,7 +10,6 @@ import {AuthDefaultService} from '../../_services/auth.default.service';
 import {ConfirmationService} from '../../component/dialogs/confirmation.service';
 import {Location} from '@angular/common';
 import {StaticSource} from '../../component/model/StaticSource';
-import {AppService} from '../../_services/app.service';
 import {CreateAppComponent} from '../apps/dialogs/create-app.component';
 import {ModalService} from '../../component/dialogs/modal.service';
 import {TestWebhookAdminComponent} from '../apps/dialogs/test-webhook.component';
@@ -20,6 +19,7 @@ import {SecretDisplayAdminComponent} from '../clients/dialogs/secret-display-adm
 import {GroupService} from '../../_services/group.service';
 import {CreateGroupComponent} from '../group/dialogs/create-group.component';
 import {errorMessage, loadErrorMessage} from '../error-message';
+import {deleteAppQuestion} from '../apps/delete-app-question';
 
 @Component({
     selector: 'app-TN02A',
@@ -251,6 +251,14 @@ import {errorMessage, loadErrorMessage} from '../error-message';
                                     >
                                         View App
                                     </button>
+                                    <button
+                                        (click)="onUnsubscribe(subscription)"
+                                        class="btn btn-sm btn-danger"
+                                        type="button"
+                                        aria-label="Unsubscribe"
+                                    >
+                                        <i class="fa fa-solid fa-trash"></i>
+                                    </button>
                                 </td>
                             </ng-template>
                         </app-table>
@@ -458,7 +466,6 @@ export class TN02AComponent implements OnInit {
         private confirmationService: ConfirmationService,
         private authDefaultService: AuthDefaultService,
         private modalService: ModalService,
-        private appService: AppService,
         private clientService: ClientService,
         private groupService: GroupService,
     ) {
@@ -658,13 +665,24 @@ export class TN02AComponent implements OnInit {
     }
 
     async onDeleteApp(app: any) {
+        let subscribers: string[];
+        try {
+            subscribers = await this.adminTenantService.getSubscriberDomains(app.id);
+        } catch (e) {
+            this.messageService.add({
+                severity: 'error',
+                summary: 'Error',
+                detail: errorMessage(e, 'The subscribers of the app could not be loaded')
+            });
+            return;
+        }
         const deleted = await this.confirmationService.confirm({
-            message: `Are you sure you want to delete the app "${app.name}"?`,
+            message: deleteAppQuestion(`"${app.name}"`, subscribers),
             header: 'Confirmation',
             icon: 'pi pi-info-circle',
             accept: async () => {
                 try {
-                    await this.appService.deleteApp(app.id);
+                    await this.adminTenantService.deleteApp(this.tenant_id, app.id);
                     this.messageService.add({severity: 'success', summary: 'Success', detail: 'App Deleted'});
                     return true;
                 } catch (e) {
@@ -680,6 +698,27 @@ export class TN02AComponent implements OnInit {
 
     async onTestWebhook(app: any) {
         await this.modalService.open(TestWebhookAdminComponent, {initData: {app}});
+    }
+
+    async onUnsubscribe(subscription: any) {
+        const unsubscribed = await this.confirmationService.confirm({
+            message: `Are you sure you want to unsubscribe ${this.tenant.domain} from the app "${subscription.app.name}"?`,
+            header: 'Confirmation',
+            icon: 'pi pi-info-circle',
+            accept: async () => {
+                try {
+                    await this.adminTenantService.unsubscribeFromApp(this.tenant_id, subscription.app.id);
+                    this.messageService.add({severity: 'success', summary: 'Success', detail: 'Tenant unsubscribed'});
+                    return true;
+                } catch (e) {
+                    this.messageService.add({severity: 'error', summary: 'Error', detail: errorMessage(e, 'Failed to unsubscribe the tenant')});
+                }
+                return null;
+            },
+        });
+        if (unsubscribed) {
+            await this.loadData();
+        }
     }
 
     onViewApp(subscription: any) {

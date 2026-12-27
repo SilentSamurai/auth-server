@@ -167,6 +167,15 @@ export class AdminTenantClient extends HttpClient {
         return response.body;
     }
 
+    public async deleteApp(tenantId: string, appId: string) {
+        const response = await this.app.getHttpServer()
+            .delete(`/api/admin/tenant/${tenantId}/apps/${appId}`)
+            .set('Authorization', `Bearer ${this.accessToken}`)
+            .set('Accept', 'application/json');
+        expect2xx(response);
+        return response.body;
+    }
+
     // ─── App-owned role admin endpoints ───
 
     public async addMemberAppRoles(tenantId: string, userId: string, roleNames: string[]) {

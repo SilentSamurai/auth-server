@@ -194,7 +194,7 @@ Permanently deletes a tenant and all associated data.
 | `401`  | Missing or invalid access token |
 | `403`  | Insufficient permissions        |
 | `404`  | Tenant not found                |
-| `409`  | The tenant owns apps; the message names them, nothing is deleted. [Delete them](app-management-api.md#delete-app) first |
+| `409`  | The tenant owns apps; the message names them, nothing is deleted. [Delete them](#delete-app-of-a-tenant) first |
 
 ---
 
@@ -730,7 +730,9 @@ POST /api/admin/tenant/:tenantId/apps/:appId/unsubscribe
 
 `protected`  `application/json`
 
-Removes a tenant's subscription to an app.
+Removes a tenant's subscription to an app, and takes the roles of the app from the tenant's members. The app's offboarding
+webhook is called, but the subscription is removed even if the app fails or does not answer within 5 seconds. Such an app
+may keep its own data of the tenant.
 
 **Path Parameters**
 
@@ -738,6 +740,32 @@ Removes a tenant's subscription to an app.
 |------------|------------------------|
 | `tenantId` | UUID of the tenant     |
 | `appId`    | UUID of the app        |
+
+### Delete App of a Tenant
+
+```http
+DELETE /api/admin/tenant/:tenantId/apps/:appId
+```
+
+`protected`  `application/json`
+
+Permanently deletes an app, whether or not tenants subscribe to it. Every subscriber is unsubscribed first, as described
+above.
+
+**Path Parameters**
+
+| Parameter  | Description                          |
+|------------|--------------------------------------|
+| `tenantId` | UUID of the tenant that owns the app |
+| `appId`    | UUID of the app                      |
+
+**Error Responses**
+
+| Status | Description                               |
+|--------|-------------------------------------------|
+| `401`  | Missing or invalid access token           |
+| `403`  | Insufficient permissions                  |
+| `404`  | App not found, or owned by another tenant |
 
 ---
 

@@ -55,6 +55,10 @@ export class SubscriptionService {
         return this.appSubscriptionService.unsubscribe(tenant, app, visited);
     }
 
+    async forceUnsubscribe(tenant: Tenant, app: App): Promise<void> {
+        return this.appSubscriptionService.forceUnsubscribe(tenant, app);
+    }
+
     public async findAllByAppId(appId: string): Promise<Subscription[]> {
         return this.subscriptionRepo.find({
             where: {app: {id: appId}},

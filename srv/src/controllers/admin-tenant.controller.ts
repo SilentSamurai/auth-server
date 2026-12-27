@@ -347,7 +347,17 @@ export class AdminTenantController {
     ) {
         const tenant = await this.tenantService.findById(permission, tenantId);
         const app = await this.appService.getAppById(appId);
-        await this.subscriptionService.unsubscribe(tenant, app);
+        await this.subscriptionService.forceUnsubscribe(tenant, app);
+        return {status: "success"};
+    }
+
+    @Delete("/:tenantId/apps/:appId")
+    async deleteApp(
+        @CurrentPermission() permission: Permission,
+        @Param("tenantId", ParseUUIDPipe) tenantId: string,
+        @Param("appId", ParseUUIDPipe) appId: string,
+    ) {
+        await this.appService.deleteAppAndSubscriptions(permission, tenantId, appId);
         return {status: "success"};
     }
 

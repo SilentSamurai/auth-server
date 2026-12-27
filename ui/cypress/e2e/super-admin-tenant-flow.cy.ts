@@ -159,7 +159,7 @@ describe('Super Admin — Tenant CRUD Flow', () => {
 
         cy.contains('button', 'Apps').click();
 
-        cy.intercept('DELETE', '**/api/apps/*').as('DeleteApp');
+        cy.intercept('DELETE', '**/api/admin/tenant/*/apps/*').as('DeleteApp');
 
         cy.contains("td", appName)
             .parent()
