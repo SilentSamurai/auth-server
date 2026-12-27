@@ -47,7 +47,7 @@
         "zone.js": "~0.15.1"
     },
     "devDependencies": {
-        "@angular-devkit/build-angular": "^22.3.2",
+        "@angular/build": "^22.3.2",
         "@angular/cli": "^22.3.2",
         "@angular/compiler-cli": "^22.3.4",
         "@cypress/schematic": "^3.0.0",

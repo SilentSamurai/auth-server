@@ -7,9 +7,8 @@ const PROXY_CONFIG = [
         logLevel: "debug"
     },
     {
-        context: function (pathname) {
-            return pathname.includes('/.well-known/');
-        },
+        // A pattern: the dev server ignores a function here without a word
+        context: ["^[^?]*/\\.well-known/"],
         target: "http://localhost:9001/",
         secure: false,
         changeOrigin: true,
@@ -27,7 +26,7 @@ const PROXY_CONFIG = [
                 res.end(JSON.stringify({
                     appNames: []
                 }));
-                return true;
+                return req.url; // answered here, not by the target
             }
         }
     },
@@ -43,7 +42,7 @@ const PROXY_CONFIG = [
                 res.end(JSON.stringify({
                     appNames: []
                 }));
-                return true;
+                return req.url; // answered here, not by the target
             }
         }
     }
