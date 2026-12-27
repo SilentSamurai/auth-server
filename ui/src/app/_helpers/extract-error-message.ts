@@ -1,4 +1,4 @@
-import {HttpErrorResponse} from '@angular/common/http';
+import { HttpErrorResponse } from '@angular/common/http';
 
 const OFFLINE = 'The server can’t be reached. Check your connection and try again.';
 const SERVER_ERROR = 'Something went wrong on the server. Please try again later.';

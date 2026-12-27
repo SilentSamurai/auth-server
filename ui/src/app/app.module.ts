@@ -1,7 +1,7 @@
 import {CUSTOM_ELEMENTS_SCHEMA, NgModule} from '@angular/core';
 import {BrowserModule} from '@angular/platform-browser';
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
-import {HttpClientModule} from '@angular/common/http';
+import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 
 import {AppRoutingModule} from './app-routing.module';
 import {AppComponent} from './app.component';
@@ -38,8 +38,7 @@ import {ErrorViewComponent} from './open-pages/authorize/views/error-view.compon
 import {LoadingViewComponent} from './open-pages/authorize/views/loading-view.component';
 import {ClientNameComponent} from './open-pages/client-name.component';
 
-@NgModule({
-    schemas: [CUSTOM_ELEMENTS_SCHEMA],
+@NgModule({ schemas: [CUSTOM_ELEMENTS_SCHEMA],
     declarations: [
         AppComponent,
         LoginComponent,
@@ -63,30 +62,25 @@ import {ClientNameComponent} from './open-pages/client-name.component';
         LoadingViewComponent,
         ClientNameComponent,
     ],
-    imports: [
-        BrowserModule,
+    exports: [],
+    bootstrap: [AppComponent], imports: [BrowserModule,
         RouterModule,
         AppRoutingModule,
         FormsModule,
-        HttpClientModule,
         BrowserAnimationsModule,
         ReactiveFormsModule,
         ToastModule,
         ComponentModule,
         ConfirmDialogModule,
         AbilityModule,
-        NgOptimizedImage,
-    ],
-    providers: [
+        NgOptimizedImage], providers: [
         authInterceptorProviders,
         httpErrorInterceptorProviders,
         MessageService,
         ConfirmationService,
-        {provide: PureAbility, useValue: createMongoAbility()},
-        {provide: Ability, useExisting: PureAbility},
-    ],
-    exports: [],
-    bootstrap: [AppComponent],
-})
+        { provide: PureAbility, useValue: createMongoAbility() },
+        { provide: Ability, useExisting: PureAbility },
+        provideHttpClient(withInterceptorsFromDi()),
+    ] })
 export class AppModule {
 }

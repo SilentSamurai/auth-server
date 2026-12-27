@@ -3,7 +3,7 @@ import {Router} from '@angular/router';
 import {AuthDefaultService} from '../../_services/auth.default.service';
 import {DataSource} from '../../component/model/DataSource';
 import {RestApiModel} from '../../component/model/RestApiModel';
-import {HttpClient} from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import {query} from '../../component/model/Query';
 
 @Component({

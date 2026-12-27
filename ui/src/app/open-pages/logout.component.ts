@@ -1,4 +1,4 @@
-import {HttpBackend, HttpClient, HttpErrorResponse} from '@angular/common/http';
+import { HttpBackend, HttpClient, HttpErrorResponse } from '@angular/common/http';
 import {Component, OnInit} from '@angular/core';
 import {ActivatedRoute} from '@angular/router';
 import {lastValueFrom, timeout} from 'rxjs';

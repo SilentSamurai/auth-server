@@ -18,7 +18,7 @@
  * tasks 8.3–8.5.
  */
 
-import {HttpErrorResponse} from '@angular/common/http';
+import { HttpErrorResponse } from '@angular/common/http';
 import {Component, HostListener, OnDestroy, OnInit} from '@angular/core';
 import {ActivatedRoute, Params} from '@angular/router';
 import {from, Subject, takeUntil} from 'rxjs';

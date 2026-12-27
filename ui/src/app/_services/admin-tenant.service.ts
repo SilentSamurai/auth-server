@@ -1,5 +1,5 @@
 import {Injectable} from '@angular/core';
-import {HttpClient, HttpHeaders} from '@angular/common/http';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
 import {lastValueFrom} from 'rxjs';
 import {RestApiModel} from '../component/model/RestApiModel';
 import {query} from '../component/model/Query';

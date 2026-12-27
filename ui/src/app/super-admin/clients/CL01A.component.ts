@@ -10,7 +10,7 @@ import {CreateClientAdminComponent} from './dialogs/create-client-admin.componen
 import {SecretDisplayAdminComponent} from './dialogs/secret-display-admin.component';
 import {DataSource} from '../../component/model/DataSource';
 import {RestApiModel} from '../../component/model/RestApiModel';
-import {HttpClient} from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import {query} from '../../component/model/Query';
 import {errorMessage} from '../error-message';
 

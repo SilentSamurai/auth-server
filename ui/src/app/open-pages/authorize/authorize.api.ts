@@ -32,7 +32,7 @@
  * in the body.
  */
 
-import {HttpClient, HttpHeaders} from '@angular/common/http';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
 import {Injectable} from '@angular/core';
 import {catchError, lastValueFrom, throwError, timeout, TimeoutError} from 'rxjs';
 
