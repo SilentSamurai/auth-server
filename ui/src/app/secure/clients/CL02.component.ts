@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ActivatedRoute, Router} from '@angular/router';
 import {MessageService} from '../../component/toast/message.service';
 import {Client, ClientService} from '../../_services/client.service';
@@ -153,6 +153,7 @@ import {serverMessage} from '../server-message';
         }
     `,
     styles: [''],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class CL02Component implements OnInit {

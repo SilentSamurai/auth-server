@@ -1,4 +1,4 @@
-import {Component, OnInit, ViewChild} from '@angular/core';
+import {Component, OnInit, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {UserService} from '../../_services/user.service';
 import {ActivatedRoute, Router} from '@angular/router';
 import {AdminTenantService} from '../../_services/admin-tenant.service';
@@ -96,6 +96,7 @@ import {errorMessage} from '../error-message';
                 </app-page-view>
     `,
     styles: [''],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class RL01AComponent implements OnInit {

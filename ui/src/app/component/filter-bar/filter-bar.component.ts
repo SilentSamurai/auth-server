@@ -1,14 +1,15 @@
 import {
-    booleanAttribute,
-    Component,
-    ContentChildren,
-    EventEmitter,
-    HostBinding,
-    Input,
-    OnInit,
-    Output,
-    QueryList,
-    ViewChildren,
+  booleanAttribute,
+  Component,
+  ContentChildren,
+  EventEmitter,
+  HostBinding,
+  Input,
+  OnInit,
+  Output,
+  QueryList,
+  ViewChildren,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {Operators} from '../model/Operator';
 import {FilterFieldComponent} from './filter-field.component';
@@ -19,6 +20,7 @@ import {Filter} from '../model/Filters';
     selector: 'app-fb-col',
     template: '', // No template needed, acts as a data provider
     styles: [],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class FilterBarColumnComponent implements OnInit {
@@ -156,6 +158,7 @@ export class FilterBarColumnComponent implements OnInit {
             }
         `,
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class FilterBarComponent implements OnInit {

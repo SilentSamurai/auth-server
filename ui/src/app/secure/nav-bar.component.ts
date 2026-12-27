@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {Router} from '@angular/router';
 import {UserService} from '../_services/user.service';
 import {AuthDefaultService} from '../_services/auth.default.service';
@@ -113,6 +113,7 @@ import {ProfileComponent} from '../open-pages/profile.component';
             }
         `,
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SecureNavBarComponent implements OnInit {

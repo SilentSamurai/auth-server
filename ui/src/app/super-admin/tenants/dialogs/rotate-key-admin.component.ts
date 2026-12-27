@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {MessageService} from '../../../component/toast/message.service';
 import {AdminTenantService} from '../../../_services/admin-tenant.service';
@@ -86,6 +86,7 @@ export const DEPRECATED_EDDSA_OPTION = {value: 'EdDSA', label: 'EdDSA — old na
         </app-standard-dialog>
     `,
     styles: [''],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class RotateKeyAdminComponent implements OnInit {

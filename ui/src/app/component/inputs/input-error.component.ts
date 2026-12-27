@@ -1,4 +1,4 @@
-import {Component, Input, OnInit, TemplateRef, ViewChild} from '@angular/core';
+import {Component, Input, OnInit, TemplateRef, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 
 @Component({
     selector: 'app-input-error',
@@ -8,6 +8,7 @@ import {Component, Input, OnInit, TemplateRef, ViewChild} from '@angular/core';
         </ng-template>
     `,
     styles: [],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class InputErrorComponent implements OnInit {

@@ -1,4 +1,4 @@
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ActivatedRoute, Params} from '@angular/router';
 import {carriedParams, loginUrl} from './app-request';
 
@@ -107,6 +107,7 @@ import {carriedParams, loginUrl} from './app-request';
             background-color: rgba(13, 110, 253, 0.15) !important;
         }
     `],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class OpenNavbarComponent implements OnInit {

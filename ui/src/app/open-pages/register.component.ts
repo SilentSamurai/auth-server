@@ -1,4 +1,4 @@
-import {Component, ElementRef, OnInit, ViewChild} from '@angular/core';
+import {Component, ElementRef, OnInit, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {Router} from '@angular/router';
 import {AuthService} from '../_services/auth.service';
 import {SessionService} from '../_services/session.service';
@@ -272,6 +272,7 @@ const DOMAIN_TAKEN = 'This domain is registered already. Choose another one, '
             box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
         }
     `],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class RegisterComponent implements OnInit {

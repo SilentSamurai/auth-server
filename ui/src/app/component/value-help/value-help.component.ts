@@ -1,4 +1,4 @@
-import {Component, OnInit, QueryList, TemplateRef,} from '@angular/core';
+import {Component, OnInit, QueryList, TemplateRef, ChangeDetectionStrategy} from '@angular/core';
 
 import {NgbActiveModal, NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {ActivatedRoute} from '@angular/router';
@@ -99,6 +99,7 @@ export class ValueHelpResult {
         </div>
     `,
     styles: [``],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ValueHelpComponent implements OnInit, AfterModalInit {

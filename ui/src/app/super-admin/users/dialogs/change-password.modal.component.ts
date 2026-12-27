@@ -1,4 +1,4 @@
-import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
+import {Component, EventEmitter, Input, OnInit, Output, ChangeDetectionStrategy} from '@angular/core';
 import {UserService} from '../../../_services/user.service';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {MessageService} from '../../../component/toast/message.service';
@@ -49,6 +49,7 @@ import {errorMessage} from '../../error-message';
         </app-standard-dialog>
     `,
     styles: [``],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ChangePasswordModalComponent implements OnInit {

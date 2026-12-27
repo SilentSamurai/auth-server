@@ -2,8 +2,6 @@
 {
     "compileOnSave": false,
     "compilerOptions": {
-        "baseUrl": "./",
-        "outDir": "./dist/out-tsc",
         "forceConsistentCasingInFileNames": true,
         "strict": true,
         "noImplicitOverride": true,
@@ -12,13 +10,19 @@
         "noFallthroughCasesInSwitch": true,
         "sourceMap": true,
         "declaration": false,
-        "downlevelIteration": true,
         "experimentalDecorators": true,
         "moduleResolution": "bundler",
         "importHelpers": true,
         "target": "ES2022",
         "module": "es2020",
         "useDefineForClassFields": false
+    },
+    // For Cypress 14, which loads cypress.config.ts with ts-node and options from before TypeScript 6
+    "ts-node": {
+        "compilerOptions": {
+            "ignoreDeprecations": "6.0",
+            "rootDir": "./"
+        }
     },
     "angularCompilerOptions": {
         "enableI18nLegacyMessageIdFormat": false,

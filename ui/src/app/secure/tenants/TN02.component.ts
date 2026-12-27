@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ActivatedRoute, Router} from '@angular/router';
 import {MessageService} from '../../component/toast/message.service';
 import {TenantService} from '../../_services/tenant.service';
@@ -523,6 +523,7 @@ import {serverMessage} from '../server-message';
         </app-object-page>
     `,
     styles: [''],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class TN02Component implements OnInit {

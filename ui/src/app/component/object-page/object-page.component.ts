@@ -1,16 +1,17 @@
 import {
-    AfterViewInit,
-    booleanAttribute,
-    Component,
-    ContentChildren,
-    ElementRef,
-    Input,
-    OnChanges,
-    OnDestroy,
-    OnInit,
-    QueryList,
-    SimpleChanges,
-    ViewChild,
+  AfterViewInit,
+  booleanAttribute,
+  Component,
+  ContentChildren,
+  ElementRef,
+  Input,
+  OnChanges,
+  OnDestroy,
+  OnInit,
+  QueryList,
+  SimpleChanges,
+  ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {ActivatedRoute, Router} from '@angular/router';
 import {firstValueFrom, skip, Subscription} from 'rxjs';
@@ -185,6 +186,7 @@ import {ObjectPageTabComponent} from './object-page-tab.component';
         `,
     ],
     providers: [],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectPageComponent implements OnInit, OnChanges, AfterViewInit, OnDestroy {

@@ -1,4 +1,4 @@
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {ThemeService} from './theme.service';
 
 @Component({
@@ -25,6 +25,7 @@ import {ThemeService} from './theme.service';
             }
         `,
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ThemeToggleComponent {

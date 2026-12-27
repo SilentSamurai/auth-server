@@ -1,4 +1,4 @@
-import {Component, Injectable, OnInit} from '@angular/core';
+import {Component, Injectable, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal, NgbModal} from '@ng-bootstrap/ng-bootstrap';
 
 export interface ConfirmationOptions<Type> {
@@ -87,6 +87,7 @@ export class ConfirmationService {
         </app-standard-dialog>
     `,
     styles: [],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ConfirmationDialogComponent implements OnInit {

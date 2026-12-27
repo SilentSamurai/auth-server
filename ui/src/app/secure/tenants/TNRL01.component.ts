@@ -1,4 +1,4 @@
-import {AfterContentInit, Component} from '@angular/core';
+import {AfterContentInit, Component, ChangeDetectionStrategy} from '@angular/core';
 import {ActivatedRoute} from '@angular/router';
 import {TenantService} from '../../_services/tenant.service';
 import {MessageService} from '../../component/toast/message.service';
@@ -122,6 +122,7 @@ import {serverMessage} from '../server-message';
             }
     `,
     styles: [''],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class TNRL01Component implements AfterContentInit {

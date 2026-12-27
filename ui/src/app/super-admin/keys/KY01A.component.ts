@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {AdminTenantService} from '../../_services/admin-tenant.service';
 import {AuthDefaultService} from '../../_services/auth.default.service';
 import {MessageService} from '../../component/toast/message.service';
@@ -68,6 +68,7 @@ import {FilterSelectOption} from '../../component/filter-bar/filter-select-field
         </app-page-view>
     `,
     styles: [''],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class KY01AComponent implements OnInit {

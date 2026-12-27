@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {UserService} from '../_services/user.service';
 import {SessionService} from '../_services/session.service';
 import {ActivatedRoute, Router} from '@angular/router';
@@ -16,6 +16,7 @@ import {PermissionService} from '../_services/permission.service';
         <app-launchpad [groups]="groups"></app-launchpad>
     `,
     styles: [``],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class HomeComponent implements OnInit {

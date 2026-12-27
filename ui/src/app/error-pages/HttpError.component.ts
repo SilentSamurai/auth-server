@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ActivatedRoute} from '@angular/router';
 import {SessionService} from '../_services/session.service';
 
@@ -32,6 +32,7 @@ const ERRORS: Record<string, { title: string, text: string }> = {
         </main>
     `,
     styles: [''],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class HttpErrorComponent implements OnInit {

@@ -1,4 +1,4 @@
-import {Component, EventEmitter, OnInit, Output,} from '@angular/core';
+import {Component, EventEmitter, OnInit, Output, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {lastValueFrom} from 'rxjs';
 import {AdminTenantService} from '../../../_services/admin-tenant.service';
@@ -89,6 +89,7 @@ import {errorMessage} from '../../error-message';
         </app-standard-dialog>
     `,
     styles: [''],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class CreateTenantComponent implements OnInit {

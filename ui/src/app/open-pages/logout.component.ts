@@ -1,5 +1,5 @@
-import { HttpBackend, HttpClient, HttpErrorResponse } from '@angular/common/http';
-import {Component, OnInit} from '@angular/core';
+import {HttpBackend, HttpClient, HttpErrorResponse} from '@angular/common/http';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ActivatedRoute} from '@angular/router';
 import {lastValueFrom, timeout} from 'rxjs';
 import {SessionService} from '../_services/session.service';
@@ -109,6 +109,7 @@ const REQUEST_PARAMS = ['id_token_hint', 'client_id', 'post_logout_redirect_uri'
             color: var(--bs-body-color, #f8f9fa);
         }
     `],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class LogoutComponent implements OnInit {

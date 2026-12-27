@@ -1,14 +1,15 @@
 import {
-    Component,
-    ContentChildren,
-    forwardRef,
-    Inject,
-    Injector,
-    Input,
-    OnInit,
-    QueryList,
-    TemplateRef,
-    ViewChild,
+  Component,
+  ContentChildren,
+  forwardRef,
+  Inject,
+  Injector,
+  Input,
+  OnInit,
+  QueryList,
+  TemplateRef,
+  ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {
     ControlValueAccessor,
@@ -33,6 +34,7 @@ import {randomId} from "../util/utils";
     `,
     styles: [''],
     providers: [],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SelectOptionComponent implements OnInit {
@@ -121,6 +123,7 @@ export class SelectOptionComponent implements OnInit {
             multi: true,
         },
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SelectInputComponent implements ControlValueAccessor, OnInit {

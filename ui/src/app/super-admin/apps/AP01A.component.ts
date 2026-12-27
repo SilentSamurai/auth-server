@@ -1,4 +1,4 @@
-import {Component, OnInit, ViewChild} from '@angular/core';
+import {Component, OnInit, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {AppService} from '../../_services/app.service';
 import {AppTableComponent} from '../../component/table/app-table.component';
 import {Filter} from '../../component/model/Filters';
@@ -83,6 +83,7 @@ import {deleteAppQuestion} from './delete-app-question';
         </app-page-view>
     `,
     styles: [''],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AP01AComponent implements OnInit {

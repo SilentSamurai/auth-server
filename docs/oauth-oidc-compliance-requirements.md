@@ -21,7 +21,7 @@ It is **not fully OAuth 2.0 compliant** and **not OIDC compliant**.
 | Component            | Technology                       | Location             |
 |----------------------|----------------------------------|----------------------|
 | Backend (srv)        | NestJS + TypeORM + PostgreSQL    | `srv/`               |
-| Frontend (ui)        | Angular + PrimeNG + Bootstrap    | `ui/`                |
+| Frontend (ui)        | Angular + Bootstrap              | `ui/`                |
 | External demo client | Vanilla HTML/JS                  | `external-user-app/` |
 | Reverse proxy        | Nginx (proxies `/api` → backend) | `ui/nginx/`          |
 | Database             | PostgreSQL                       | `docker-compose.yml` |

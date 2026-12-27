@@ -1,4 +1,4 @@
-import {Component, OnInit, ViewChild} from '@angular/core';
+import {Component, OnInit, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {UserService} from '../../_services/user.service';
 import {AppTableComponent,} from '../../component/table/app-table.component';
 
@@ -92,6 +92,7 @@ import {errorMessage} from '../error-message';
         </app-page-view>
     `,
     styles: [''],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GP01AComponent implements OnInit {

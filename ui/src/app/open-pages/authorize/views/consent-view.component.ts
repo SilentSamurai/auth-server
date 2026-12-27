@@ -1,4 +1,4 @@
-import {Component, EventEmitter, Input, Output} from '@angular/core';
+import {Component, EventEmitter, Input, Output, ChangeDetectionStrategy} from '@angular/core';
 
 import {ClientInfo} from '../../client-info.service';
 
@@ -169,6 +169,7 @@ import {ClientInfo} from '../../client-info.service';
             color: var(--bs-body-color, #f8f9fa);
         }
     `],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ConsentViewComponent {

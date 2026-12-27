@@ -1,4 +1,4 @@
-import {Component, EventEmitter, HostBinding, Input, Output} from '@angular/core';
+import {Component, EventEmitter, HostBinding, Input, Output, ChangeDetectionStrategy} from '@angular/core';
 
 /**
  * `ErrorViewComponent`
@@ -77,6 +77,7 @@ import {Component, EventEmitter, HostBinding, Input, Output} from '@angular/core
             color: var(--bs-secondary-text-emphasis, #adb5bd);
         }
     `],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ErrorViewComponent {

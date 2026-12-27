@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ActivatedRoute, Router} from '@angular/router';
 import {AdminTenantService} from '../../_services/admin-tenant.service';
 import {MessageService} from '../../component/toast/message.service';
@@ -112,6 +112,7 @@ import {errorMessage, loadErrorMessage} from '../error-message';
         }
     `,
     styles: [''],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class TNRL01AComponent implements OnInit {

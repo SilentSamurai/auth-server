@@ -1,7 +1,7 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ClientService, CreateClientRequest} from '../../../_services/client.service';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import {HttpClient, HttpHeaders} from '@angular/common/http';
 import {lastValueFrom} from 'rxjs';
 import {errorMessage} from '../../error-message';
 
@@ -107,6 +107,7 @@ import {errorMessage} from '../../error-message';
             </app-dialog-footer>
         </app-standard-dialog>
     `,
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class CreateClientAdminComponent implements OnInit {

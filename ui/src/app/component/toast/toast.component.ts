@@ -1,4 +1,4 @@
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {Component, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {Subscription} from 'rxjs';
 import {Message, MessageService} from './message.service';
 
@@ -41,6 +41,7 @@ interface Toast {
             </div>
         }
     `,
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ToastComponent implements OnInit, OnDestroy {

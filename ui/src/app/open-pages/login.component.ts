@@ -1,4 +1,4 @@
-import {Component, HostListener, OnInit} from '@angular/core';
+import {Component, HostListener, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ActivatedRoute} from '@angular/router';
 import {FormBuilder, FormGroup, Validators} from '@angular/forms';
 import {MessageService} from '../component/toast/message.service';
@@ -221,6 +221,7 @@ const CLIENT_ID_KEY = 'oauth-client-id';
             box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
         }
     `],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class LoginComponent implements OnInit {

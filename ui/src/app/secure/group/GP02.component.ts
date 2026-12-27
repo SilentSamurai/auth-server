@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ActivatedRoute, Router} from '@angular/router';
 import {MessageService} from '../../component/toast/message.service';
 import {GroupService} from '../../_services/group.service';
@@ -146,6 +146,7 @@ import {serverMessage} from '../server-message';
         }
     `,
     styles: [''],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GP02Component implements OnInit {

@@ -1,4 +1,4 @@
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {RoleService} from '../../_services/role.service';
 import {MessageService} from '../../component/toast/message.service';
@@ -64,6 +64,7 @@ import {errorMessage} from '../error-message';
                 </app-dialog-footer>
             </app-standard-dialog>
     `,
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class UpdateRoleModalComponent {

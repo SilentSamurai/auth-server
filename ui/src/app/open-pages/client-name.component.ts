@@ -1,4 +1,4 @@
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {ClientInfo} from './client-info.service';
 
 /**
@@ -25,6 +25,7 @@ import {ClientInfo} from './client-info.service';
             overflow-wrap: anywhere;
         }
     `],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ClientNameComponent {

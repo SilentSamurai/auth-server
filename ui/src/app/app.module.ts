@@ -1,7 +1,7 @@
 import {CUSTOM_ELEMENTS_SCHEMA, NgModule} from '@angular/core';
 import {BrowserModule} from '@angular/platform-browser';
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
-import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
+import {provideHttpClient, withInterceptorsFromDi, withXhr} from '@angular/common/http';
 
 import {AppRoutingModule} from './app-routing.module';
 import {AppComponent} from './app.component';
@@ -34,7 +34,8 @@ import {ErrorViewComponent} from './open-pages/authorize/views/error-view.compon
 import {LoadingViewComponent} from './open-pages/authorize/views/loading-view.component';
 import {ClientNameComponent} from './open-pages/client-name.component';
 
-@NgModule({ schemas: [CUSTOM_ELEMENTS_SCHEMA],
+@NgModule({
+    schemas: [CUSTOM_ELEMENTS_SCHEMA],
     declarations: [
         AppComponent,
         LoginComponent,
@@ -58,20 +59,25 @@ import {ClientNameComponent} from './open-pages/client-name.component';
         LoadingViewComponent,
         ClientNameComponent,
     ],
-    exports: [],
-    bootstrap: [AppComponent], imports: [BrowserModule,
+    imports: [
+        BrowserModule,
         RouterModule,
         AppRoutingModule,
         FormsModule,
         ReactiveFormsModule,
         ComponentModule,
-        NgOptimizedImage], providers: [
+        NgOptimizedImage,
+    ],
+    providers: [
         authInterceptorProviders,
         httpErrorInterceptorProviders,
         MessageService,
-        { provide: PureAbility, useValue: createMongoAbility() },
-        { provide: Ability, useExisting: PureAbility },
-        provideHttpClient(withInterceptorsFromDi()),
-    ] })
+        {provide: PureAbility, useValue: createMongoAbility()},
+        {provide: Ability, useExisting: PureAbility},
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+    ],
+    exports: [],
+    bootstrap: [AppComponent],
+})
 export class AppModule {
 }

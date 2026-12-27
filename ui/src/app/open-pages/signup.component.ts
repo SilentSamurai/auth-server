@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {FormBuilder, FormGroup, Validators} from '@angular/forms';
 import {ActivatedRoute, Params} from '@angular/router';
 import {MessageService} from '../component/toast/message.service';
@@ -217,6 +217,7 @@ import {PASSWORD_PATTERN, PASSWORD_RULE} from './password-rule';
             box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
         }
     `],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SignUpComponent implements OnInit {

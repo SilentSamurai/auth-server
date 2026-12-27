@@ -1,7 +1,7 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {FormBuilder, FormGroup, Validators} from '@angular/forms';
 import {MessageService} from '../component/toast/message.service';
-import { HttpClient } from '@angular/common/http';
+import {HttpClient} from '@angular/common/http';
 import {ActivatedRoute, Params, Router} from '@angular/router';
 import {firstValueFrom} from 'rxjs';
 import {extractErrorMessage} from '../_helpers/extract-error-message';
@@ -305,6 +305,7 @@ const API_URL = '/api/oauth';
             box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
         }
     `],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ResetPasswordComponent implements OnInit {

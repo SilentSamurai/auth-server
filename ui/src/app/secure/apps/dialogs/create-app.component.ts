@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {MessageService} from '../../../component/toast/message.service';
 import {AppService} from '../../../_services/app.service';
@@ -92,6 +92,7 @@ import {serverMessage} from '../../server-message';
                 </app-dialog-footer>
             </app-standard-dialog>
     `,
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class CreateAppComponent implements OnInit {

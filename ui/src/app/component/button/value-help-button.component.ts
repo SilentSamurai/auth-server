@@ -1,13 +1,14 @@
 import {
-    Component,
-    ContentChild,
-    ContentChildren,
-    EventEmitter,
-    Input,
-    OnInit,
-    Output,
-    QueryList,
-    TemplateRef,
+  Component,
+  ContentChild,
+  ContentChildren,
+  EventEmitter,
+  Input,
+  OnInit,
+  Output,
+  QueryList,
+  TemplateRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {ValueHelpComponent, ValueHelpResult,} from '../value-help/value-help.component';
 import {ValueHelpColumnComponent} from '../value-help-input/value-help-column.component';
@@ -28,6 +29,7 @@ import {DataSource} from "../model/DataSource";
         </button>
     `,
     styles: [],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ValueHelpButtonComponent implements OnInit {

@@ -1,4 +1,4 @@
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {Operators} from '../model/Operator';
 import {Filter} from '../model/Filters';
 
@@ -68,6 +68,7 @@ export interface FilterSelectOption {
             }
         `,
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class FilterSelectFieldComponent implements OnInit {

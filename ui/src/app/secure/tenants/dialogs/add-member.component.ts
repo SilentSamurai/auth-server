@@ -1,4 +1,4 @@
-import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
+import {Component, EventEmitter, Input, OnInit, Output, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {MessageService} from '../../../component/toast/message.service';
 import {TenantService} from '../../../_services/tenant.service';
@@ -88,6 +88,7 @@ import {serverMessage} from '../../server-message';
             overflow-y: auto;
         }
     `],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AddMemberComponent implements OnInit {

@@ -1,16 +1,17 @@
-import { HttpErrorResponse } from '@angular/common/http';
+import {HttpErrorResponse} from '@angular/common/http';
 import {
-    booleanAttribute,
-    Component,
-    ContentChild,
-    ContentChildren,
-    EventEmitter,
-    Input,
-    OnDestroy,
-    OnInit,
-    Output,
-    QueryList,
-    TemplateRef,
+  booleanAttribute,
+  Component,
+  ContentChild,
+  ContentChildren,
+  EventEmitter,
+  Input,
+  OnDestroy,
+  OnInit,
+  Output,
+  QueryList,
+  TemplateRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {TableColumnComponent} from './app-table-column.component';
 import {DataSource, IDataModel, Query} from '../model/DataModels';
@@ -280,6 +281,7 @@ const EXPORT_PAGE_SIZE = 500;
             }
         `,
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AppTableComponent implements OnInit, OnDestroy {

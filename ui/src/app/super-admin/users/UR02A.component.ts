@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ActivatedRoute} from '@angular/router';
 import {EditUserModalComponent} from './dialogs/edit-user.modal.component';
 import {UserService} from '../../_services/user.service';
@@ -131,6 +131,7 @@ import {errorMessage, loadErrorMessage} from '../error-message';
             }
     `,
     styles: [],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class UR02AComponent implements OnInit {

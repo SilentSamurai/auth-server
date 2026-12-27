@@ -1,5 +1,5 @@
 import {lastValueFrom} from 'rxjs';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import {HttpClient, HttpHeaders} from '@angular/common/http';
 import {Filter} from './Filters';
 import {Operators} from './Operator';
 import {BaseDataSource, ReturnedData} from "./DataSource";

@@ -1,4 +1,4 @@
-import {Component, EventEmitter, Input, Output} from '@angular/core';
+import {Component, EventEmitter, Input, Output, ChangeDetectionStrategy} from '@angular/core';
 
 /**
  * Session-confirm sub-view of the Unified OAuth Authorization UI.
@@ -108,6 +108,7 @@ import {Component, EventEmitter, Input, Output} from '@angular/core';
             min-width: 8rem;
         }
     `],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SessionConfirmViewComponent {

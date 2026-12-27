@@ -1,4 +1,4 @@
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 
 @Component({
     selector: 'app-attribute',
@@ -24,6 +24,7 @@ import {Component, Input, OnInit} from '@angular/core';
             }
         `,
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AttributeComponent implements OnInit {

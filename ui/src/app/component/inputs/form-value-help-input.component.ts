@@ -1,14 +1,15 @@
 import {
-    booleanAttribute,
-    Component,
-    ContentChild,
-    ContentChildren,
-    Inject,
-    Injector,
-    Input,
-    OnInit,
-    QueryList,
-    TemplateRef,
+  booleanAttribute,
+  Component,
+  ContentChild,
+  ContentChildren,
+  Inject,
+  Injector,
+  Input,
+  OnInit,
+  QueryList,
+  TemplateRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {
     ControlValueAccessor,
@@ -99,6 +100,7 @@ import {randomId} from "../util/utils";
             multi: true,
         },
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class FormValueHelpInputComponent

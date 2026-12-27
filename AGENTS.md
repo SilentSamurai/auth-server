@@ -3,7 +3,7 @@
 ## Structure
 
 - `srv/` — NestJS backend (TypeScript, TypeORM, PostgreSQL/SQLite)
-- `ui/` — Angular 17 frontend (Karma unit tests, Cypress E2E)
+- `ui/` — Angular 22 frontend (Karma unit tests, Cypress E2E)
 - `external-user-app/` — mock external app for integration testing
 - `cli/` — `auth-idp`, the command line for tenant admins (Rust; its tests run it against the server, in `srv/tests/cli`)
 - `compat-tests/` — OIDC conformance tests

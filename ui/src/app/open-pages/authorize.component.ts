@@ -18,8 +18,8 @@
  * tasks 8.3–8.5.
  */
 
-import { HttpErrorResponse } from '@angular/common/http';
-import {Component, HostListener, OnDestroy, OnInit} from '@angular/core';
+import {HttpErrorResponse} from '@angular/common/http';
+import {Component, HostListener, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ActivatedRoute, Params} from '@angular/router';
 import {from, Subject, takeUntil} from 'rxjs';
 
@@ -165,6 +165,7 @@ const EMAIL_NOT_VERIFIED =
         // e.g. cy.get('app-authorize[data-view="login"]')
         '[attr.data-view]': 'viewKind',
     },
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AuthorizeComponent implements OnInit, OnDestroy {

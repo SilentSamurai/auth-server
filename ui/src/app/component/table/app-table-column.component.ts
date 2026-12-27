@@ -1,4 +1,4 @@
-import {booleanAttribute, Component, Input, OnInit, TemplateRef, ViewChild} from '@angular/core';
+import {booleanAttribute, Component, Input, OnInit, TemplateRef, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {Util} from '../util/utils';
 
 @Component({
@@ -9,6 +9,7 @@ import {Util} from '../util/utils';
         </ng-template>
     `,
     styles: [],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class TableColumnComponent implements OnInit {

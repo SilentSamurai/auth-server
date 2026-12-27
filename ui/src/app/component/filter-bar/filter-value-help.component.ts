@@ -1,4 +1,4 @@
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {Operators} from '../model/Operator';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {Condition, InternalFilter} from './filter-field.component';
@@ -73,6 +73,7 @@ import {Condition, InternalFilter} from './filter-field.component';
         </app-standard-dialog>
     `,
     styles: [],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class FilterValueHelpComponent implements OnInit {

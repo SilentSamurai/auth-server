@@ -1,13 +1,14 @@
 import {
-    Component,
-    ContentChild,
-    ContentChildren,
-    EventEmitter,
-    Input,
-    OnInit,
-    Output,
-    QueryList,
-    TemplateRef,
+  Component,
+  ContentChild,
+  ContentChildren,
+  EventEmitter,
+  Input,
+  OnInit,
+  Output,
+  QueryList,
+  TemplateRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {ActivatedRoute} from '@angular/router';
 import {ValueHelpComponent, ValueHelpResult,} from '../value-help/value-help.component';
@@ -67,6 +68,7 @@ function parseBoolean(value: string): boolean {
             }
         `,
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ValueHelpInputComponent implements OnInit {

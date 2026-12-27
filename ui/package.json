@@ -12,7 +12,7 @@
         "UI:BUILD:WATCH": "ng build --watch --configuration development",
         "test": "ng test --browsers=ChromeHeadless --watch=false --reporters=progress",
         "test:watch": "ng test AuthServerUI --karma-config karma.conf.js --code-coverage=true",
-        "update": "ng update @angular/core@17 @angular/cli@17",
+        "update": "ng update @angular/core@22 @angular/cli@22",
         "release": "npm run build && npm run test",
         "prestart:external-service": "cd ../external-user-app && npm install --no-audit --no-fund",
         "start:external-service": "cd ../external-user-app && node server.js",
@@ -28,16 +28,16 @@
     },
     "private": true,
     "dependencies": {
-        "@angular/common": "^21.2.28",
-        "@angular/compiler": "^21.2.28",
-        "@angular/core": "^21.2.28",
-        "@angular/forms": "^21.2.28",
-        "@angular/localize": "^21.2.28",
-        "@angular/platform-browser": "^21.2.28",
-        "@angular/platform-browser-dynamic": "^21.2.28",
-        "@angular/router": "^21.2.28",
+        "@angular/common": "^22.3.4",
+        "@angular/compiler": "^22.3.4",
+        "@angular/core": "^22.3.4",
+        "@angular/forms": "^22.3.4",
+        "@angular/localize": "^22.3.4",
+        "@angular/platform-browser": "^22.3.4",
+        "@angular/platform-browser-dynamic": "^22.3.4",
+        "@angular/router": "^22.3.4",
         "@casl/ability": "^6.7.1",
-        "@ng-bootstrap/ng-bootstrap": "^20.0.0",
+        "@ng-bootstrap/ng-bootstrap": "^21.0.0",
         "@popperjs/core": "^2.10.2",
         "bootstrap": "^5.1.3",
         "jwt-decode": "^4.0.0",
@@ -47,9 +47,9 @@
         "zone.js": "~0.15.1"
     },
     "devDependencies": {
-        "@angular-devkit/build-angular": "^21.2.34",
-        "@angular/cli": "^21.2.34",
-        "@angular/compiler-cli": "^21.2.28",
+        "@angular-devkit/build-angular": "^22.3.2",
+        "@angular/cli": "^22.3.2",
+        "@angular/compiler-cli": "^22.3.4",
         "@cypress/schematic": "^3.0.0",
         "@types/jasmine": "~3.10.0",
         "@types/node": "^18.19.0",
@@ -57,6 +57,7 @@
         "cross-env": "^7.0.3",
         "cypress": "^14.3.2",
         "globals": "^16.0.0",
+        "istanbul-lib-instrument": "^6.0.3",
         "jasmine-core": "~3.10.0",
         "karma": "~6.3.0",
         "karma-chrome-launcher": "~3.1.0",
@@ -64,6 +65,6 @@
         "karma-jasmine": "~4.0.0",
         "karma-jasmine-html-reporter": "~1.7.0",
         "start-server-and-test": "^2.0.11",
-        "typescript": "^5.9.3"
+        "typescript": "^6.0.3"
     }
 }

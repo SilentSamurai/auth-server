@@ -1,4 +1,4 @@
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {Client, ClientService, UpdateClientRequest} from '../../../_services/client.service';
 import {serverMessage} from '../../server-message';
@@ -71,6 +71,7 @@ import {serverMessage} from '../../server-message';
             </app-dialog-footer>
         </app-standard-dialog>
     `,
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class EditClientComponent implements OnInit {

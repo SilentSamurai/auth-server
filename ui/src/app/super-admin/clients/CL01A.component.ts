@@ -1,4 +1,4 @@
-import {Component, OnInit, ViewChild} from '@angular/core';
+import {Component, OnInit, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {Client, ClientService} from '../../_services/client.service';
 import {AppTableComponent} from '../../component/table/app-table.component';
 import {Filter} from '../../component/model/Filters';
@@ -10,7 +10,7 @@ import {CreateClientAdminComponent} from './dialogs/create-client-admin.componen
 import {SecretDisplayAdminComponent} from './dialogs/secret-display-admin.component';
 import {DataSource} from '../../component/model/DataSource';
 import {RestApiModel} from '../../component/model/RestApiModel';
-import { HttpClient } from '@angular/common/http';
+import {HttpClient} from '@angular/common/http';
 import {query} from '../../component/model/Query';
 import {errorMessage} from '../error-message';
 
@@ -94,6 +94,7 @@ import {errorMessage} from '../error-message';
         </app-page-view>
     `,
     styles: [''],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class CL01AComponent implements OnInit {

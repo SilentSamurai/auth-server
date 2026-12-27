@@ -1,4 +1,4 @@
-import {Component, ContentChildren, Inject, Injector, Input, OnInit, QueryList,} from '@angular/core';
+import {Component, ContentChildren, Inject, Injector, Input, OnInit, QueryList, ChangeDetectionStrategy} from '@angular/core';
 import {
     ControlValueAccessor,
     FormControl,
@@ -82,6 +82,7 @@ import {randomId} from "../util/utils";
             multi: true,
         },
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class TextInputComponent implements OnInit, ControlValueAccessor {

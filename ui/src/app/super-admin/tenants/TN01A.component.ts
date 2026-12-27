@@ -1,4 +1,4 @@
-import {Component, OnInit, ViewChild} from '@angular/core';
+import {Component, OnInit, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {CreateTenantComponent} from './dialogs/create-tenant.component';
 import {UpdateTenantComponent} from './dialogs/update-tenant.component';
 import {AdminTenantService} from '../../_services/admin-tenant.service';
@@ -89,6 +89,7 @@ import {errorMessage} from '../error-message';
         </app-page-view>
     `,
     styles: [''],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class TN01AComponent implements OnInit {

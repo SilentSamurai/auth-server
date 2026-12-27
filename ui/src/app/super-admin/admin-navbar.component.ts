@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {Router} from '@angular/router';
 import {AuthDefaultService} from '../_services/auth.default.service';
 import {SessionService} from '../_services/session.service';
@@ -133,6 +133,7 @@ import {ProfileComponent} from '../open-pages/profile.component';
             }
         `,
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AdminNavBarComponent implements OnInit {

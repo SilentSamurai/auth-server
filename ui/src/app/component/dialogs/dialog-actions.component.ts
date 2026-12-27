@@ -1,4 +1,4 @@
-import {Component, OnInit, TemplateRef, ViewChild} from '@angular/core';
+import {Component, OnInit, TemplateRef, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 
 @Component({
     selector: 'app-dialog-actions',
@@ -8,6 +8,7 @@ import {Component, OnInit, TemplateRef, ViewChild} from '@angular/core';
         </ng-template>
     `,
     styles: [],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DialogActionsComponent implements OnInit {

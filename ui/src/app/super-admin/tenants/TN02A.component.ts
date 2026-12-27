@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ActivatedRoute, Router} from '@angular/router';
 import {MessageService} from '../../component/toast/message.service';
 import {AdminTenantService} from '../../_services/admin-tenant.service';
@@ -452,6 +452,7 @@ import {deleteAppQuestion} from '../apps/delete-app-question';
             }
         `,
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class TN02AComponent implements OnInit {

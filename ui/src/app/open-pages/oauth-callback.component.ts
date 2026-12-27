@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ActivatedRoute, Router} from '@angular/router';
 import {MessageService} from '../component/toast/message.service';
 import {AuthService} from '../_services/auth.service';
@@ -56,6 +56,7 @@ const CLIENT_ID_KEY = 'oauth-client-id';
             margin: 60px auto 0;
         }
     `],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class OAuthCallbackComponent implements OnInit {

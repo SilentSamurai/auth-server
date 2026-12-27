@@ -1,4 +1,4 @@
-import {Component, ContentChild, ContentChildren, Input, QueryList,} from '@angular/core';
+import {Component, ContentChild, ContentChildren, Input, QueryList, ChangeDetectionStrategy} from '@angular/core';
 import {MessageService} from '../toast/message.service';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {DialogActionsComponent} from './dialog-actions.component';
@@ -137,6 +137,7 @@ import {DialogFooterComponent} from './dialog-footer.component';
             }
         `,
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class StandardDialogComponent {

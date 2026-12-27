@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {Router} from '@angular/router';
 import {SessionService} from '../_services/session.service';
 
@@ -107,6 +107,7 @@ import {SessionService} from '../_services/session.service';
             background-color: rgba(13, 110, 253, 0.15) !important;
         }
     `],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class WelcomeComponent implements OnInit {

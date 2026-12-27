@@ -1,4 +1,4 @@
-import {booleanAttribute, Component, Input} from '@angular/core';
+import {booleanAttribute, Component, Input, ChangeDetectionStrategy} from '@angular/core';
 
 @Component({
     selector: 'app-loader',
@@ -19,6 +19,7 @@ import {booleanAttribute, Component, Input} from '@angular/core';
     styles: [`
 
     `],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class LoaderComponent {
