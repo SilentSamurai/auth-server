@@ -139,6 +139,22 @@ describe('Super admin lists', () => {
             });
         });
 
+        it('drops a condition again', () => {
+            openList('UR01');
+            cy.get('button[aria-label="Define conditions for Email"]').click();
+            cy.get('ngb-modal-window').within(() => {
+                cy.get('input[aria-label="Value of condition 1"]').type('no-such-user');
+                cy.contains('button', 'Add Condition').click();
+                cy.get('input[aria-label="Value of condition 2"]').type('user70@');
+                cy.get('button[aria-label="Remove condition 1"]').click();
+                cy.get('input[aria-label="Value of condition 1"]').should('have.value', 'user70@');
+                cy.get('input[aria-label="Value of condition 2"]').should('not.exist');
+                cy.contains('button', 'Done').click();
+            });
+            cy.contains('button', 'Go').click();
+            expectColumn(1, (emails) => expect(emails).to.deep.equal(['user70@example.com']));
+        });
+
         it('filters apps by their owner tenant', () => {
             openList('AP01');
             cy.get('label').contains('Owner Tenant').click();

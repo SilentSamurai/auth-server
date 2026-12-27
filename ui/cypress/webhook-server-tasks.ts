@@ -1,6 +1,6 @@
 /**
- * Cypress tasks that run the servers around a webhook test: the webhook of an honest app, the webhook of an attacker,
- * which redirects, and an internal service that only the auth server should be able to reach.
+ * Cypress tasks that run the servers around a webhook test: the webhook of an honest app, one that is broken, the
+ * webhook of an attacker, which redirects, and an internal service that only the auth server should be able to reach.
  */
 import {createServer, type RequestListener, type Server} from 'node:http';
 import type {AddressInfo} from 'node:net';
@@ -26,8 +26,8 @@ function answerWith(body: object): RequestListener {
 }
 
 export const webhookServerTasks = {
-    /** Starts all three. The internal service answers every request with the secret. */
-    async startWebhookServers(secret: string): Promise<{ honest: string; redirecting: string }> {
+    /** Starts all four. The internal service answers every request with the secret. */
+    async startWebhookServers(secret: string): Promise<{ honest: string; failing: string; redirecting: string }> {
         internalRequests = [];
         const answerSecret = answerWith({SecretAccessKey: secret});
         const internal = await start((req, res) => {
@@ -36,6 +36,7 @@ export const webhookServerTasks = {
         });
         return {
             honest: await start(answerWith({greeting: 'hello from the app'})),
+            failing: await start((_req, res) => res.writeHead(500).end()),
             redirecting: await start((_req, res) => res.writeHead(302, {Location: `${internal}/latest/meta-data/role`}).end()),
         };
     },

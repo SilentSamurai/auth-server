@@ -40,6 +40,21 @@ describe('Per-App OAuth Client Identity — App_Client Lifecycle', () => {
         cy.get('.app-created-info').contains('strong', 'Alias:')
             .parent().find('code').should('be.visible');
 
+        cy.window().then((win) => {
+            Object.defineProperty(win.navigator, 'clipboard', {
+                value: {writeText: cy.stub().as('copied').resolves()},
+                configurable: true,
+            });
+        });
+        ['Client ID:', 'Alias:'].forEach((label) => {
+            cy.get('.app-created-info').contains('strong', label).parent().within(() => {
+                cy.contains('button', 'Copy').click();
+                cy.get('code').invoke('text').then((text) => {
+                    cy.get('@copied').should('have.been.calledWith', text);
+                });
+            });
+        });
+
         cy.get('.modal-footer').contains('button', 'Done').click();
 
         cy.contains('td', APP_NAME).should('exist');
